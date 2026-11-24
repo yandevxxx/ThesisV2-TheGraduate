@@ -354,7 +354,7 @@
                             <a class="nav-link dropdown-toggle" href="#" id="alertsDropdown"
                                role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <i class="fas fa-bell fa-fw"></i>
-                                <span class="badge badge-danger badge-counter" id="navbar-notif-count" style="display:none;">0</span>
+                                <span class="badge badge-danger badge-counter notif-count-hidden" id="navbar-notif-count">0</span>
                             </a>
 
                             <?php if ($isKaprodi) : ?>
@@ -375,6 +375,16 @@
                                     </div>
                                 </div>
                             <?php endif; ?>
+                            <div class="dropdown-list dropdown-menu dropdown-menu-right shadow animated--grow-in notif-dropdown-menu"
+                            aria-labelledby="alertsDropdown">
+                                <div id="navbar-notif-list"
+                                data-fetch-url="<?= esc(base_url('TenagaKependidikan/fetchNotif')) ?>"
+                                data-mark-read-url="<?= esc(base_url('TenagaKependidikan/markAsRead')) ?>"
+                                data-all-notif-url="<?= esc(base_url('TenagaKependidikan/semua_notifikasi')) ?>">
+                                <div class="p-3 text-center small text-gray-500">Memuat...</div>
+                            </div>
+
+                            </div>
                         </li>
 
                         <div class="topbar-divider d-none d-sm-block"></div>
@@ -841,6 +851,9 @@
         }
     });
 </script>
+    <script src="<?= base_url('assets/js/layout.js') ?>"></script>
+    <script src="<?= base_url('assets/js/notifikasi.js') ?>"></script>
+    <script src="<?= base_url('assets/js/flashdata.js') ?>"></script>
 
 <?= $this->renderSection('scripts'); ?>
 

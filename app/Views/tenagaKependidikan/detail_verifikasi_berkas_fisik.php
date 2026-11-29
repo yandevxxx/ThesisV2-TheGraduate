@@ -1,3 +1,4 @@
+
 <?= $this->extend("layout/template"); ?>
 
 <?= $this->section("content"); ?>
@@ -65,6 +66,13 @@
         font-size: 13px;
     }
 
+    .checkbox-berkas {
+        width: 17px;
+        height: 17px;
+        cursor: pointer;
+        accent-color: #3569f6;
+    }
+
     .badge-verifikasi {
         background: #e7f9f1;
         color: #079669;
@@ -81,13 +89,6 @@
         border-radius: 20px;
         padding: 6px 10px;
         font-size: 11px;
-    }
-
-    .checkbox-berkas {
-        width: 17px;
-        height: 17px;
-        cursor: pointer;
-        accent-color: #3569f6;
     }
 
     .alert-kesimpulan {
@@ -133,88 +134,74 @@
 </style>
 
 <h1 class="h4 mb-2 text-gray-800 font-weight-bold">
-    Pemeriksaan Berkas Fisik Sidang
+    Pemeriksaan Berkas Fisik
 </h1>
 
 <p class="mb-4 text-gray-600">
-    Lakukan pemeriksaan berkas fisik dan tandai status verifikasi sesuai dengan tanda terima.
+    Lakukan pemeriksaan berkas fisik dan tandai berkas yang sudah diterima.
 </p>
-
 
 <!-- DATA MAHASISWA -->
 <div class="verification-card">
-
     <div class="verification-card-header">
         <div class="d-flex align-items-center">
             <span class="verification-icon">
                 <i class="fas fa-user"></i>
             </span>
-
             <h6>Data Mahasiswa</h6>
         </div>
     </div>
 
     <div class="verification-card-body">
-
         <div class="row">
-
             <div class="col-md-3 mb-3">
                 <div class="info-label">Nama Mahasiswa</div>
                 <div class="info-value" id="namaMahasiswa">
-          <?= esc($mahasiswa['nama']) ?>
-            </div>
+                    <?= esc($mahasiswa['nama']) ?>
+                </div>
             </div>
 
             <div class="col-md-3 mb-3">
                 <div class="info-label">NPM</div>
                 <div class="info-value" id="npmMahasiswa">
-             <?= esc($mahasiswa['npm']) ?>
-            </div>
+                    <?= esc($mahasiswa['npm']) ?>
+                </div>
             </div>
 
             <div class="col-md-3 mb-3">
                 <div class="info-label">Program Studi</div>
                 <div class="info-value">
-               <?= esc($mahasiswa['prodi']) ?>
-            </div>
+                    <?= esc($mahasiswa['prodi']) ?>
+                </div>
             </div>
 
             <div class="col-md-3 mb-3">
                 <div class="info-label">Tahun Angkatan</div>
                 <div class="info-value">
-              <?= esc($mahasiswa['angkatan']) ?>
+                    <?= esc($mahasiswa['angkatan']) ?>
+                </div>
             </div>
-            </div>
-
         </div>
-
     </div>
 </div>
 
-
 <!-- DAFTAR BERKAS -->
 <div class="verification-card">
-
     <div class="verification-card-header">
-
         <div class="d-flex align-items-center">
             <span class="verification-icon">
                 <i class="fas fa-file-alt"></i>
             </span>
-
             <h6>Daftar Persyaratan Berkas Fisik</h6>
         </div>
 
         <span class="badge badge-light border">
-            <span id="jumlahBerkas">5</span> Berkas Wajib
+            5 Berkas Wajib
         </span>
-
     </div>
 
     <div class="table-responsive">
-
         <table class="table table-bordered mb-0" id="tabelBerkasFisik">
-
             <thead>
                 <tr>
                     <th class="text-center" width="5%">No</th>
@@ -226,7 +213,6 @@
             </thead>
 
             <tbody>
-
                 <?php
                 $persyaratan = [
                     [
@@ -251,88 +237,86 @@
                     ]
                 ];
 
+                // Mengambil status berkas yang sudah tersimpan
+                $berkasTersimpan = [];
+
+                foreach ($detailVerifikasi as $detail) {
+                    $berkasTersimpan[$detail['nama_berkas']] =
+                        (int) $detail['is_lengkap'];
+                }
+
                 foreach ($persyaratan as $index => $berkas) :
+                    $sudahLengkap = $berkasTersimpan[$berkas['nama']] ?? 0;
                 ?>
+                    <tr>
+                        <td class="text-center">
+                            <?= $index + 1 ?>
+                        </td>
 
-                <tr>
+                        <td>
+                            <span class="font-weight-bold text-gray-800">
+                                <?= esc($berkas['nama']) ?>
+                            </span>
 
-                    <td class="text-center">
-                        <?= $index + 1 ?>
-                    </td>
+                            <?php if (!empty($berkas['detail'])) : ?>
+                                <small class="text-muted">
+                                    <?= esc($berkas['detail']) ?>
+                                </small>
+                            <?php endif; ?>
+                        </td>
 
-                    <td>
-                        <span class="font-weight-bold text-gray-800">
-                            <?= $berkas['nama'] ?>
-                        </span>
+                        <td class="text-center">
+                            <input
+                                type="checkbox"
+                                class="checkbox-berkas"
+                                value="<?= esc($berkas['nama']) ?>"
+                                <?= $sudahLengkap ? 'checked' : '' ?>>
+                        </td>
 
-                        <?php if (!empty($berkas['detail'])) : ?>
-                            <small class="text-muted">
-                                <?= $berkas['detail'] ?>
-                            </small>
-                        <?php endif; ?>
-                    </td>
+                        <td class="text-center status-berkas">
+                            <span class="badge-belum">
+                                <i class="fas fa-clock mr-1"></i>
+                                Belum diperiksa
+                            </span>
+                        </td>
 
-                    <td class="text-center">
-                        <input type="checkbox"
-                               class="checkbox-berkas"
-                               checked>
-                    </td>
-
-                    <td class="text-center status-berkas">
-                        <span class="badge-verifikasi">
-                            <i class="fas fa-check-circle mr-1"></i>
-                            Terverifikasi
-                        </span>
-                    </td>
-
-                    <td class="text-center keterangan-berkas">
-                        Sesuai
-                    </td>
-
-                </tr>
-
+                        <td class="text-center keterangan-berkas">
+                            Belum diperiksa
+                        </td>
+                    </tr>
                 <?php endforeach; ?>
-
             </tbody>
-
         </table>
-
     </div>
 </div>
-
 
 <!-- KESIMPULAN -->
 <div id="kesimpulanVerifikasi"
-     class="alert-kesimpulan lengkap mb-4">
+     class="alert-kesimpulan tidak-lengkap mb-4">
 
     <div class="d-flex align-items-start">
-
-        <i class="fas fa-check-circle fa-lg mr-3 mt-1"></i>
+        <i class="fas fa-clock fa-lg mr-3 mt-1"></i>
 
         <div>
             <strong id="judulKesimpulan">
-                Semua berkas telah diterima dan terverifikasi.
+                Pemeriksaan belum dilakukan.
             </strong>
 
             <div class="small mt-1" id="deskripsiKesimpulan">
-                Mahasiswa memenuhi seluruh syarat kelengkapan administrasi berkas fisik sidang skripsi.
+                Silakan periksa setiap berkas fisik dan tandai berkas
+                yang sudah diterima.
             </div>
         </div>
-
     </div>
-
 </div>
-
 
 <!-- TOMBOL -->
 <div class="d-flex justify-content-end mb-4">
-
     <a href="<?= base_url('TenagaKependidikan/verifikasiBerkasFisik') ?>"
        class="btn btn-kembali mr-2">
 
         <i class="fas fa-chevron-left mr-1"></i>
         Kembali
-
     </a>
 
     <button type="button"
@@ -341,11 +325,8 @@
 
         <i class="fas fa-save mr-1"></i>
         Simpan Verifikasi
-
     </button>
-
 </div>
-
 
 <?= $this->endSection(); ?>
 
@@ -358,12 +339,13 @@ document.addEventListener('DOMContentLoaded', function () {
     const checklist = document.querySelectorAll('.checkbox-berkas');
     const kesimpulan = document.getElementById('kesimpulanVerifikasi');
 
+    // Memperbarui status setiap berkas dan kesimpulan
     function updateVerifikasi() {
 
         let total = checklist.length;
         let lengkap = 0;
 
-        checklist.forEach(function (checkbox, index) {
+        checklist.forEach(function (checkbox) {
 
             const row = checkbox.closest('tr');
             const statusCell = row.querySelector('.status-berkas');
@@ -380,7 +362,7 @@ document.addEventListener('DOMContentLoaded', function () {
                     </span>
                 `;
 
-                keteranganCell.textContent = 'Sesuai';
+                keteranganCell.textContent = 'Berkas diterima';
 
             } else {
 
@@ -391,10 +373,8 @@ document.addEventListener('DOMContentLoaded', function () {
                     </span>
                 `;
 
-                keteranganCell.textContent = 'Belum diterima';
-
+                keteranganCell.textContent = 'Berkas belum diterima';
             }
-
         });
 
         if (lengkap === total) {
@@ -404,10 +384,14 @@ document.addEventListener('DOMContentLoaded', function () {
             kesimpulan.innerHTML = `
                 <div class="d-flex align-items-start">
                     <i class="fas fa-check-circle fa-lg mr-3 mt-1"></i>
+
                     <div>
-                        <strong>Semua berkas telah diterima dan terverifikasi.</strong>
+                        <strong>
+                            Semua berkas telah diterima dan terverifikasi.
+                        </strong>
+
                         <div class="small mt-1">
-                            Mahasiswa memenuhi seluruh syarat kelengkapan administrasi berkas fisik sidang skripsi.
+                            Seluruh persyaratan berkas fisik telah lengkap.
                         </div>
                     </div>
                 </div>
@@ -420,62 +404,132 @@ document.addEventListener('DOMContentLoaded', function () {
             kesimpulan.innerHTML = `
                 <div class="d-flex align-items-start">
                     <i class="fas fa-exclamation-circle fa-lg mr-3 mt-1"></i>
+
                     <div>
-                        <strong>${lengkap} dari ${total} berkas telah diterima.</strong>
+                        <strong>
+                            ${lengkap} dari ${total} berkas telah diterima.
+                        </strong>
+
                         <div class="small mt-1">
-                            Masih terdapat ${total - lengkap} berkas yang belum diterima atau diverifikasi.
+                            Masih terdapat ${total - lengkap} berkas
+                            yang belum diterima atau diverifikasi.
                         </div>
                     </div>
                 </div>
             `;
-
         }
-
     }
 
-
+    // Status berubah ketika checkbox diubah oleh Tendik
     checklist.forEach(function (checkbox) {
         checkbox.addEventListener('change', updateVerifikasi);
     });
 
+    // Tampilkan status berdasarkan data yang sudah tersimpan
+    updateVerifikasi();
 
+    // Tombol simpan
     document.getElementById('btnSimpanDetailVerifikasi')
-        .addEventListener('click', function () {
+        .addEventListener('click', async function () {
 
-            const total = checklist.length;
-            let lengkap = 0;
+            const tombolSimpan = this;
+            const npm = document.getElementById('npmMahasiswa').textContent.trim();
+
+            const checklist = document.querySelectorAll('.checkbox-berkas');
+
+            // Siapkan hasil pemeriksaan setiap berkas
+            const berkas = {};
 
             checklist.forEach(function (checkbox) {
-                if (checkbox.checked) {
-                    lengkap++;
-                }
+                berkas[checkbox.value] = checkbox.checked ? 1 : 0;
             });
 
-            const status = lengkap === total
-                ? 'Lengkap'
-                : 'Tidak lengkap';
+            const jumlahLengkap = Object.values(berkas)
+                .filter(value => value === 1).length;
 
-            Swal.fire({
-                icon: status === 'Lengkap' ? 'success' : 'warning',
-                title: 'Verifikasi Berhasil Disimpan',
+            const status = jumlahLengkap === checklist.length
+                    ? 'LENGKAP'
+                    : 'TIDAK_LENGKAP';
+
+            // Konfirmasi sebelum menyimpan
+            const konfirmasi = await Swal.fire({
+                icon: 'question',
+                title: 'Simpan hasil pemeriksaan?',
                 html: `
-                    Data pemeriksaan berkas fisik
-                    <strong>${document.getElementById('namaMahasiswa').textContent}</strong>
-                    berhasil diperbarui.<br><br>
-                    Status: <strong>${status}</strong>
+                    <p>Jumlah berkas diterima:
+                    <strong>${jumlahLengkap} dari ${checklist.length}</strong></p>
+                    <p>Status verifikasi:
+                    <strong>${status === 'LENGKAP' ? 'Lengkap' : 'Tidak Lengkap'}</strong>
                 `,
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Simpan',
+                cancelButtonText: 'Periksa Kembali',
                 confirmButtonColor: '#102b4c'
-            }).then(function () {
+            });
+
+            if (!konfirmasi.isConfirmed) {
+                return;
+            }
+
+            tombolSimpan.disabled = true;
+            tombolSimpan.innerHTML =
+                '<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...';
+
+            try {
+                console.log('URL API:', '<?= base_url("TenagaKependidikan/api/verifikasi-berkas-fisik/") ?>' + encodeURIComponent(npm));
+                    const urlApi = '<?= base_url("TenagaKependidikan/api/verifikasi-berkas-fisik") ?>/' 
+    + encodeURIComponent(npm);
+
+const response = await fetch(urlApi, {
+    method: 'POST',
+    headers: {
+        'Content-Type': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+        '<?= csrf_header() ?>': '<?= csrf_hash() ?>'
+    },
+    body: JSON.stringify({
+        berkas: berkas
+    })
+});
+
+const hasil = await response.json();
+
+if (!response.ok || hasil.status !== 'success') {
+    throw new Error(
+        hasil.message || 'Gagal menyimpan hasil pemeriksaan.'
+    );
+}
+
+                await Swal.fire({
+                    icon: 'success',
+                    title: 'Verifikasi Berhasil Disimpan',
+                    html: `
+                        Hasil pemeriksaan berkas mahasiswa
+                        <strong>${document.getElementById('namaMahasiswa').textContent.trim()}</strong>
+                        berhasil disimpan ke database.<br><br>
+                        Status:
+                        <strong>${status === 'LENGKAP' ? 'Lengkap' : 'Tidak Lengkap'}</strong>
+                    `,
+                    confirmButtonColor: '#102b4c'
+                });
 
                 window.location.href =
                     '<?= base_url("TenagaKependidikan/verifikasiBerkasFisik") ?>';
 
-            });
+            } catch (error) {
 
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Gagal Menyimpan',
+                    text: error.message,
+                    confirmButtonColor: '#102b4c'
+                });
+
+                tombolSimpan.disabled = false;
+                tombolSimpan.innerHTML =
+                    '<i class="fas fa-save mr-1"></i> Simpan Verifikasi';
+            }
         });
-
-
-    updateVerifikasi();
 
 });
 </script>

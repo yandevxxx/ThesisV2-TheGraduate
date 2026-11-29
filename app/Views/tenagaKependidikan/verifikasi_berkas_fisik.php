@@ -3,9 +3,35 @@
 
 <?= $this->section("content"); ?>
 
+<?php
+$daftarVerifikasi = $daftarVerifikasi ?? [];
+
+$belumDiperiksa = 0;
+$sedangDiperiksa = 0;
+$lengkap = 0;
+$tidakLengkap = 0;
+
+foreach ($daftarVerifikasi as $item) {
+    switch ($item['status_verifikasi']) {
+        case 'BELUM_DIPERIKSA':
+            $belumDiperiksa++;
+            break;
+        case 'PROSES':
+            $sedangDiperiksa++;
+            break;
+        case 'LENGKAP':
+            $lengkap++;
+            break;
+        case 'TIDAK_LENGKAP':
+            $tidakLengkap++;
+            break;
+    }
+}
+?>
+
 <h1 class="h3 mb-2 text-gray-800">Verifikasi Berkas Fisik</h1>
 <p class="mb-4 text-gray-600">
-    Kelola pemeriksaan kelengkapan berkas fisik mahasiswa yang mengajukan sidang skripsi.
+    Kelola pemeriksaan kelengkapan berkas fisik mahasiswa yang mengajukan Tugas Akhir.
 </p>
 
 <div class="card shadow mb-4">
@@ -26,7 +52,7 @@
                         <div class="text-xs font-weight-bold text-secondary text-uppercase mb-1">
                             Belum Diperiksa
                         </div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">2</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800"><?= $belumDiperiksa ?></div>
                     </div>
                 </div>
             </div>
@@ -37,7 +63,7 @@
                         <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
                             Sedang Diperiksa
                         </div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">1</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800"><?= $sedangDiperiksa ?></div>
                     </div>
                 </div>
             </div>
@@ -48,7 +74,7 @@
                         <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
                             Berkas Lengkap
                         </div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">2</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800"><?= $lengkap ?></div>
                     </div>
                 </div>
             </div>
@@ -59,7 +85,7 @@
                         <div class="text-xs font-weight-bold text-danger text-uppercase mb-1">
                             Berkas Tidak Lengkap
                         </div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800">1</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800"><?= $tidakLengkap ?></div>
                     </div>
                 </div>
             </div>
@@ -101,96 +127,63 @@
                 </thead>
 
                 <tbody>
+                    <?php if (!empty($daftarVerifikasi)) : ?>
+                        <?php $counter = 1; ?>
 
-                    <?php
-                    $dataDummy = [
-                        [
-                            'npm' => '1402024056',
-                            'nama' => 'Andi Pratama',
-                            'jenis' => 'Sidang Skripsi',
-                            'tanggal' => '28-11-2026',
-                            'status' => 'Belum diperiksa'
-                        ],
-                        [
-                            'npm' => '1402024057',
-                            'nama' => 'Budi Santoso',
-                            'jenis' => 'Sidang Skripsi',
-                            'tanggal' => '27-11-2026',
-                            'status' => 'Sedang diperiksa'
-                        ],
-                        [
-                            'npm' => '1402024058',
-                            'nama' => 'Citra Lestari',
-                            'jenis' => 'Sidang Skripsi',
-                            'tanggal' => '26-11-2026',
-                            'status' => 'Lengkap'
-                        ],
-                        [
-                            'npm' => '1402024059',
-                            'nama' => 'Dewi Anggraini',
-                            'jenis' => 'Sidang Skripsi',
-                            'tanggal' => '25-11-2026',
-                            'status' => 'Tidak lengkap'
-                        ],
-                        [
-                            'npm' => '1402024060',
-                            'nama' => 'Eko Saputra',
-                            'jenis' => 'Sidang Skripsi',
-                            'tanggal' => '24-11-2026',
-                            'status' => 'Belum diperiksa'
-                        ],
-                        [
-                            'npm' => '1402024061',
-                            'nama' => 'Fitri Ramadhani',
-                            'jenis' => 'Sidang Skripsi',
-                            'tanggal' => '23-11-2026',
-                            'status' => 'Lengkap'
-                        ],
-                    ];
+                        <?php foreach ($daftarVerifikasi as $data) : ?>
+                            <?php
+                                $status = $data['status_verifikasi'];
 
-                    $counter = 1;
+                                $labelStatus = [
+                                    'BELUM_DIPERIKSA' => 'Belum diperiksa',
+                                    'PROSES' => 'Sedang diperiksa',
+                                    'LENGKAP' => 'Lengkap',
+                                    'TIDAK_LENGKAP' => 'Tidak lengkap'
+                                ];
 
-                    foreach ($dataDummy as $data) :
-                    ?>
+                                $warnaStatus = [
+                                    'BELUM_DIPERIKSA' => 'secondary',
+                                    'PROSES' => 'info',
+                                    'LENGKAP' => 'success',
+                                    'TIDAK_LENGKAP' => 'danger'
+                                ];
+                            ?>
 
-                    <tr>
-                        <td class="text-center"><?= $counter++ ?></td>
-                        <td><?= $data['npm'] ?></td>
-                        <td><?= $data['nama'] ?></td>
-                        <td><?= $data['jenis'] ?></td>
-                        <td class="text-center"><?= $data['tanggal'] ?></td>
+                            <tr>
+                            <td class="text-center"><?= $counter++ ?></td>
+                            <td><?= esc($data['npm']) ?></td>
+                            <td><?= esc($data['nama']) ?></td>
+                            <td><?= esc($data['jenis_tugas_akhir'] ?? '-') ?></td>
 
-                        <td class="text-center">
-                            <?php if ($data['status'] == 'Belum diperiksa') : ?>
-                                <span class="badge badge-secondary">
-                                    Belum diperiksa
+                            <td class="text-center">
+                                <?= !empty($data['tanggal_pengajuan_skripsi'])
+                                    ? date('d-m-Y', strtotime($data['tanggal_pengajuan_skripsi']))
+                                    : '-' ?>
+                            </td>
+
+                            <td class="text-center">
+                                <span class="badge badge-<?= $warnaStatus[$status] ?? 'secondary' ?>">
+                                    <?= $labelStatus[$status] ?? 'Belum diperiksa' ?>
                                 </span>
-                            <?php elseif ($data['status'] == 'Sedang diperiksa') : ?>
-                                <span class="badge badge-info">
-                                    Sedang diperiksa
-                                </span>
-                            <?php elseif ($data['status'] == 'Lengkap') : ?>
-                                <span class="badge badge-success">
-                                    Lengkap
-                                </span>
-                            <?php else : ?>
-                                <span class="badge badge-danger">
-                                    Tidak lengkap
-                                </span>
-                            <?php endif; ?>
-                        </td>
+                            </td>
 
-                        <td class="text-center">
-                            <a href="<?= base_url('TenagaKependidikan/detailVerifikasiBerkasFisik/' . $data['npm']) ?>"
-                                  class="btn btn-primary btn-sm">
-                             <i class="fas fa-search"></i>
-                               Periksa
-                            </a>
-                        </td>
-                    </tr>
+                            <td class="text-center">
+                                <a href="<?= base_url('TenagaKependidikan/detailVerifikasiBerkasFisik/' . $data['npm']) ?>"
+                                class="btn btn-primary btn-sm">
+                                    <i class="fas fa-search"></i> Periksa
+                                </a>
+                            </td>
+                        </tr>
 
-                    <?php endforeach; ?>
+                        <?php endforeach; ?>
 
+                    <?php else : ?>
+                        <tr>
+                            <td colspan="7" class="text-center text-muted">
+                                Belum ada mahasiswa yang mengajukan sidang skripsi.
+                            </td>
+                        </tr>
+                    <?php endif; ?>
                 </tbody>
 
             </table>
@@ -374,27 +367,27 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
 
-    // ==============================
-    // TAMPILKAN STATUS
-    // ==============================
-    function tampilkanStatus(status) {
+    // Filter status verifikasi
+const filterStatus = document.getElementById('filterStatus');
 
-        const detailStatus = document.getElementById('detailStatus');
+filterStatus.addEventListener('change', function () {
+    const statusDipilih = this.value.trim().toLowerCase();
+    const barisTabel = document.querySelectorAll(
+        '#tabelVerifikasiBerkas tbody tr'
+    );
 
-        let classBadge = 'badge-secondary';
+    barisTabel.forEach(function (baris) {
+        const badge = baris.querySelector('td:nth-child(6) .badge');
+        const statusBaris = badge
+            ? badge.textContent.trim().toLowerCase()
+            : '';
 
-        if (status === 'Sedang diperiksa') {
-            classBadge = 'badge-info';
-        } else if (status === 'Lengkap') {
-            classBadge = 'badge-success';
-        } else if (status === 'Tidak lengkap') {
-            classBadge = 'badge-danger';
-        }
-
-        detailStatus.innerHTML =
-            '<span class="badge ' + classBadge + '">' + status + '</span>';
-
-    }
+        baris.style.display =
+            statusDipilih === '' || statusBaris === statusDipilih
+                ? ''
+                : 'none';
+    });
+});
 
 
     // ==============================

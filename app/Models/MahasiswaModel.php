@@ -696,9 +696,12 @@ public function getMahasiswaBelumDapatSidangByProdi($idProdi) {
         return [];
     }
 
+    // Pastikan ID prodi selalu berbentuk array
+    $idProdi = (array) $idProdi;
+
     return $this->db->table('mahasiswa m')
         ->distinct()
-        ->select('m.email')
+        ->select('m.nama, m.email')
         ->join('akun a', 'a.email = m.email', 'inner')
         ->whereIn('m.id_prodi', $idProdi)
         ->where('a.status', 'ACTIVE')

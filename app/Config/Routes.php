@@ -450,7 +450,6 @@ $routes->post(
     $routes->get('detailVerifikasiHardcover/(:num)', 'TenagaKependidikan::detailVerifikasiHardcover/$1');
     $routes->get('unggahHardcover', 'TenagaKependidikan::unggahHardcover');
     $routes->get('verifikasiBerkasFisik', 'TenagaKependidikan::verifikasiBerkasFisik');
-    $routes->get('verifikasiBerkasFisik', 'TenagaKependidikan::verifikasiBerkasFisik');
     $routes->get('detailVerifikasiBerkasFisik/(:segment)', 'TenagaKependidikan::detailVerifikasiBerkasFisik/$1');
 
     // Pembimbing Eksternal
@@ -468,6 +467,11 @@ $routes->post(
     $routes->post('cetakBeritaAcaraSidang', 'TenagaKependidikan::cetakBeritaAcaraSidang');
     $routes->post('updateAndCetakBASidang', 'TenagaKependidikan::updateAndCetakBASidang');
 });
+
+$routes->post(
+    'TenagaKependidikan/api/verifikasi-berkas-fisik/(:segment)',
+    'TenagaKependidikan::apiSimpanVerifikasiBerkasFisik/$1'
+);
 
 /* * ====================================================================
  * SOLUSI: TARUH ROUTE POST DI LUAR GROUP (Global Route)

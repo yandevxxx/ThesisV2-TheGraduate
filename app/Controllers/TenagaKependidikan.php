@@ -61,6 +61,10 @@ class TenagaKependidikan extends BaseController
 
     protected $riwayatKomentarModel;
 
+    protected $verifikasiBerkasFisikModel;
+
+    protected $detailVerifikasiFisikModel;
+
     public function __construct()
 
     {
@@ -112,6 +116,11 @@ class TenagaKependidikan extends BaseController
         $this->pengajuanHardcoverModel = new \App\Models\PengajuanHardcoverModel();
 
         $this->riwayatKomentarModel = new \App\Models\RiwayatKomentarPengajuanSkripsiModel();
+
+        $this->verifikasiBerkasFisikModel = new \App\Models\VerifikasiBerkasFisikModel();
+
+        $this->detailVerifikasiFisikModel = new \App\Models\DetailVerifikasiBerkasFisikModel();
+
     }
 
 
@@ -3207,69 +3216,249 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     }
 
 
-        public function verifikasiBerkasFisik()
-        {
-         $data = [
-        'title' => 'Verifikasi Berkas Fisik'
-         ];
-
-         return view('tenagaKependidikan/verifikasi_berkas_fisik', $data);
-        }
-
-        public function detailVerifikasiBerkasFisik($npm)
+       public function verifikasiBerkasFisik()
 {
-    // Data dummy sementara
-    $dataMahasiswa = [
-        '1402024056' => [
-            'nama' => 'Andi Pratama',
-            'npm' => '1402024056',
-            'prodi' => 'Teknik Informatika',
-            'angkatan' => '2024'
-        ],
-        '1402024057' => [
-            'nama' => 'Budi Santoso',
-            'npm' => '1402024057',
-            'prodi' => 'Teknik Informatika',
-            'angkatan' => '2024'
-        ],
-        '1402024058' => [
-            'nama' => 'Citra Lestari',
-            'npm' => '1402024058',
-            'prodi' => 'Teknik Informatika',
-            'angkatan' => '2024'
-        ],
-        '1402024059' => [
-            'nama' => 'Dewi Anggraini',
-            'npm' => '1402024059',
-            'prodi' => 'Teknik Informatika',
-            'angkatan' => '2024'
-        ],
-        '1402024060' => [
-            'nama' => 'Eko Saputra',
-            'npm' => '1402024060',
-            'prodi' => 'Teknik Informatika',
-            'angkatan' => '2024'
-        ],
-        '1402024061' => [
-            'nama' => 'Fitri Ramadhani',
-            'npm' => '1402024061',
-            'prodi' => 'Teknik Informatika',
-            'angkatan' => '2024'
-        ]
-    ];
+    if (!$this->authenticate(['tendik'])) {
+        return redirect()->to(base_url('fakultas/dashboard'));
+    }
 
-    if (!isset($dataMahasiswa[$npm])) {
+    $db = \Config\Database::connect();
+
+    $daftarVerifikasi = $db->table('mahasiswa m')
+    ->select("
+        m.npm,
+        m.nama,
+        m.id_jenis_tugas_akhir,
+        jta.nama_jenis_tugas_akhir AS jenis_tugas_akhir,
+        m.tanggal_pengajuan_skripsi,
+        COALESCE(v.status_verifikasi, 'BELUM_DIPERIKSA') AS status_verifikasi
+    ")
+    ->join(
+        'jenis_tugas_akhir jta',
+        'jta.id_jenis_tugas_akhir = m.id_jenis_tugas_akhir',
+        'left'
+    )
+    ->join('verifikasi_berkas_fisik v', 'v.npm = m.npm', 'left')
+    ->where('m.tanggal_pengajuan_skripsi IS NOT NULL', null, false)
+    ->orderBy('m.tanggal_pengajuan_skripsi', 'DESC')
+    ->get()
+    ->getResultArray();
+
+    $data = [
+    'title' => 'Verifikasi Berkas Fisik',
+    'daftarVerifikasi' => $daftarVerifikasi
+];
+
+    return view('tenagaKependidikan/verifikasi_berkas_fisik', $data);
+}
+
+        
+public function detailVerifikasiBerkasFisik($npm)
+{
+    // Pastikan hanya Tendik yang dapat mengakses halaman ini
+    if (!$this->authenticate(["tendik"])) {
+        return redirect()->to(base_url("fakultas/dashboard"));
+    }
+
+    $db = \Config\Database::connect();
+
+    // Ambil data mahasiswa dari database
+    $mahasiswa = $db->table('mahasiswa m')
+        ->select('m.npm, m.nama, m.angkatan, ps.nama AS prodi')
+        ->join('program_studi ps', 'ps.id = m.id_prodi')
+        ->where('m.npm', $npm)
+        ->get()
+        ->getRowArray();
+
+    if (!$mahasiswa) {
         return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
             ->with('error', 'Data mahasiswa tidak ditemukan.');
     }
 
+    $verifikasi = $this->verifikasiBerkasFisikModel
+    ->where('npm', $npm)
+    ->first();
+
+// Jika belum pernah diperiksa, tandai sebagai sedang diperiksa
+if (!$verifikasi) {
+    $idTendik = session()->get('user_session')['id'] ?? null;
+
+    if (!$idTendik) {
+        return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
+            ->with('error', 'Identitas Tendik tidak ditemukan.');
+    }
+
+            $this->verifikasiBerkasFisikModel->insert([
+                'npm' => $npm,
+                'id_akun_tendik' => $idTendik,
+                'status_verifikasi' => 'PROSES'
+            ]);
+
+            $verifikasi = $this->verifikasiBerkasFisikModel
+                ->where('npm', $npm)
+                ->first();
+        }
+
+        $detailVerifikasi = [];
+
+        if ($verifikasi) {
+            $detailVerifikasi = $this->detailVerifikasiFisikModel
+                ->where('id_verifikasi', $verifikasi['id'])
+                ->findAll();
+        }
+
     $data = [
         'title' => 'Pemeriksaan Berkas Fisik Sidang',
-        'mahasiswa' => $dataMahasiswa[$npm]
+        'mahasiswa' => $mahasiswa,
+        'verifikasi' => $verifikasi,
+        'detailVerifikasi' => $detailVerifikasi
     ];
 
     return view('tenagaKependidikan/detail_verifikasi_berkas_fisik', $data);
 }
+
+
+
+public function apiSimpanVerifikasiBerkasFisik($npm)
+{
+    if (!$this->authenticate(['tendik'])) {
+        return $this->response->setStatusCode(401)->setJSON([
+            'status' => 'error',
+            'message' => 'Anda tidak memiliki akses sebagai Tendik.'
+        ]);
+    }
+
+    if (strtoupper($this->request->getMethod()) !== 'POST') {
+        return $this->response->setStatusCode(405)->setJSON([
+            'status' => 'error',
+            'message' => 'Metode request tidak diizinkan.'
+        ]);
+    }
+
+    $mahasiswa = $this->mahasiswaModel->find($npm);
+
+    if (!$mahasiswa) {
+        return $this->response->setStatusCode(404)->setJSON([
+            'status' => 'error',
+            'message' => 'Mahasiswa tidak ditemukan.'
+        ]);
+    }
+
+    $data = $this->request->getJSON(true) ?? [];
+    $checklist = $data['berkas'] ?? [];
+
+    $daftarBerkas = [
+        'Bukti Pembayaran',
+        'Bebas Pinjam Buku',
+        'Tanda Bimbingan',
+        'Formulir Pendaftaran Sidang',
+        'Kartu Identitas'
+    ];
+
+    if (!is_array($checklist) || count($checklist) !== count($daftarBerkas)) {
+        return $this->response->setStatusCode(422)->setJSON([
+            'status' => 'error',
+            'message' => 'Data checklist berkas tidak lengkap.'
+        ]);
+    }
+
+    foreach ($daftarBerkas as $nama) {
+        if (!array_key_exists($nama, $checklist) ||
+            !in_array($checklist[$nama], [0, 1, '0', '1'], true)) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status' => 'error',
+                'message' => 'Data checklist tidak valid.'
+            ]);
+        }
+    }
+
+    $userSession = session()->get('user_session');
+    $idAkunTendik = $userSession['id'] ?? null;
+
+    if (!$idAkunTendik) {
+        return $this->response->setStatusCode(401)->setJSON([
+            'status' => 'error',
+            'message' => 'Identitas akun Tendik tidak ditemukan.'
+        ]);
+    }
+
+    $jumlahLengkap = 0;
+    foreach ($daftarBerkas as $nama) {
+        $jumlahLengkap += (int) $checklist[$nama];
+    }
+
+    $status = $jumlahLengkap === count($daftarBerkas)
+    ? 'LENGKAP'
+    : 'TIDAK_LENGKAP';
+
+    $db = \Config\Database::connect();
+    $db->transBegin();
+
+    try {
+        $verifikasi = $this->verifikasiBerkasFisikModel
+            ->where('npm', $npm)
+            ->first();
+
+        $dataVerifikasi = [
+            'npm' => $npm,
+            'id_akun_tendik' => $idAkunTendik,
+            'status_verifikasi' => $status,
+            'tanggal_verifikasi' => date('Y-m-d H:i:s')
+        ];
+
+        if ($verifikasi) {
+            $idVerifikasi = $verifikasi['id'];
+
+            $this->verifikasiBerkasFisikModel->update(
+                $idVerifikasi,
+                $dataVerifikasi
+            );
+
+            $this->detailVerifikasiFisikModel
+                ->where('id_verifikasi', $idVerifikasi)
+                ->delete();
+        } else {
+            $this->verifikasiBerkasFisikModel->insert($dataVerifikasi);
+            $idVerifikasi = $this->verifikasiBerkasFisikModel->getInsertID();
+        }
+
+        $detail = [];
+
+        foreach ($daftarBerkas as $nama) {
+            $detail[] = [
+                'id_verifikasi' => $idVerifikasi,
+                'nama_berkas' => $nama,
+                'is_lengkap' => (int) $checklist[$nama]
+            ];
+        }
+
+        $this->detailVerifikasiFisikModel->insertBatch($detail);
+
+        if ($db->transStatus() === false) {
+            throw new \RuntimeException('Gagal menyimpan verifikasi.');
+        }
+
+        $db->transCommit();
+
+        return $this->response->setJSON([
+            'status' => 'success',
+            'message' => 'Verifikasi berkas fisik berhasil disimpan.',
+            'status_verifikasi' => $status
+        ]);
+
+    } catch (\Throwable $e) {
+        $db->transRollback();
+
+        log_message('error', 'Gagal menyimpan verifikasi berkas fisik: ' . $e->getMessage());
+
+        return $this->response->setStatusCode(500)->setJSON([
+            'status' => 'error',
+            'message' => 'Terjadi kesalahan saat menyimpan verifikasi.'
+        ]);
+    }
+}
+
+
 
     public function setujuiHardcover($id)
     {

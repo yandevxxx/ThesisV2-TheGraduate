@@ -109,31 +109,27 @@ class Mahasiswa extends BaseController
 
 
 
-    public function index()
-    {
-        
+   public function index()
+{
+    $data = [
+        'title'        => 'Dashboard Mahasiswa',
+        'skripsi'      => null,
+        'current_step' => 0,
+        'tahapan'      => [
+            "Penyusunan",
+            "Draft Proposal",
+            "Jadwal Sempro",
+            "Judul Final",
+            "Draft Prasidang",
+            "Pra Sidang",
+            "Draft Sidang",
+            "Jadwal Sidang",
+            "Sidang Akhir"
+        ]
+    ];
 
-        // 2. Ambil NPM dari session (fallback ke profil untuk session lama)
-        $npm = $this->currentNpm();
-
-        // 3. Panggil fungsi progres dari SkripsiModel yang sudah kita buat
-        $progresData = $this->skripsiModel->getThesisProgress($npm);
-
-        // 4. Siapkan data untuk dikirim ke view
-        $data = [
-            'title'        => 'Dashboard Mahasiswa',
-            'skripsi'      => $progresData ? $progresData['detail'] : null,
-            'current_step' => $progresData ? $progresData['current_step'] : 0,
-            'tahapan'      => [
-                "Penyusunan", "Draft Proposal", "Jadwal Sempro", 
-                "Judul Final", "Draft Prasidang", "Pra Sidang", 
-                "Draft Sidang", "Jadwal Sidang", "Sidang Akhir"
-            ]
-        ];
-
-        // 5. Tampilkan view dashboard mahasiswa (Pastikan file ini ada di app/Views/mahasiswa/dashboard.php)
-        return view('mahasiswa/dashboard', $data);
-    }
+    return view('mahasiswa/dashboard', $data);
+}
 
 
 

@@ -1,58 +1,618 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <title><?= $title ?></title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        .stepper-container { display: flex; justify-content: space-between; align-items: flex-start; margin: 40px 0; }
-        .stepper-item { flex: 1; text-align: center; position: relative; }
-        .stepper-item:not(:last-child):after { content: ""; position: absolute; top: 20px; left: 50%; width: 100%; height: 2px; background: #ddd; z-index: 1; }
-        .stepper-item.completed:after { background: #28a745; }
-        .step-circle { width: 40px; height: 40px; background: #fff; border: 2px solid #ddd; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 10px; position: relative; z-index: 2; font-weight: bold; }
-        .stepper-item.active .step-circle { border-color: #007bff; color: #007bff; box-shadow: 0 0 10px rgba(0,123,255,0.3); }
-        .stepper-item.completed .step-circle { background: #28a745; border-color: #28a745; color: white; }
-        .step-text { font-size: 10px; font-weight: 600; color: #777; text-transform: uppercase; }
-    </style>
-</head>
-<body class="bg-light">
+<?= $this->extend('layout/template'); ?>
 
-<div class="container mt-5">
-    <div class="row">
-        <div class="col-md-12">
-            <h3>Selamat Datang, Mahasiswa!</h3>
-            <p class="text-muted">Berikut adalah progres pengajuan skripsi Anda saat ini.</p>
-            
-            <div class="card shadow border-0">
-                <div class="card-header bg-white">
-                    <h5 class="mb-0">Status Pengajuan Skripsi</h5>
-                </div>
-                <div class="card-body">
-                    <?php if($current_step > 0): ?>
-                        <div class="stepper-container">
-                            <?php foreach ($tahapan as $index => $nama): 
-                                $num = $index + 1;
-                                $class = ($current_step > $num) ? 'completed' : (($current_step == $num) ? 'active' : '');
-                            ?>
-                                <div class="stepper-item <?= $class ?>">
-                                    <div class="step-circle"><?= ($current_step > $num) ? '✓' : $num ?></div>
-                                    <div class="step-text"><?= $nama ?></div>
-                                </div>
-                            <?php endforeach; ?>
-                        </div>
-                        
-                        <div class="alert alert-info py-2">
-                            <strong>Info:</strong> Anda saat ini berada pada tahap: <?= $tahapan[$current_step-1] ?>
-                        </div>
-                    <?php else: ?>
-                        <div class="alert alert-warning">Data skripsi aktif tidak ditemukan. Silakan hubungi admin prodi.</div>
-                    <?php endif; ?>
-                </div>
-            </div>
-            
+<?= $this->section('content'); ?>
+
+<?php
+    /*
+    |--------------------------------------------------------------------------
+    | DATA PROGRESS MAHASISWA
+    |--------------------------------------------------------------------------
+    | Data current_step tetap berasal dari Controller Mahasiswa.
+    | Controller dan Model tidak diubah.
+    */
+
+    $currentStep = (int) ($current_step ?? 0);
+    $daftarTahapan = $tahapan ?? [];
+
+    /*
+    |--------------------------------------------------------------------------
+    | PEMBAGIAN 9 TAHAP MENJADI 3 TAHAP UTAMA
+    |--------------------------------------------------------------------------
+    */
+
+    $tahapUtama = [
+        [
+            'nama' => 'Pengajuan Seminar Proposal',
+            'deskripsi' => 'Mahasiswa mengisi formulir pengajuan seminar proposal, melengkapi dokumen persyaratan, dan menunggu verifikasi pengajuan oleh pihak terkait.',
+            'mulai' => 1,
+            'akhir' => 3,
+            'icon' => 'fa-file-alt',
+        ],
+        [
+            'nama' => 'Seminar Prasidang',
+            'deskripsi' => 'Mahasiswa mengikuti seminar prasidang untuk mempresentasikan hasil penelitian serta memperoleh masukan sebagai bahan perbaikan skripsi.',
+            'mulai' => 4,
+            'akhir' => 6,
+            'icon' => 'fa-comments',
+        ],
+        [
+            'nama' => 'Sidang Skripsi',
+            'deskripsi' => 'Mahasiswa melaksanakan sidang skripsi sebagai tahap akhir penyelesaian tugas akhir dan yudisium.',
+            'mulai' => 7,
+            'akhir' => 9,
+            'icon' => 'fa-graduation-cap',
+        ],
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | HITUNG STATUS TAHAP UTAMA
+    |--------------------------------------------------------------------------
+    */
+
+    $jumlahSelesai = 0;
+    $tahapAktif = 'Belum ada tahapan aktif';
+
+    foreach ($tahapUtama as $index => $tahap) {
+
+        // Tahapan utama selesai apabila current_step
+        // sudah melewati nomor tahapan terakhir.
+        if ($currentStep > $tahap['akhir']) {
+            $tahapUtama[$index]['status'] = 'completed';
+            $tahapUtama[$index]['status_text'] = 'Selesai';
+            $tahapUtama[$index]['status_icon'] = 'fa-check';
+
+            $jumlahSelesai++;
+        }
+
+        // Tahapan utama aktif apabila current_step
+        // berada di dalam rentang tahap tersebut.
+        elseif (
+            $currentStep >= $tahap['mulai'] &&
+            $currentStep <= $tahap['akhir']
+        ) {
+            $tahapUtama[$index]['status'] = 'active';
+            $tahapUtama[$index]['status_text'] = 'Tahap Aktif';
+            $tahapUtama[$index]['status_icon'] = $tahap['icon'];
+
+            $tahapAktif = $tahap['nama'];
+        }
+
+        // Tahapan yang belum dimulai.
+        else {
+            $tahapUtama[$index]['status'] = 'pending';
+            $tahapUtama[$index]['status_text'] = 'Belum dimulai';
+            $tahapUtama[$index]['status_icon'] = $tahap['icon'];
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | KONDISI JIKA SEMUA TAHAPAN SELESAI
+    |--------------------------------------------------------------------------
+    */
+
+    if ($currentStep > 9) {
+        $jumlahSelesai = 3;
+        $tahapAktif = 'Seluruh tahapan selesai';
+
+        foreach ($tahapUtama as $index => $tahap) {
+            $tahapUtama[$index]['status'] = 'completed';
+            $tahapUtama[$index]['status_text'] = 'Selesai';
+            $tahapUtama[$index]['status_icon'] = 'fa-check';
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PERSENTASE PROGRESS
+    |--------------------------------------------------------------------------
+    | Perhitungan berdasarkan 3 tahap utama.
+    */
+
+    $progressPersen = round(($jumlahSelesai / 3) * 100);
+
+    /*
+    |--------------------------------------------------------------------------
+    | STATUS DATA SKRIPSI
+    |--------------------------------------------------------------------------
+    */
+
+    $skripsiAktif = !empty($skripsi) && $currentStep > 0;
+?>
+
+<style>
+    /* =========================================================
+       DASHBOARD MAHASISWA - US-68
+       ========================================================= */
+
+    .dashboard-progress-page {
+        background: #f5f7fc;
+        padding-bottom: 25px;
+    }
+
+    /* Header halaman */
+
+    .dashboard-progress-page .dashboard-title {
+        color: #17466e;
+        font-size: 24px;
+        font-weight: 700;
+        margin-bottom: 5px;
+    }
+
+    .dashboard-progress-page .dashboard-description {
+        color: #667385;
+        font-size: 13px;
+        margin-bottom: 0;
+    }
+
+    /* Informasi tahun akademik */
+
+    .academic-info-box {
+        background: #edf3ff;
+        border-radius: 20px;
+        padding: 10px 15px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .academic-info-box .academic-icon {
+        color: #285c91;
+        font-size: 14px;
+    }
+
+    .academic-info-box .academic-label {
+        color: #687991;
+        display: block;
+        font-size: 10px;
+    }
+
+    .academic-info-box .academic-value {
+        color: #285c91;
+        font-size: 11px;
+        font-weight: 700;
+    }
+
+    /* Card utama */
+
+    .dashboard-progress-card {
+        background: #ffffff;
+        border: none;
+        border-radius: 15px;
+        box-shadow: none;
+    }
+
+    .dashboard-progress-card > .card-body {
+        padding: 24px;
+    }
+
+    /* Judul card */
+
+    .dashboard-section-title {
+        color: #193956;
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 0;
+    }
+
+    .dashboard-title-indicator {
+        display: inline-block;
+        width: 6px;
+        height: 20px;
+        background: #174d78;
+        border-radius: 5px;
+        margin-right: 9px;
+        vertical-align: middle;
+    }
+
+    /* Badge tahap aktif */
+
+    .dashboard-active-badge {
+        display: inline-block;
+        background: #e7f0ff;
+        color: #285d94;
+        border-radius: 20px;
+        padding: 6px 12px;
+        font-size: 10px;
+        font-weight: 600;
+    }
+
+    .dashboard-active-badge .active-dot {
+        font-size: 7px;
+        margin-right: 5px;
+    }
+
+    /* Progress keseluruhan */
+
+    .dashboard-progress-label {
+        color: #193956;
+        font-size: 12px;
+        font-weight: 600;
+    }
+
+    .dashboard-progress-number {
+        color: #17466e;
+        font-size: 25px;
+        font-weight: 700;
+    }
+
+    .dashboard-progress-number span {
+        font-size: 13px;
+        font-weight: 500;
+    }
+
+    .dashboard-progress-bar {
+        height: 8px;
+        background: #dce7fa;
+        border-radius: 20px;
+        overflow: hidden;
+    }
+
+    .dashboard-progress-bar .progress-bar {
+        background: #174d78;
+        border-radius: 20px;
+        transition: width 0.4s ease;
+    }
+
+    .dashboard-progress-caption {
+        color: #64748b;
+        font-size: 10px;
+    }
+
+    /* Daftar tahap */
+
+    .dashboard-stage-heading {
+        color: #17466e;
+        font-size: 14px;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+
+    .dashboard-stage-subheading {
+        color: #748094;
+        font-size: 10px;
+        margin-bottom: 15px;
+    }
+
+    /* Card setiap tahap */
+
+    .dashboard-stage-card {
+        background: #f5f8ff;
+        border: 1px solid transparent;
+        border-radius: 12px;
+        padding: 17px 16px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 10px;
+        transition: 0.2s ease;
+    }
+
+    .dashboard-stage-card:last-child {
+        margin-bottom: 0;
+    }
+
+    .dashboard-stage-card.stage-active {
+        background: #f1f6ff;
+        border-color: #d4e4fa;
+    }
+
+    .dashboard-stage-card.stage-completed {
+        background: #f2f7fc;
+    }
+
+    .dashboard-stage-card.stage-pending {
+        background: #f5f8ff;
+    }
+
+    /* Icon tahap */
+
+    .dashboard-stage-icon {
+        width: 42px;
+        height: 42px;
+        min-width: 42px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+    }
+
+    .stage-completed .dashboard-stage-icon {
+        background: #17466e;
+        color: #ffffff;
+    }
+
+    .stage-active .dashboard-stage-icon {
+        background: #dce9ff;
+        color: #285d94;
+    }
+
+    .stage-pending .dashboard-stage-icon {
+        background: #dce9ff;
+        color: #6a83a3;
+    }
+
+    /* Teks tahap */
+
+    .dashboard-stage-name {
+        color: #17466e;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+
+    .dashboard-stage-description {
+        color: #667385;
+        font-size: 10px;
+        line-height: 1.6;
+        margin-bottom: 0;
+    }
+
+    /* Status tahap */
+
+    .dashboard-stage-status {
+        font-size: 10px;
+        font-weight: 600;
+        white-space: nowrap;
+        margin-left: auto;
+    }
+
+    .stage-completed .dashboard-stage-status {
+        color: #26764d;
+    }
+
+    .stage-active .dashboard-stage-status {
+        color: #285d94;
+    }
+
+    .stage-pending .dashboard-stage-status {
+        color: #8592a5;
+    }
+
+    /* Peringatan jika belum ada data */
+
+    .dashboard-no-data {
+        border-radius: 10px;
+        font-size: 12px;
+    }
+
+    /* Responsive */
+
+    @media (max-width: 768px) {
+
+        .dashboard-progress-page .dashboard-title {
+            font-size: 21px;
+        }
+
+        .academic-info-box {
+            margin-top: 15px;
+        }
+
+        .dashboard-progress-card > .card-body {
+            padding: 18px;
+        }
+
+        .dashboard-active-badge {
+            margin-top: 10px;
+        }
+
+        .dashboard-stage-card {
+            padding: 14px;
+            gap: 10px;
+        }
+
+        .dashboard-stage-icon {
+            width: 36px;
+            height: 36px;
+            min-width: 36px;
+        }
+
+        .dashboard-stage-status {
+            display: none;
+        }
+    }
+</style>
+
+<!-- =========================================================
+     DASHBOARD MAHASISWA
+     ========================================================= -->
+
+<div class="dashboard-progress-page">
+
+    <!-- HEADER -->
+
+    <div class="row align-items-center mb-4">
+
+        <div class="col-md-7">
+
+            <h3 class="dashboard-title">
+                Dasbor Mahasiswa
+            </h3>
+
+            <p class="dashboard-description">
+                Pantau tahapan pengerjaan tugas akhir dan kelayakan sidang sarjana Anda.
+            </p>
+
         </div>
+
+        <div class="col-md-5 text-md-right">
+
+            <div class="academic-info-box">
+
+                <i class="fas fa-calendar-alt academic-icon"></i>
+
+                <div class="text-left">
+
+                    <span class="academic-label">
+                        Tahun Akademik
+                    </span>
+
+                    <span class="academic-value">
+                        2025/2026 Semester Ganjil (Aktif)
+                    </span>
+
+                </div>
+
+            </div>
+
+        </div>
+
     </div>
+
+    <!-- CARD PROGRESS UTAMA -->
+
+    <div class="card dashboard-progress-card mb-4">
+
+        <div class="card-body">
+
+            <!-- TITLE -->
+
+            <div class="d-flex justify-content-between align-items-start flex-wrap mb-4">
+
+                <h5 class="dashboard-section-title">
+
+                    <span class="dashboard-title-indicator"></span>
+
+                    Status pengerjaan tugas akhir
+
+                </h5>
+
+                <span class="dashboard-active-badge">
+
+                    <i class="fas fa-circle active-dot"></i>
+
+                    Tahap Aktif: <?= esc($tahapAktif) ?>
+
+                </span>
+
+            </div>
+
+            <!-- PROGRESS -->
+
+            <div class="d-flex justify-content-between align-items-center mb-1">
+
+                <span class="dashboard-progress-label">
+                    Progres keseluruhan
+                </span>
+
+                <div class="dashboard-progress-number">
+
+                    <?= (int) $progressPersen ?><span> %</span>
+
+                </div>
+
+            </div>
+
+            <div class="progress dashboard-progress-bar mb-2">
+
+                <div
+                    class="progress-bar"
+                    role="progressbar"
+                    style="width: <?= (int) $progressPersen ?>%;"
+                    aria-valuenow="<?= (int) $progressPersen ?>"
+                    aria-valuemin="0"
+                    aria-valuemax="100">
+                </div>
+
+            </div>
+
+            <div class="d-flex justify-content-between flex-wrap dashboard-progress-caption">
+
+                <span>
+
+                    <i class="fas fa-flag mr-1"></i>
+
+                    <?= (int) $jumlahSelesai ?> dari 3 tahapan selesai
+
+                </span>
+
+                <span>
+                    Target Sidang: Periode Januari 2026
+                </span>
+
+            </div>
+
+            <hr class="my-4">
+
+            <!-- DAFTAR PROGRESS -->
+
+            <div class="mb-3">
+
+                <h6 class="dashboard-stage-heading">
+                    Daftar progres
+                </h6>
+
+                <p class="dashboard-stage-subheading">
+                    Tahapan resmi yang harus diselesaikan untuk memenuhi syarat kelulusan.
+                </p>
+
+            </div>
+
+            <!-- CARD TAHAPAN -->
+
+            <?php foreach ($tahapUtama as $index => $tahap): ?>
+
+                <div class="dashboard-stage-card stage-<?= esc($tahap['status']) ?>">
+
+                    <!-- ICON -->
+
+                    <div class="dashboard-stage-icon">
+
+                        <i class="fas <?= esc($tahap['status_icon']) ?>"></i>
+
+                    </div>
+
+                    <!-- DETAIL TAHAP -->
+
+                    <div class="flex-grow-1">
+
+                        <h6 class="dashboard-stage-name">
+
+                            <?= ($index + 1) ?>.
+                            <?= esc($tahap['nama']) ?>
+
+                        </h6>
+
+                        <p class="dashboard-stage-description">
+
+                            <?= esc($tahap['deskripsi']) ?>
+
+                        </p>
+
+                    </div>
+
+                    <!-- STATUS -->
+
+                    <span class="dashboard-stage-status">
+
+                        <?= esc($tahap['status_text']) ?>
+
+                    </span>
+
+                </div>
+
+            <?php endforeach; ?>
+
+            <!-- PERINGATAN DATA -->
+
+            <?php if (!$skripsiAktif): ?>
+
+                <div class="alert alert-warning dashboard-no-data mt-3 mb-0">
+
+                    <i class="fas fa-exclamation-circle mr-1"></i>
+
+                    Data skripsi aktif belum ditemukan. Silakan hubungi admin prodi.
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+
+    </div>
+
 </div>
 
-</body>
-</html>
+<?= $this->endSection(); ?>

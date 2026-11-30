@@ -191,7 +191,7 @@ final class PortalRouter
             return 'dosen/index';
         }
 
-        return 'home';
+        return 'Mahasiswa';
     }
 
     /**

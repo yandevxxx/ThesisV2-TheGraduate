@@ -1,164 +1,628 @@
+
 <?= $this->extend('layout/template'); ?>
 <?= $this->section('content'); ?>
 
+<style>
+    /* ===== DASHBOARD KAPRODI ===== */
+    .dashboard-title {
+        color: #1e4e79;
+        font-weight: 600;
+    }
+
+    .stat-card {
+        background: #fff;
+        border-radius: 8px;
+        border: none;
+        box-shadow: 0 2px 5px rgba(0,0,0,.10);
+        height: 100%;
+        transition: transform .2s ease;
+    }
+
+    .stat-card:hover {
+        transform: translateY(-2px);
+    }
+
+    .stat-card-primary {
+        border-left: 4px solid #4e73df;
+    }
+
+    .stat-card-success {
+        border-left: 4px solid #1cc88a;
+    }
+
+    .stat-card-warning {
+        border-left: 4px solid #f6c23e;
+    }
+
+    .stat-card-info {
+        border-left: 4px solid #36b9cc;
+    }
+
+    .stat-label {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+    }
+
+    .stat-number {
+        font-size: 27px;
+        font-weight: 600;
+        color: #5a5c69;
+        line-height: 1.2;
+    }
+
+    .stat-description {
+        font-size: 12px;
+        font-weight: 600;
+        margin-top: 8px;
+    }
+
+    .stat-icon {
+        width: 62px;
+        height: 62px;
+        border-radius: 50%;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .stat-icon i {
+        font-size: 21px;
+    }
+
+    .stat-icon-primary {
+        background: #eef2ff;
+        color: #4e73df;
+    }
+
+    .stat-icon-success {
+        background: #e5fff5;
+        color: #1cc88a;
+    }
+
+    .stat-icon-warning {
+        background: #fff8e5;
+        color: #f6c23e;
+    }
+
+    .stat-icon-info {
+        background: #e6faff;
+        color: #36b9cc;
+    }
+
+    /* ===== CARD STATUS TA ===== */
+    .section-card {
+        border: none;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,.08);
+        overflow: hidden;
+    }
+
+    .section-card-header {
+        background: #fff;
+        border-bottom: 1px solid #e3e6f0;
+        padding: 16px 22px;
+    }
+
+    .section-card-title {
+        font-weight: 700;
+        color: #1e4e79;
+        margin: 0;
+        font-size: 16px;
+    }
+
+    .section-title-accent {
+        border-left: 4px solid #1e4e79;
+        padding-left: 12px;
+    }
+
+    .status-tab {
+        border-radius: 6px;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 8px 12px;
+        margin-right: 6px;
+        margin-bottom: 8px;
+        transition: .2s;
+    }
+
+    .status-tab.active {
+        background: #4e73df;
+        color: #fff;
+        border-color: #4e73df;
+    }
+
+    .status-tab:not(.active) {
+        background: #f8f9fc;
+        color: #858796;
+        border: 1px solid #e3e6f0;
+    }
+
+    .status-tab:not(.active):hover {
+        background: #eaecf4;
+    }
+
+    .status-table thead th {
+        background: #f8f9fc;
+        color: #5a5c69;
+        font-size: 13px;
+        font-weight: 700;
+        vertical-align: middle;
+        padding: 12px;
+    }
+
+    .status-table tbody td {
+        font-size: 13px;
+        vertical-align: middle;
+        padding: 10px 12px;
+    }
+
+    .status-empty {
+        color: #858796;
+        text-align: center;
+        padding: 35px 15px !important;
+    }
+
+    /* ===== CHART ===== */
+    .chart-container-pie {
+        position: relative;
+        height: 250px;
+        width: 100%;
+    }
+
+    .chart-container-bar {
+        position: relative;
+        height: 260px;
+        width: 100%;
+    }
+
+    .chart-card {
+        border: none;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0,0,0,.08);
+        height: 100%;
+    }
+
+    .chart-card-header {
+        background: #fff;
+        border-bottom: 1px solid #e3e6f0;
+        padding: 14px 18px;
+    }
+
+    .chart-card-title {
+        font-size: 14px;
+        font-weight: 700;
+        color: #1e4e79;
+        margin: 0;
+    }
+
+    @media (max-width: 767px) {
+        .stat-number {
+            font-size: 24px;
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+        }
+
+        .chart-container-pie {
+            height: 220px;
+        }
+
+        .chart-container-bar {
+            height: 230px;
+        }
+    }
+</style>
+
 <div class="container-fluid">
 
+    <!-- ===== HEADER ===== -->
     <div class="d-sm-flex align-items-center justify-content-between mb-4">
-        <h1 class="h3 mb-0 text-gray-800"><?= $title; ?></h1>
+        <h1 class="h3 mb-0 dashboard-title"><?= $title; ?></h1>
 
         <form action="" method="get" class="form-inline">
-            <label class="mr-2 text-gray-800">Pilih Tahun Akademik:</label>
-            <select name="filter_semester" class="form-control custom-select shadow-sm" onchange="this.form.submit()">
+            <label class="mr-2 text-gray-800">
+                Pilih Tahun Akademik:
+            </label>
+
+            <select name="filter_semester"
+                    class="form-control custom-select shadow-sm"
+                    onchange="this.form.submit()">
+
                 <?php if (!empty($list_semester)) : ?>
                     <?php foreach ($list_semester as $sem) : ?>
-                        <option value="<?= $sem['kode'] ?>" <?= ($selected_semester == $sem['kode']) ? 'selected' : '' ?>>
+                        <option value="<?= $sem['kode'] ?>"
+                            <?= ($selected_semester == $sem['kode']) ? 'selected' : '' ?>>
                             <?= $sem['nama'] ?>
                         </option>
                     <?php endforeach; ?>
                 <?php else : ?>
                     <option value="">Data Semester Tidak Ditemukan</option>
                 <?php endif; ?>
+
             </select>
         </form>
     </div>
 
-    <?php
-    // --- LOGIC HITUNG PERSEN DI SINI ---
-    $total_data = $pie_sempro + $pie_prasidang + $pie_sidang;
 
-    // Cek biar gak error division by zero
-    if ($total_data > 0) {
-        $p_sempro    = round(($pie_sempro / $total_data) * 100, 1);
-        $p_prasidang = round(($pie_prasidang / $total_data) * 100, 1);
-        $p_sidang    = round(($pie_sidang / $total_data) * 100, 1);
-    } else {
-        $p_sempro = $p_prasidang = $p_sidang = 0;
-    }
-    ?>
+    <!-- ===== 4 KARTU STATISTIK ===== -->
+    <div class="row mb-4">
 
-    <div class="row">
-        <div class="col-xl-12 col-lg-12">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-primary">Status Tugas Akhir Mahasiswa</h6>
-                </div>
-                <div class="card-body">
-                    <div class="row align-items-center">
+        <!-- TOTAL MAHASISWA TA -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card stat-card-primary">
+                <div class="card-body py-3">
+                    <div class="d-flex align-items-center justify-content-between">
 
-                        <div class="col-lg-5 col-md-6 mb-4 mb-md-0">
-                            <div class="chart-pie pt-4 pb-2">
-                                <canvas id="myPieChart"></canvas>
+                        <div>
+                            <div class="stat-label text-primary">
+                                Total Mahasiswa TA
                             </div>
-                            <div class="mt-3 text-center font-weight-bold text-gray-800">
-                                Total: <?= $total_data; ?> Mahasiswa
+
+                            <div class="stat-number">
+                                <?= $total_mahasiswa_ta ?>
                             </div>
                         </div>
 
-                        <div class="col-lg-7 col-md-6">
-                            <div class="table-responsive">
-                                <table class="table table-bordered table-hover mb-0" width="100%" cellspacing="0">
-                                    <thead class="bg-light text-gray-900">
-                                        <tr>
-                                            <th>Status</th>
-                                            <th class="text-center" width="20%">Jumlah</th>
-                                            <th class="text-center" width="20%">Persen</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <tr>
-                                            <td><i class="fas fa-circle text-primary mr-2"></i> Seminar Proposal</td>
-                                            <td class="text-center font-weight-bold"><?= $pie_sempro ?></td>
-                                            <td class="text-center"><?= $p_sempro ?>%</td>
-                                        </tr>
-                                        <tr>
-                                            <td><i class="fas fa-circle text-warning mr-2"></i> Seminar Pra-Sidang</td>
-                                            <td class="text-center font-weight-bold"><?= $pie_prasidang ?></td>
-                                            <td class="text-center"><?= $p_prasidang ?>%</td>
-                                        </tr>
-                                        <tr>
-                                            <td><i class="fas fa-circle text-success mr-2"></i> Sidang Skripsi</td>
-                                            <td class="text-center font-weight-bold"><?= $pie_sidang ?></td>
-                                            <td class="text-center"><?= $p_sidang ?>%</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div class="stat-icon stat-icon-primary">
+                            <i class="fas fa-graduation-cap"></i>
                         </div>
 
                     </div>
                 </div>
             </div>
         </div>
+
+
+        <!-- MAHASISWA LULUS -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card stat-card-success">
+                <div class="card-body py-3">
+                    <div class="d-flex align-items-center justify-content-between">
+
+                        <div>
+                            <div class="stat-label text-success">
+                                Mahasiswa Lulus
+                            </div>
+
+                            <div class="stat-number">
+                                <?= $total_lulus ?>
+                            </div>
+
+                            <div class="stat-description text-success">
+                                <?= $persentase_lulus ?>% dari total mahasiswa
+                            </div>
+                        </div>
+
+                        <div class="stat-icon stat-icon-success">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- MAHASISWA BELUM LULUS -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card stat-card-warning">
+                <div class="card-body py-3">
+                    <div class="d-flex align-items-center justify-content-between">
+
+                        <div>
+                            <div class="stat-label text-warning">
+                                Mahasiswa Belum Lulus
+                            </div>
+
+                            <div class="stat-number">
+                                <?= $total_belum_lulus ?>
+                            </div>
+
+                            <div class="stat-description text-warning">
+                                <?= $persentase_belum_lulus ?>% dari total mahasiswa
+                            </div>
+                        </div>
+
+                        <div class="stat-icon stat-icon-warning">
+                            <i class="fas fa-clock"></i>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- TOTAL DOSEN -->
+        <div class="col-xl-3 col-md-6 mb-3">
+            <div class="stat-card stat-card-info">
+                <div class="card-body py-3">
+                    <div class="d-flex align-items-center justify-content-between">
+
+                        <div>
+                            <div class="stat-label text-info">
+                                Total Dosen
+                            </div>
+
+                            <div class="stat-number">
+                                <?= $total_dosen ?>
+                            </div>
+                        </div>
+
+                        <div class="stat-icon stat-icon-info">
+                            <i class="fas fa-users"></i>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
     </div>
 
 
-    <div class="row">
-        <div class="col-xl-6 col-lg-6">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-dark">Beban Pembimbing</h6>
-                </div>
-                <div class="card-body">
-                    <div class="chart-bar"><canvas id="barPembimbing"></canvas></div>
-                </div>
-            </div>
-        </div>
+    <!-- ===== STATUS TUGAS AKHIR MAHASISWA ===== -->
+    <?php
+        $total_data = $pie_sempro + $pie_prasidang + $pie_sidang;
 
-        <div class="col-xl-6 col-lg-6">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-dark">Beban Reviewer Sempro</h6>
+        $p_sempro = $total_data > 0
+            ? round(($pie_sempro / $total_data) * 100, 1)
+            : 0;
+
+        $p_prasidang = $total_data > 0
+            ? round(($pie_prasidang / $total_data) * 100, 1)
+            : 0;
+
+        $p_sidang = $total_data > 0
+            ? round(($pie_sidang / $total_data) * 100, 1)
+            : 0;
+    ?>
+
+    <div class="row mb-4">
+        <div class="col-12">
+
+            <div class="card section-card">
+
+                <!-- HEADER STATUS -->
+                <div class="section-card-header">
+                    <h6 class="section-card-title">
+                        <span class="section-title-accent">
+                            Status Tugas Akhir Mahasiswa
+                        </span>
+                    </h6>
                 </div>
+
                 <div class="card-body">
-                    <div class="chart-bar"><canvas id="barSempro"></canvas></div>
+                    <div class="row align-items-center">
+
+                        <!-- DONUT CHART -->
+                        <div class="col-lg-4 col-md-5 mb-4 mb-md-0">
+
+                            <div class="chart-container-pie">
+                                <canvas id="myPieChart"></canvas>
+                            </div>
+
+                            <div class="text-center mt-3 font-weight-bold text-gray-800">
+                                Total: <?= $total_data ?> Mahasiswa
+                            </div>
+
+                        </div>
+
+
+                        <!-- TAB & TABEL -->
+                        <div class="col-lg-8 col-md-7">
+
+                            <!-- TABS -->
+                            <div class="mb-3">
+
+                                <button type="button"
+                                    class="btn status-tab active"
+                                    data-status="sempro"
+                                    data-count="<?= $pie_sempro ?>">
+                                    <i class="fas fa-file-alt mr-1"></i>
+                                    Seminar Proposal (<?= $pie_sempro ?>)
+                                </button>
+
+                                <button type="button"
+                                    class="btn status-tab"
+                                    data-status="prasidang"
+                                    data-count="<?= $pie_prasidang ?>">
+                                    <i class="fas fa-comments mr-1"></i>
+                                    Seminar Pra-Sidang (<?= $pie_prasidang ?>)
+                                </button>
+
+                                <button type="button"
+                                    class="btn status-tab"
+                                    data-status="sidang"
+                                    data-count="<?= $pie_sidang ?>">
+                                    <i class="fas fa-graduation-cap mr-1"></i>
+                                    Sidang Skripsi (<?= $pie_sidang ?>)
+                                </button>
+
+                            </div>
+
+
+                            <!-- TABEL MAHASISWA -->
+                            <div class="table-responsive">
+                                <table class="table table-bordered status-table mb-0">
+
+                                    <thead>
+                                        <tr>
+                                            <th width="8%" class="text-center">No.</th>
+                                            <th width="25%">NPM</th>
+                                            <th>Nama Mahasiswa</th>
+                                        </tr>
+                                    </thead>
+
+                                    <tbody id="statusTableBody">
+
+                                        <tr>
+                                            <td colspan="3" class="status-empty">
+                                                <i class="fas fa-info-circle fa-2x mb-2 d-block"></i>
+                                                <span id="statusEmptyText">
+                                                    Data mahasiswa Seminar Proposal belum tersedia.
+                                                </span>
+                                            </td>
+                                        </tr>
+
+                                    </tbody>
+
+                                </table>
+                            </div>
+
+                        </div>
+
+                    </div>
                 </div>
+
             </div>
         </div>
     </div>
 
-    <div class="row">
-        <div class="col-xl-6 col-lg-6">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-dark">Beban Reviewer Pra-Sidang</h6>
+
+    <!-- ===== GRAFIK BEBAN DOSEN BARIS 1 ===== -->
+    <div class="row mb-2">
+
+        <!-- BEBAN PEMBIMBING -->
+        <div class="col-xl-6 col-lg-6 mb-4">
+            <div class="card chart-card">
+
+                <div class="chart-card-header">
+                    <h6 class="chart-card-title">
+                        Beban Pembimbing
+                    </h6>
                 </div>
+
                 <div class="card-body">
-                    <div class="chart-bar"><canvas id="barPra"></canvas></div>
+                    <div class="chart-container-bar">
+                        <canvas id="barPembimbing"></canvas>
+                    </div>
                 </div>
+
             </div>
         </div>
 
-        <div class="col-xl-6 col-lg-6">
-            <div class="card shadow mb-4">
-                <div class="card-header py-3">
-                    <h6 class="m-0 font-weight-bold text-dark">Beban Penguji Sidang Akhir</h6>
+
+        <!-- BEBAN REVIEWER SEMPRO -->
+        <div class="col-xl-6 col-lg-6 mb-4">
+            <div class="card chart-card">
+
+                <div class="chart-card-header">
+                    <h6 class="chart-card-title">
+                        Beban Reviewer Sempro
+                    </h6>
                 </div>
+
                 <div class="card-body">
-                    <div class="chart-bar"><canvas id="barSidang"></canvas></div>
+                    <div class="chart-container-bar">
+                        <canvas id="barSempro"></canvas>
+                    </div>
                 </div>
+
             </div>
         </div>
+
+    </div>
+
+
+    <!-- ===== GRAFIK BEBAN DOSEN BARIS 2 ===== -->
+    <div class="row mb-2">
+
+        <!-- BEBAN REVIEWER PRASIDANG -->
+        <div class="col-xl-6 col-lg-6 mb-4">
+            <div class="card chart-card">
+
+                <div class="chart-card-header">
+                    <h6 class="chart-card-title">
+                        Beban Reviewer Pra-Sidang
+                    </h6>
+                </div>
+
+                <div class="card-body">
+                    <div class="chart-container-bar">
+                        <canvas id="barPra"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+
+        <!-- BEBAN PENGUJI SIDANG AKHIR -->
+        <div class="col-xl-6 col-lg-6 mb-4">
+            <div class="card chart-card">
+
+                <div class="chart-card-header">
+                    <h6 class="chart-card-title">
+                        Beban Penguji Sidang Akhir
+                    </h6>
+                </div>
+
+                <div class="card-body">
+                    <div class="chart-container-bar">
+                        <canvas id="barSidang"></canvas>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
     </div>
 
 </div>
 
+
+<!-- ===== CHART JS ===== -->
 <script src="<?= base_url('assets/vendor/chart.js/Chart.min.js'); ?>"></script>
+
 <script>
-    // --- 1. SETTING PIE CHART (DOUGHNUT) ---
+    // ==========================================
+    // 1. DONUT CHART STATUS TUGAS AKHIR
+    // ==========================================
+
     var ctxPie = document.getElementById("myPieChart");
+
     var myPieChart = new Chart(ctxPie, {
         type: 'doughnut',
+
         data: {
-            labels: ["Sempro", "Pra-Sidang", "Sidang Akhir"],
+            labels: [
+                "Seminar Proposal",
+                "Seminar Pra-Sidang",
+                "Sidang Skripsi"
+            ],
+
             datasets: [{
-                data: [<?= $pie_sempro ?>, <?= $pie_prasidang ?>, <?= $pie_sidang ?>],
-                backgroundColor: ['#4e73df', '#f6c23e', '#1cc88a'],
-                hoverBackgroundColor: ['#2e59d9', '#dda20a', '#17a673'],
+                data: [
+                    <?= $pie_sempro ?>,
+                    <?= $pie_prasidang ?>,
+                    <?= $pie_sidang ?>
+                ],
+
+                backgroundColor: [
+                    '#4e73df',
+                    '#f6c23e',
+                    '#1cc88a'
+                ],
+
+                hoverBackgroundColor: [
+                    '#2e59d9',
+                    '#dda20a',
+                    '#17a673'
+                ],
+
                 hoverBorderColor: "rgba(234, 236, 244, 1)",
-            }],
+            }]
         },
+
         options: {
+            responsive: true,
             maintainAspectRatio: false,
+
             tooltips: {
                 backgroundColor: "rgb(255,255,255)",
                 bodyFontColor: "#858796",
@@ -166,74 +630,157 @@
                 borderWidth: 1,
                 xPadding: 15,
                 yPadding: 15,
-                displayColors: false,
+                displayColors: true,
                 caretPadding: 10,
             },
+
             legend: {
                 display: false
             },
+
             cutoutPercentage: 70,
-        },
+        }
     });
 
-    // --- 2. PALET WARNA (BIAR WARNA-WARNI KAYAK PERMINTAAN DOSEN) ---
-    // Ini daftar warna yang bakal dipake gantian
+
+    // ==========================================
+    // 2. TAB STATUS MAHASISWA
+    // ==========================================
+
+    const statusTabs = document.querySelectorAll('.status-tab');
+    const statusEmptyText = document.getElementById('statusEmptyText');
+
+    statusTabs.forEach(function(tab) {
+
+        tab.addEventListener('click', function() {
+
+            // Reset semua tab
+            statusTabs.forEach(function(item) {
+                item.classList.remove('active');
+            });
+
+            // Aktifkan tab yang diklik
+            this.classList.add('active');
+
+            const status = this.dataset.status;
+
+            let namaStatus = '';
+
+            if (status === 'sempro') {
+                namaStatus = 'Seminar Proposal';
+            } else if (status === 'prasidang') {
+                namaStatus = 'Seminar Pra-Sidang';
+            } else if (status === 'sidang') {
+                namaStatus = 'Sidang Skripsi';
+            }
+
+            statusEmptyText.textContent =
+                'Data mahasiswa ' + namaStatus + ' belum tersedia.';
+        });
+
+    });
+
+
+    // ==========================================
+    // 3. PALET WARNA BAR CHART
+    // ==========================================
+
     const palette = [
-        '#4e73df', '#1cc88a', '#36b9cc', '#f6c23e', '#e74a3b',
-        '#858796', '#5a5c69', '#6610f2', '#e83e8c', '#fd7e14',
-        '#20c9a6', '#d63384', '#6f42c1', '#0d6efd', '#198754'
+        '#4e73df',
+        '#1cc88a',
+        '#36b9cc',
+        '#f6c23e',
+        '#e74a3b',
+        '#858796',
+        '#5a5c69',
+        '#6610f2',
+        '#e83e8c',
+        '#fd7e14',
+        '#20c9a6',
+        '#d63384',
+        '#6f42c1',
+        '#0d6efd',
+        '#198754'
     ];
+
 
     function getColors(dataCount) {
         let colors = [];
+
         for (let i = 0; i < dataCount; i++) {
-            // Ambil warna dari palette secara berulang kalau data lebih banyak dari warna
             colors.push(palette[i % palette.length]);
         }
+
         return colors;
     }
 
-    // --- 3. FUNGSI BAR CHART WARNA-WARNI ---
+
+    // ==========================================
+    // 4. FUNGSI MEMBUAT BAR CHART
+    // ==========================================
+
     function buatBarChart(idCanvas, labels, data, judulTooltip) {
-        if (labels.length === 0) {
-            document.getElementById(idCanvas).parentElement.innerHTML = "<p class='text-center mt-4'>Belum ada data.</p>";
+
+        const canvas = document.getElementById(idCanvas);
+
+        if (!canvas) {
             return;
         }
 
-        // Generate warna sebanyak jumlah data dosen
+        if (labels.length === 0) {
+
+            canvas.parentElement.innerHTML = `
+                <div class="d-flex align-items-center justify-content-center h-100">
+                    <div class="text-center text-muted">
+                        <i class="fas fa-chart-bar fa-2x mb-2"></i>
+                        <p class="mb-0">Belum ada data.</p>
+                    </div>
+                </div>
+            `;
+
+            return;
+        }
+
         let dynamicColors = getColors(labels.length);
 
-        new Chart(document.getElementById(idCanvas), {
+        new Chart(canvas, {
             type: 'bar',
+
             data: {
                 labels: labels,
+
                 datasets: [{
                     label: judulTooltip,
-                    // Di sini kuncinya: backgroundColor kita isi Array warna-warni
                     backgroundColor: dynamicColors,
                     hoverBackgroundColor: dynamicColors,
                     borderColor: dynamicColors,
                     data: data,
-                }],
+                }]
             },
+
             options: {
+                responsive: true,
                 maintainAspectRatio: false,
+
                 layout: {
                     padding: {
                         left: 10,
-                        right: 25,
-                        top: 25,
+                        right: 15,
+                        top: 15,
                         bottom: 0
                     }
                 },
+
                 scales: {
                     xAxes: [{
                         gridLines: {
                             display: false,
                             drawBorder: false
                         },
-                        maxBarThickness: 35 // Bar agak tebal dikit biar enak dilihat
+
+                        maxBarThickness: 35
                     }],
+
                     yAxes: [{
                         ticks: {
                             min: 0,
@@ -241,16 +788,19 @@
                             stepSize: 1,
                             beginAtZero: true
                         },
+
                         gridLines: {
                             color: "rgb(234, 236, 244)",
                             drawBorder: false,
                             borderDash: [2]
                         }
-                    }],
+                    }]
                 },
+
                 legend: {
                     display: false
-                }, // Legend disembunyikan karena label dosen ada di bawah
+                },
+
                 tooltips: {
                     callbacks: {
                         label: function(tooltipItem, chart) {
@@ -262,18 +812,39 @@
         });
     }
 
-    // --- 4. EKSEKUSI 4 BAR CHART ---
-    // Bar Pembimbing
-    buatBarChart("barPembimbing", <?= $lbl_pembimbing ?>, <?= $val_pembimbing ?>.map(Number), "Jml Bimbingan");
 
-    // Bar Sempro
-    buatBarChart("barSempro", <?= $lbl_sempro ?>, <?= $val_sempro ?>.map(Number), "Jml Menguji");
+    // ==========================================
+    // 5. EKSEKUSI BAR CHART
+    // ==========================================
 
-    // Bar Pra-Sidang
-    buatBarChart("barPra", <?= $lbl_pra ?>, <?= $val_pra ?>.map(Number), "Jml Menguji");
+    buatBarChart(
+        "barPembimbing",
+        <?= $lbl_pembimbing ?>,
+        <?= $val_pembimbing ?>.map(Number),
+        "Jml Bimbingan"
+    );
 
-    // Bar Sidang Akhir
-    buatBarChart("barSidang", <?= $lbl_sidang ?>, <?= $val_sidang ?>.map(Number), "Jml Menguji");
+    buatBarChart(
+        "barSempro",
+        <?= $lbl_sempro ?>,
+        <?= $val_sempro ?>.map(Number),
+        "Jml Menguji"
+    );
+
+    buatBarChart(
+        "barPra",
+        <?= $lbl_pra ?>,
+        <?= $val_pra ?>.map(Number),
+        "Jml Menguji"
+    );
+
+    buatBarChart(
+        "barSidang",
+        <?= $lbl_sidang ?>,
+        <?= $val_sidang ?>.map(Number),
+        "Jml Menguji"
+    );
+
 </script>
 
 <?= $this->endSection(); ?>

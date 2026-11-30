@@ -162,6 +162,46 @@ class Kaprodi extends BaseController
             $selected_semester = ($sem_aktif) ? $sem_aktif->kode : ($list_semester[0]['kode'] ?? null);
         }
 
+        // ==========================================================
+        // STATISTIK DASHBOARD KAPRODI
+        // ==========================================================
+
+        // Total mahasiswa TA pada prodi dan semester terpilih
+        $total_mahasiswa_ta = $db->table('skripsi')
+        ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
+        ->where('mahasiswa.id_prodi', $id_prodi)
+        ->where('skripsi.kode_semester', $selected_semester)
+        ->countAllResults();
+
+        // Mahasiswa yang sudah lulus
+        $total_lulus = $db->table('skripsi')
+        ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
+        ->where('mahasiswa.id_prodi', $id_prodi)
+        ->where('skripsi.kode_semester', $selected_semester)
+        ->where('skripsi.status', 'Lulus')
+        ->countAllResults();
+
+        // Mahasiswa yang belum lulus (Dalam Pengerjaan)
+        $total_belum_lulus = $db->table('skripsi')
+        ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
+        ->where('mahasiswa.id_prodi', $id_prodi)
+        ->where('skripsi.kode_semester', $selected_semester)
+        ->where('skripsi.status', 'Dalam Pengerjaan')
+        ->countAllResults();
+
+// Total dosen pada prodi
+$total_dosen = $db->table('dosen')
+    ->where('id_prodi', $id_prodi)
+    ->countAllResults();
+
+// Persentase kelulusan
+$persentase_lulus = $total_mahasiswa_ta > 0
+    ? round(($total_lulus / $total_mahasiswa_ta) * 100, 1)
+    : 0;
+
+$persentase_belum_lulus = $total_mahasiswa_ta > 0
+    ? round(($total_belum_lulus / $total_mahasiswa_ta) * 100, 1)
+    : 0;
 
         // ==========================================================
         // 3. QUERY DATA PIE CHART (Sesuai ID Prodi yg sudah dipaksa tadi)
@@ -259,6 +299,13 @@ class Kaprodi extends BaseController
         // 6. PACKING DATA
         // ==========================================================
         $data = [
+            'total_mahasiswa_ta'    => $total_mahasiswa_ta,
+            'total_lulus'           => $total_lulus,
+            'total_belum_lulus'     => $total_belum_lulus,
+            'total_dosen'            => $total_dosen,
+            'persentase_lulus'       => $persentase_lulus,
+            'persentase_belum_lulus' => $persentase_belum_lulus,
+
             'title'             => 'Dasbor Prodi ' . $nama_prodi,
             'list_semester'     => $list_semester,      
             'selected_semester' => $selected_semester,  

@@ -108,18 +108,6 @@ if ($sidebarNpm) {
         </a>
     </li>
 
-    <li class="nav-item <?= (uri_string() === 'graduate/berkas_wisuda') ? 'active' : '' ?>">
-        <a class="nav-link py-2 d-flex align-items-center justify-content-between" href="<?= base_url("graduate/berkas_wisuda") ?>" <?= $tracerDependentLocked ? 'title="' . esc($tracerDependentLockTitle) . '"' : '' ?>>
-            <span>
-                <i class="fas fa-fw fa-file-alt"></i>
-                <span>Berkas Wisuda</span>
-            </span>
-            <?php if ($tracerDependentLocked) : ?>
-                <span class="badge badge-warning text-dark ml-1" title="<?= esc($tracerDependentLockTitle) ?>"><i class="fas fa-lock fa-xs"></i></span>
-            <?php endif; ?>
-        </a>
-    </li>
-
     <li class="nav-item <?= (uri_string() === 'graduate/skl') ? 'active' : '' ?>">
         <a class="nav-link py-2 d-flex align-items-center justify-content-between" href="<?= base_url("graduate/skl") ?>" <?= $sklLocked ? 'title="' . esc($sklLockTitle) . '"' : '' ?>>
             <span>
@@ -128,6 +116,18 @@ if ($sidebarNpm) {
             </span>
             <?php if ($sklLocked) : ?>
                 <span class="badge badge-warning text-dark ml-1" title="<?= esc($sklLockTitle) ?>"><i class="fas fa-lock fa-xs"></i></span>
+            <?php endif; ?>
+        </a>
+    </li>
+
+    <li class="nav-item <?= (uri_string() === 'graduate/berkas_wisuda') ? 'active' : '' ?>">
+        <a class="nav-link py-2 d-flex align-items-center justify-content-between" href="<?= base_url("graduate/berkas_wisuda") ?>" <?= $tracerDependentLocked ? 'title="' . esc($tracerDependentLockTitle) . '"' : '' ?>>
+            <span>
+                <i class="fas fa-fw fa-file-alt"></i>
+                <span>Berkas Wisuda</span>
+            </span>
+            <?php if ($tracerDependentLocked) : ?>
+                <span class="badge badge-warning text-dark ml-1" title="<?= esc($tracerDependentLockTitle) ?>"><i class="fas fa-lock fa-xs"></i></span>
             <?php endif; ?>
         </a>
     </li>

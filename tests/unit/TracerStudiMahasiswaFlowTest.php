@@ -197,6 +197,19 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             $this->assertStringContainsString('Biodata belum disetujui (Terkunci)', $sidebarAfter);
             $this->assertStringContainsString('Berkas wisuda belum dikumpulkan dan disetujui (Terkunci)', $sidebarAfter);
 
+            // Urutan menu mengikuti alur: Biodata -> SKL -> Berkas Wisuda -> Pengambilan Ijazah
+            $posBiodata = strpos($sidebarAfter, 'graduate/biodata_wisuda');
+            $posSkl     = strpos($sidebarAfter, 'graduate/skl');
+            $posBerkas  = strpos($sidebarAfter, 'graduate/berkas_wisuda');
+            $posIjazah  = strpos($sidebarAfter, 'graduate/pengambilan_ijazah');
+            $this->assertNotFalse($posBiodata);
+            $this->assertNotFalse($posSkl);
+            $this->assertNotFalse($posBerkas);
+            $this->assertNotFalse($posIjazah);
+            $this->assertLessThan($posSkl, $posBiodata);
+            $this->assertLessThan($posBerkas, $posSkl);
+            $this->assertLessThan($posIjazah, $posBerkas);
+
             // 5. Setelah berkas wisuda dikumpulkan dan disetujui (ACC), Pengambilan Ijazah terbuka
             $db->table('pendaftaran_wisuda')->insert([
                 'npm'               => $npm,

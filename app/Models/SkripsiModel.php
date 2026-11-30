@@ -512,4 +512,113 @@ class SkripsiModel extends Model
         ];
     }
 
+
+    /**
+     * Mengambil progres tahapan skripsi mahasiswa pada semester aktif.
+     * current_step bernilai 1-9 dan checkbox dibuat kumulatif di view.
+     */
+    public function getThesisProgress($npm)
+    {
+        $skripsi = $this->getMahasiswaLastSkripsi($npm);
+
+        if (!$skripsi) {
+            return [
+                'skripsi' => null,
+                'current_step' => 0,
+                'tahapan' => [
+                    "Penyusunan", "Draft Proposal", "Jadwal Sempro", "Judul Final",
+                    "Draft Prasidang", "Pra Sidang", "Draft Sidang", "Jadwal Sidang", "Sidang Akhir"
+                ]
+            ];
+        }
+
+        $db = \Config\Database::connect();
+        $idSkripsi = $skripsi['id'];
+        $kodeSemester = $skripsi['kode_semester'];
+
+        // Proposal mahasiswa pada semester skripsi yang aktif.
+        $proposal = $db->query(
+            "SELECT * FROM proposal WHERE npm = ? AND kode_semester = ? ORDER BY id DESC LIMIT 1",
+            [$npm, $kodeSemester]
+        )->getRowArray();
+
+        $hasDraftProposal = !empty($proposal['file_proposal']);
+        $proposalAccepted = isset($proposal['status']) && $proposal['status'] === 'DITERIMA';
+
+        // Jadwal Sempro tersimpan melalui id_proposal.
+        $hasSemproSchedule = false;
+        if ($proposal) {
+            $hasSemproSchedule = (bool) $db->query(
+                "SELECT id FROM seminar_proposal WHERE id_proposal = ? LIMIT 1",
+                [$proposal['id']]
+            )->getRowArray();
+        }
+
+        // Pengajuan Prasidang.
+        $pengajuanPrasidang = $db->query(
+            "SELECT * FROM pengajuan_prasidang WHERE id_skripsi = ? ORDER BY id DESC LIMIT 1",
+            [$idSkripsi]
+        )->getRowArray();
+        $hasDraftPrasidang = !empty($pengajuanPrasidang['file_draft']);
+        $prasidangApproved = isset($pengajuanPrasidang['status']) && $pengajuanPrasidang['status'] === 'DISETUJUI';
+
+        // Pelaksanaan / hasil Prasidang.
+        $seminarPrasidang = $db->query(
+            "SELECT * FROM seminar_prasidang WHERE id_skripsi = ? ORDER BY id DESC LIMIT 1",
+            [$idSkripsi]
+        )->getRowArray();
+        $hasPrasidang = !empty($seminarPrasidang)
+            && isset($seminarPrasidang['status'])
+            && $seminarPrasidang['status'] !== 'TERTUNDA';
+
+        // Pengajuan Sidang.
+        $pengajuanSidang = $db->query(
+            "SELECT * FROM pengajuan_sidang WHERE id_skripsi = ? ORDER BY id DESC LIMIT 1",
+            [$idSkripsi]
+        )->getRowArray();
+        $hasDraftSidang = !empty($pengajuanSidang['file_draft_final']);
+        $sidangApproved = isset($pengajuanSidang['status']) && $pengajuanSidang['status'] === 'DISETUJUI';
+
+        // Jadwal dan hasil Sidang Skripsi.
+        $sidang = $db->query(
+            "SELECT * FROM sidang_skripsi WHERE id_skripsi = ? ORDER BY id DESC LIMIT 1",
+            [$idSkripsi]
+        )->getRowArray();
+        $hasSidangSchedule = !empty($sidang['tanggal']);
+        $sidangLulus = isset($sidang['status']) && $sidang['status'] === 'LULUS';
+
+        // Tahap yang sudah tercapai. Progres bersifat kumulatif.
+        $completed = [
+            1 => true, // Data skripsi sudah terbentuk.
+            2 => $hasDraftProposal,
+            3 => $hasSemproSchedule,
+            4 => $proposalAccepted,
+            5 => $hasDraftPrasidang,
+            6 => $hasPrasidang,
+            7 => $hasDraftSidang,
+            8 => $hasSidangSchedule,
+            9 => $sidangLulus || (isset($skripsi['status']) && $skripsi['status'] === 'Lulus')
+        ];
+
+        // Cari tahap tertinggi yang tercapai secara berurutan.
+        $currentStep = 0;
+        for ($i = 1; $i <= 9; $i++) {
+            if (!empty($completed[$i])) {
+                $currentStep = $i;
+            } else {
+                break;
+            }
+        }
+
+        return [
+            'skripsi' => $skripsi,
+            'current_step' => $currentStep,
+            'tahapan' => [
+                "Penyusunan", "Draft Proposal", "Jadwal Sempro", "Judul Final",
+                "Draft Prasidang", "Pra Sidang", "Draft Sidang", "Jadwal Sidang", "Sidang Akhir"
+            ],
+            'progress_detail' => $completed
+        ];
+    }
+
 }

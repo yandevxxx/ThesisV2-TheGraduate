@@ -306,32 +306,48 @@
         background: #f5f8ff;
     }
 
-    /* Icon tahap */
+    /* Indikator checkbox tahap utama - mengikuti UI referensi */
 
     .dashboard-stage-icon {
         width: 42px;
         height: 42px;
         min-width: 42px;
         border-radius: 12px;
+        background: #dce9ff;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 15px;
+    }
+
+    .dashboard-stage-icon .stage-checkbox {
+        width: 26px;
+        height: 26px;
+        border: 2px solid #8da6c5;
+        border-radius: 5px;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: transparent;
+        font-size: 13px;
     }
 
     .stage-completed .dashboard-stage-icon {
+        background: #dce9ff;
+    }
+
+    .stage-completed .dashboard-stage-icon .stage-checkbox {
         background: #17466e;
+        border-color: #17466e;
         color: #ffffff;
     }
 
-    .stage-active .dashboard-stage-icon {
-        background: #dce9ff;
-        color: #285d94;
+    .stage-active .dashboard-stage-icon .stage-checkbox {
+        border-color: #285d94;
     }
 
-    .stage-pending .dashboard-stage-icon {
-        background: #dce9ff;
-        color: #6a83a3;
+    .stage-pending .dashboard-stage-icon .stage-checkbox {
+        border-color: #8da6c5;
     }
 
     /* Teks tahap */
@@ -558,9 +574,13 @@
 
                     <!-- ICON -->
 
-                    <div class="dashboard-stage-icon">
+                    <div class="dashboard-stage-icon" aria-label="<?= esc($tahap['status_text']) ?>">
 
-                        <i class="fas <?= esc($tahap['status_icon']) ?>"></i>
+                        <span class="stage-checkbox" role="checkbox" aria-checked="<?= $tahap['status'] === 'completed' ? 'true' : 'false' ?>">
+                            <?php if ($tahap['status'] === 'completed'): ?>
+                                <i class="fas fa-check"></i>
+                            <?php endif; ?>
+                        </span>
 
                     </div>
 

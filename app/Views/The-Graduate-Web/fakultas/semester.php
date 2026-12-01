@@ -182,7 +182,7 @@ $flashSuccess = session()->getFlashdata("success");
                 <div class="modal-body">
                     <div class="form-group">
                         <label for="tahunAkademik" class="font-weight-bold">Tahun Akademik</label>
-                        <input type="text" class="form-control" id="tahunAkademik" name="tahunAkademik" placeholder="contoh: 2025" required>
+                        <input type="number" class="form-control" id="tahunAkademik" name="tahunAkademik" placeholder="contoh: 2025" min="2000" max="2100" step="1" required>
                         <small class="form-text text-muted">Masukkan tahun awal periode akademik (antara 2000 - 2100).</small>
                     </div>
 
@@ -222,7 +222,7 @@ $flashSuccess = session()->getFlashdata("success");
                 <div class="modal-body">
                     <div class="form-group">
                         <label for="editTahunAkademik" class="font-weight-bold">Tahun Akademik</label>
-                        <input type="text" class="form-control" id="editTahunAkademik" name="tahunAkademik" placeholder="contoh: 2025" required>
+                        <input type="number" class="form-control" id="editTahunAkademik" name="tahunAkademik" placeholder="contoh: 2025" min="2000" max="2100" step="1" required>
                         <small class="form-text text-muted">Tahun awal periode akademik (antara 2000 - 2100).</small>
                     </div>
 

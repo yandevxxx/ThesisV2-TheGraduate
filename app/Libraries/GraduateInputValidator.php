@@ -385,6 +385,26 @@ final class GraduateInputValidator
     }
 
     /**
+     * Membersihkan teks (misalnya nama mahasiswa) agar aman dipakai sebagai nama file unduhan.
+     *
+     * Menghapus karakter yang tidak boleh ada di nama file Windows/Unix atau dapat merusak
+     * header Content-Disposition (/ \ : * ? " < > | dan karakter kontrol), merapikan spasi,
+     * dan membatasi panjang. Spasi dan huruf non-ASCII dipertahankan agar nama tetap terbaca.
+     */
+    public static function sanitizeDownloadName(?string $raw, string $fallback = 'Mahasiswa', int $maxLength = 100): string
+    {
+        $name = str_replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], '', (string) $raw);
+        $name = (string) preg_replace('/[\x00-\x1F\x7F]/u', '', $name);
+        $name = trim((string) preg_replace('/\s+/u', ' ', $name), " .\t");
+
+        if (mb_strlen($name, 'UTF-8') > $maxLength) {
+            $name = rtrim(mb_substr($name, 0, $maxLength, 'UTF-8'));
+        }
+
+        return $name !== '' ? $name : $fallback;
+    }
+
+    /**
      * Private upload directory outside the web root for Graduate files.
      */
     public static function graduateUploadDir(string $subDir): string

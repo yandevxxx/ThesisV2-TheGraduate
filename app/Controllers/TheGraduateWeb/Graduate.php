@@ -57,23 +57,16 @@ class Graduate extends BaseController
             $selectedSemester = $semesterAktif['kode'] ?? ($daftarSemester[0]['kode'] ?? 'Ganjil 2025/2026');
         }
 
-        $db = \Config\Database::connect();
-        $hasKodeSemester = false;
-        try {
-            if ($db->tableExists('mahasiswa_terplot_sk_yudisium')) {
-                $fields = $db->getFieldNames('mahasiswa_terplot_sk_yudisium');
-                $hasKodeSemester = in_array('kode_semester', $fields, true);
-            }
-        } catch (\Throwable $e) {
-            $hasKodeSemester = false;
-        }
+        // Tabel dan kolom kode_semester dijamin oleh migrasi, sehingga tidak perlu
+        // dicek ulang (SHOW TABLES / SHOW FIELDS) di setiap request dashboard.
+        $filterSemester = $selectedSemester !== 'SEMUA';
 
         $terplotModel = new MahasiswaTerplotModel();
         $selesaiQuery = (new MahasiswaTerplotModel())->where('tanggal_sk_yudisium IS NOT NULL');
         $pendingQuery = (new MahasiswaTerplotModel())->where('tanggal_sk_yudisium IS NULL');
         $listQuery    = (new MahasiswaTerplotModel())->orderBy('nama', 'ASC');
 
-        if ($hasKodeSemester && $selectedSemester !== 'SEMUA') {
+        if ($filterSemester) {
             $terplotModel->where('kode_semester', $selectedSemester);
             $selesaiQuery->where('kode_semester', $selectedSemester);
             $pendingQuery->where('kode_semester', $selectedSemester);
@@ -100,14 +93,12 @@ class Graduate extends BaseController
         // Ambil jumlah pendaftaran wisuda dari tabel pendaftaran_wisuda (kecuali status DRAFT)
         $jumlahPendaftaran = null;
         try {
-            if ($db->tableExists('pendaftaran_wisuda')) {
-                $pendaftaranQuery = (new \App\Models\PendaftaranWisudaModel());
-                $pendaftaranQuery->where('status_verifikasi !=', 'DRAFT');
-                if ($hasKodeSemester && $selectedSemester !== 'SEMUA') {
-                    $pendaftaranQuery->where('kode_semester', $selectedSemester);
-                }
-                $jumlahPendaftaran = $pendaftaranQuery->countAllResults();
+            $pendaftaranQuery = (new \App\Models\PendaftaranWisudaModel());
+            $pendaftaranQuery->where('status_verifikasi !=', 'DRAFT');
+            if ($filterSemester) {
+                $pendaftaranQuery->where('kode_semester', $selectedSemester);
             }
+            $jumlahPendaftaran = $pendaftaranQuery->countAllResults();
         } catch (\Throwable $e) {
             $jumlahPendaftaran = null;
         }
@@ -115,16 +106,11 @@ class Graduate extends BaseController
         // Ambil jumlah pengajuan SKL dari tabel pengajuan_skl (data riil)
         $jumlahPengajuanSkl = 0;
         try {
-            if ($db->tableExists('pengajuan_skl')) {
-                $sklModel = new \App\Models\PengajuanSklModel();
-                if ($selectedSemester !== 'SEMUA') {
-                    $fields = $db->getFieldNames('pengajuan_skl');
-                    if (in_array('kode_semester', $fields, true)) {
-                        $sklModel->where('kode_semester', $selectedSemester);
-                    }
-                }
-                $jumlahPengajuanSkl = $sklModel->countAllResults();
+            $sklModel = new \App\Models\PengajuanSklModel();
+            if ($filterSemester) {
+                $sklModel->where('kode_semester', $selectedSemester);
             }
+            $jumlahPengajuanSkl = $sklModel->countAllResults();
         } catch (\Throwable $e) {
             $jumlahPengajuanSkl = 0;
         }
@@ -132,20 +118,18 @@ class Graduate extends BaseController
         // Ambil jumlah calon wisudawan (mahasiswa yang biodata & berkas pendaftaran wisudanya sudah DISETUJUI)
         $jumlahCalonWisudawan = 0;
         try {
-            if ($db->tableExists('pendaftaran_wisuda')) {
-                $calonQuery = (new \App\Models\PendaftaranWisudaModel())
+            $calonQuery = (new \App\Models\PendaftaranWisudaModel())
+                ->groupStart()
                     ->groupStart()
-                        ->groupStart()
-                            ->where('status_biodata', 'DISETUJUI')
-                            ->where('status_berkas', 'DISETUJUI')
-                        ->groupEnd()
-                        ->orWhere('status_verifikasi', 'DISETUJUI')
-                    ->groupEnd();
-                if ($hasKodeSemester && $selectedSemester !== 'SEMUA') {
-                    $calonQuery->where('kode_semester', $selectedSemester);
-                }
-                $jumlahCalonWisudawan = $calonQuery->countAllResults();
+                        ->where('status_biodata', 'DISETUJUI')
+                        ->where('status_berkas', 'DISETUJUI')
+                    ->groupEnd()
+                    ->orWhere('status_verifikasi', 'DISETUJUI')
+                ->groupEnd();
+            if ($filterSemester) {
+                $calonQuery->where('kode_semester', $selectedSemester);
             }
+            $jumlahCalonWisudawan = $calonQuery->countAllResults();
         } catch (\Throwable $e) {
             $jumlahCalonWisudawan = 0;
         }
@@ -153,21 +137,19 @@ class Graduate extends BaseController
         // Ambil jumlah wisudawan (calon wisudawan yang telah diapprove oleh tendik menjadi wisudawan)
         $jumlahWisudawan = 0;
         try {
-            if ($db->tableExists('pendaftaran_wisuda')) {
-                $wisudawanQuery = (new \App\Models\PendaftaranWisudaModel())
+            $wisudawanQuery = (new \App\Models\PendaftaranWisudaModel())
+                ->groupStart()
                     ->groupStart()
-                        ->groupStart()
-                            ->where('status_biodata', 'DISETUJUI')
-                            ->where('status_berkas', 'DISETUJUI')
-                        ->groupEnd()
-                        ->orWhere('status_verifikasi', 'DISETUJUI')
+                        ->where('status_biodata', 'DISETUJUI')
+                        ->where('status_berkas', 'DISETUJUI')
                     ->groupEnd()
-                    ->where('status_wisudawan', 'DISETUJUI');
-                if ($hasKodeSemester && $selectedSemester !== 'SEMUA') {
-                    $wisudawanQuery->where('kode_semester', $selectedSemester);
-                }
-                $jumlahWisudawan = $wisudawanQuery->countAllResults();
+                    ->orWhere('status_verifikasi', 'DISETUJUI')
+                ->groupEnd()
+                ->where('status_wisudawan', 'DISETUJUI');
+            if ($filterSemester) {
+                $wisudawanQuery->where('kode_semester', $selectedSemester);
             }
+            $jumlahWisudawan = $wisudawanQuery->countAllResults();
         } catch (\Throwable $e) {
             $jumlahWisudawan = 0;
         }
@@ -290,23 +272,14 @@ class Graduate extends BaseController
             $filters['sk'] = '';
         }
 
-        $db = \Config\Database::connect();
-        $hasKodeSemester = false;
-        try {
-            if ($db->tableExists('mahasiswa_terplot_sk_yudisium')) {
-                $hasKodeSemester = in_array('kode_semester', $db->getFieldNames('mahasiswa_terplot_sk_yudisium'), true);
-            }
-        } catch (\Throwable $e) {
-            $hasKodeSemester = false;
-        }
-
+        // Kolom kode_semester dijamin oleh migrasi AddKodeSemesterToMahasiswaTerplot.
         $semesterParam  = ($filters['semester'] !== '' && $filters['semester'] !== 'SEMUA') ? $filters['semester'] : null;
         $registeredNpms = $this->getRegisteredWisudaNpms($semesterParam);
         $registeredMap  = array_flip($registeredNpms);
 
         // 1. Query dasar untuk menghitung total mahasiswa terplot belum mendaftar (sesuai scope semester)
         $baseTerplotModel = new MahasiswaTerplotModel();
-        if ($hasKodeSemester && $semesterParam !== null) {
+        if ($semesterParam !== null) {
             $baseTerplotModel->where('kode_semester', $semesterParam);
         }
         $baseTerplotList = $baseTerplotModel->findAll();
@@ -322,7 +295,7 @@ class Graduate extends BaseController
         $terplotModel = new MahasiswaTerplotModel();
         $terplotModel->orderBy('nama', 'ASC');
 
-        if ($hasKodeSemester && $semesterParam !== null) {
+        if ($semesterParam !== null) {
             $terplotModel->where('kode_semester', $semesterParam);
         }
         if ($filters['status'] !== '') {

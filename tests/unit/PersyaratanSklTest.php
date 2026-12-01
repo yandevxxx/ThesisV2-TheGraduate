@@ -439,7 +439,8 @@ final class PersyaratanSklTest extends CIUnitTestCase
         // Uji logika format Nama Lengkap_NPM_SKL
         $namaLengkap = 'Agus Widayat';
         $npm = '1402002075';
-        $sanitizedNama = trim(preg_replace('/\s+/', ' ', preg_replace('[/\\\\:*?"<>|]', '', $namaLengkap)));
+        // Memanggil fungsi yang sama dengan controller (bukan menyalin regex-nya), lihat code review d99b5be.
+        $sanitizedNama = \App\Libraries\GraduateInputValidator::sanitizeDownloadName($namaLengkap);
         $baseFileName = $sanitizedNama . '_' . $npm . '_SKL';
 
         $this->assertSame('Agus Widayat_1402002075_SKL', $baseFileName);

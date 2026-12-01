@@ -39,7 +39,8 @@ class Database extends Config
         'DBDriver' => 'MySQLi',
         'DBPrefix' => '',
         'pConnect' => false,
-        'DBDebug'  => (ENVIRONMENT !== 'production'),
+        // Staging meniru production: error database tidak dilempar sebagai exception debug.
+        'DBDebug'  => (ENVIRONMENT !== 'production' && ENVIRONMENT !== 'staging'),
         'charset'  => 'utf8',
         'DBCollat' => 'utf8_general_ci',
         'swapPre'  => '',

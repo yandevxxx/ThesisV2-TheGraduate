@@ -1,0 +1,339 @@
+{
+  "diukur": "2026-12-01 21:13",
+  "repeat": 5,
+  "halaman": [
+    {
+      "halaman": "Halaman login (tanpa sesi)",
+      "path": "/auth/login",
+      "status": 200,
+      "ctype": "text/html",
+      "kb": 34.5,
+      "client_ms_median": 55.78,
+      "client_ms_max": 75.77,
+      "server_ms_median": 28.5,
+      "mem_mb_median": 1.09,
+      "n_query": 0.0,
+      "query_ms": 0.0,
+      "n_query_toolbar": 0,
+      "query_ms_toolbar_median": 0,
+      "max_query_ms": 0.0,
+      "max_query_sql": "",
+      "debugbar_tercatat": true
+    },
+    {
+      "halaman": "Dashboard admin tendik",
+      "path": "/graduate/admin_tendik",
+      "status": 200,
+      "ctype": "text/html",
+      "kb": 50.2,
+      "client_ms_median": 112.45,
+      "client_ms_max": 143.96,
+      "server_ms_median": 68.0,
+      "mem_mb_median": 1.3,
+      "n_query": 15.0,
+      "query_ms": 9.22,
+      "n_query_toolbar": 30,
+      "query_ms_toolbar_median": 19.54,
+      "max_query_ms": 3.36,
+      "max_query_sql": "SHOW TABLES FROM `thesis_v2`",
+      "debugbar_tercatat": true
+    },
+    {
+      "halaman": "Verifikasi biodata wisuda",
+      "path": "/graduate/biodata_wisuda_verifikasi",
+      "status": 200,
+      "ctype": "text/html",
+      "kb": 102.8,
+      "client_ms_median": 108.8,
+      "client_ms_max": 112.82,
+      "server_ms_median": 53.4,
+      "mem_mb_median": 1.28,
+      "n_query": 3.6,
+      "query_ms": 1.13,
+      "n_query_toolbar": 6,
+      "query_ms_toolbar_median": 2.14,
+      "max_query_ms": 1.32,
+      "max_query_sql": "SHOW TABLES FROM `thesis_v2`",
+      "debugbar_tercatat": true
+    },
+    {
+      "halaman": "Verifikasi berkas wisuda",
+      "path": "/graduate/berkas_wisuda_verifikasi",
+      "status": 200,
+      "ctype": "text/html",
+      "kb": 59.7,
+      "client_ms_median": 84.62,
+      "client_ms_max": 109.61,
+      "server_ms_median": 45.9,
+      "mem_mb_median": 1.22,
+      "n_query": 4.0,
+      "query_ms": 1.51,
+      "n_query_toolbar": 8,
+      "query_ms_toolbar_median": 4.04,
+      "max_query_ms": 1.33,
+      "max_query_sql": "SELECT *\nFROM `semester_graduate`\nORDER BY `kode` DESC",
+      "debugbar_tercatat": true
+    },
+    {
+      "halaman": "Kelola SK Yudisium",
+      "path": "/graduate/sk_yudisium",
+      "status": 200,
+      "ctype": "text/html",
+      "kb": 75.2,
+      "client_ms_median": 109.75,
+      "client_ms_max": 136.39,
+      "server_ms_median": 44.3,
+      "mem_mb_median": 1.24,
+      "n_query": 6.6,
+      "query_ms": 4.66,
+      "n_query_toolbar": 12,
+      "query_ms_toolbar_median": 9.44,
+      "max_query_ms": 2.36,
+      "max_query_sql": "SHOW TABLES FROM `thesis_v2`",
+      "debugbar_tercatat": true
+    },
+    {
+      "halaman": "Pengajuan SKL mahasiswa",
+      "path": "/graduate/skl_mahasiswa",
+      "status": 200,
+      "ctype": "text/html",
+      "kb": 78.6,
+      "client_ms_median": 91.28,
+      "client_ms_max": 97.42,
+      "server_ms_median": 43.5,
+      "mem_mb_median": 1.28,
+      "n_query": 6.0,
+      "query_ms": 2.09,
+      "n_query_toolbar": 12,
+      "query_ms_toolbar_median": 5.02,
+      "max_query_ms": 0.82,
+      "max_query_sql": "SELECT *\nFROM `berkas_pengajuan_skl`\nWHERE `npm` IN (&#039;1402024054&#039;)",
+      "debugbar_tercatat": true
+    },
+    {
+      "halaman": "Pantau Tracer Study",
+      "path": "/graduate/tracer_studi_pantau",
+      "status": 200,
+      "ctype": "text/html",
+      "kb": 50.5,
+      "client_ms_median": 120.49,
+      "client_ms_max": 124.8,
+      "server_ms_median": 59.8,
+      "mem_mb_median": 1.25,
+      "n_query": 11.0,
+      "query_ms": 5.66,
+      "n_query_toolbar": 22,
+      "query_ms_toolbar_median": 13.1,
+      "max_query_ms": 2.54,
+      "max_query_sql": "SHOW COLUMNS FROM `mahasiswa`",
+      "debugbar_tercatat": true
+    },
+    {
+      "halaman": "Ekspor Excel biodata (17 kolom)",
+      "path": "/graduate/biodata_wisuda_verifikasi/export",
+      "status": 200,
+      "ctype": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      "kb": 7.2,
+      "client_ms_median": 92.91,
+      "client_ms_max": 198.52,
+      "server_ms_median": 55.3,
+      "mem_mb_median": 19.98,
+      "n_query": 2.6,
+      "query_ms": 1.31,
+      "n_query_toolbar": 4,
+      "query_ms_toolbar_median": 1.82,
+      "max_query_ms": 0.75,
+      "max_query_sql": "SELECT *\nFROM `pendaftaran_wisuda`\nWHERE `kode_semester` = &#039;2026-1&#039;\nAND `status_biodata` != &#039;DRAFT&#039;\nORDER BY `id` DESC",
+      "debugbar_tercatat": true
+    },
+    {
+      "halaman": "Unduh template SKL (PDF)",
+      "path": "/graduate/sklDownloadTemplate/31/pdf",
+      "status": 200,
+      "ctype": "application/pdf",
+      "kb": 38.3,
+      "client_ms_median": 145.72,
+      "client_ms_max": 168.86,
+      "server_ms_median": 97.6,
+      "mem_mb_median": 5.07,
+      "n_query": 3.0,
+      "query_ms": 0.78,
+      "n_query_toolbar": 6,
+      "query_ms_toolbar_median": 2.3,
+      "max_query_ms": 0.52,
+      "max_query_sql": "SELECT *\nFROM `pengajuan_skl`\nWHERE `pengajuan_skl`.`id` = 31",
+      "debugbar_tercatat": true
+    },
+    {
+      "halaman": "Unduh template SKL (DOCX)",
+      "path": "/graduate/sklDownloadTemplate/31/docx",
+      "status": 200,
+      "ctype": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "kb": 64.5,
+      "client_ms_median": 85.72,
+      "client_ms_max": 92.1,
+      "server_ms_median": 0.0,
+      "mem_mb_median": 0.0,
+      "n_query": 3.6,
+      "query_ms": 1.35,
+      "n_query_toolbar": 0,
+      "query_ms_toolbar_median": 0,
+      "max_query_ms": 1.39,
+      "max_query_sql": "SHOW TABLES FROM `thesis_v2`",
+      "debugbar_tercatat": false
+    }
+  ],
+  "proses": {
+    "awal": {
+      "php": 52.1,
+      "mysql": 26.5
+    },
+    "puncak": {
+      "php": 56.2,
+      "mysql": 26.5
+    },
+    "akhir": {
+      "php": 52.3,
+      "mysql": 23.8
+    }
+  },
+  "mysql_top": [
+    {
+      "total_ms": 31.35,
+      "jumlah": 19,
+      "avg_ms": 1.65,
+      "rows_examined": 4066,
+      "tanpa_index": 0,
+      "sql": "SHOW TABLES FROM `thesis_v2`"
+    },
+    {
+      "total_ms": 20.79,
+      "jumlah": 15,
+      "avg_ms": 1.386,
+      "rows_examined": 735,
+      "tanpa_index": 0,
+      "sql": "SHOW FIELDS FROM `mahasiswa_terplot_sk_yudisium`"
+    },
+    {
+      "total_ms": 13.32,
+      "jumlah": 49,
+      "avg_ms": 0.272,
+      "rows_examined": 0,
+      "tanpa_index": 0,
+      "sql": "SET SESSION `sql_mode` = REPLACE ( REPLACE ( REPLACE ( REPLACE ( REPLACE ( REPLACE ( @@`sql_mode` , ?, ... ) , ?, ... ) , ?, ... ) , ?, ... ) , ?, ... ) , ?, .."
+    },
+    {
+      "total_ms": 9.21,
+      "jumlah": 30,
+      "avg_ms": 0.307,
+      "rows_examined": 60,
+      "tanpa_index": 0,
+      "sql": "SELECT * FROM `semester_graduate` ORDER BY `kode` DESC"
+    },
+    {
+      "total_ms": 8.39,
+      "jumlah": 35,
+      "avg_ms": 0.24,
+      "rows_examined": 35,
+      "tanpa_index": 35,
+      "sql": "SELECT * FROM `semester_graduate` WHERE `status` = ? LIMIT ?"
+    },
+    {
+      "total_ms": 6.48,
+      "jumlah": 5,
+      "avg_ms": 1.295,
+      "rows_examined": 365,
+      "tanpa_index": 0,
+      "sql": "SHOW FIELDS FROM `pengajuan_skl`"
+    },
+    {
+      "total_ms": 6.45,
+      "jumlah": 5,
+      "avg_ms": 1.29,
+      "rows_examined": 765,
+      "tanpa_index": 0,
+      "sql": "SHOW FIELDS FROM `pendaftaran_wisuda`"
+    },
+    {
+      "total_ms": 5.55,
+      "jumlah": 5,
+      "avg_ms": 1.11,
+      "rows_examined": 325,
+      "tanpa_index": 0,
+      "sql": "SHOW FIELDS FROM `mahasiswa`"
+    }
+  ],
+  "staging_tanpa_toolbar": [
+    {
+      "halaman": "Halaman login (tanpa sesi)",
+      "status": 200,
+      "client_ms_median": 49.79
+    },
+    {
+      "halaman": "Dashboard admin tendik",
+      "status": 200,
+      "client_ms_median": 75.56
+    },
+    {
+      "halaman": "Verifikasi biodata wisuda",
+      "status": 200,
+      "client_ms_median": 66.99
+    },
+    {
+      "halaman": "Verifikasi berkas wisuda",
+      "status": 200,
+      "client_ms_median": 73.9
+    },
+    {
+      "halaman": "Kelola SK Yudisium",
+      "status": 200,
+      "client_ms_median": 74.15
+    },
+    {
+      "halaman": "Pengajuan SKL mahasiswa",
+      "status": 200,
+      "client_ms_median": 76.7
+    },
+    {
+      "halaman": "Pantau Tracer Study",
+      "status": 200,
+      "client_ms_median": 65.88
+    },
+    {
+      "halaman": "Ekspor Excel biodata (17 kolom)",
+      "status": 200,
+      "client_ms_median": 83.36
+    },
+    {
+      "halaman": "Unduh template SKL (PDF)",
+      "status": 200,
+      "client_ms_median": 121.82
+    },
+    {
+      "halaman": "Unduh template SKL (DOCX)",
+      "status": 200,
+      "client_ms_median": 86.97
+    }
+  ],
+  "proses_pengukuran_pertama_server_baru": {
+    "awal": {
+      "php": 38.6,
+      "mysql": 26.5
+    },
+    "puncak": {
+      "php": 55.8,
+      "mysql": 26.5
+    },
+    "akhir": {
+      "php": 52.2,
+      "mysql": 26.5
+    }
+  },
+  "catatan": "n_query dan query_ms diambil dari MySQL performance_schema (rata-rata per request). n_query_toolbar adalah angka Debug Toolbar, yang mencatat setiap query dua kali di proyek ini.",
+  "lingkungan": {
+    "development": "http://localhost:8080 (Debug Toolbar aktif, database thesis_v2)",
+    "staging": "http://localhost:8081 (tanpa Debug Toolbar, database thesis_v2_staging)",
+    "akun": "role tendik",
+    "pengulangan_per_halaman": 5
+  }
+}

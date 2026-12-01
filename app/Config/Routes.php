@@ -246,6 +246,13 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
 |--------------------------------------------------------------------------
 */
 
+// Detail Seminar Proposal
+$routes->get(
+    'Kaprodi/detailSeminarProposal/(:num)',
+    'Kaprodi::detailSeminarProposal/$1'
+);
+
+
 // Halaman daftar mata kuliah
 $routes->get('Kaprodi/mataKuliah', 'Kaprodi::mataKuliah');
 

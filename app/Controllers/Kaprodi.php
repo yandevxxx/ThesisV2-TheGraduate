@@ -1244,7 +1244,26 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
         return view("kaprodi/seminar_proposal", $data);
     }
 
+    public function detailSeminarProposal($idSeminar)
+{
+    // Ambil data detail seminar proposal berdasarkan ID
+    $detailSeminar = $this->semproModel->getDetailSeminar($idSeminar);
 
+    // Jika data seminar tidak ditemukan
+    if (!$detailSeminar) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+            'Data seminar proposal tidak ditemukan.'
+        );
+    }
+
+    // Data yang dikirim ke view
+    $data = [
+        'title' => 'Detail Seminar Proposal',
+        'detailSeminar' => $detailSeminar
+    ];
+
+    return view('kaprodi/detail_seminar_proposal', $data);
+}
 
     public function updateModeSempro($idProdi, $kodeSemester)
     {

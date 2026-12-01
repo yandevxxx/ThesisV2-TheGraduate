@@ -41,8 +41,7 @@ class SeminarProposalModel extends Model
             d1.nama as nama_penguji1, d1.inisial as inisial_penguji1,
             d2.nama as nama_penguji2, d2.inisial as inisial_penguji2,
             dp1.nama as nama_pembimbing1, dp1.inisial as inisial_pembimbing1,
-            dp2.nama as nama_pembimbing2, dp2.inisial as inisial_pembimbing2
-        ');
+            dp2.nama as nama_pembimbing2, dp2.inisial as inisial_pembimbing2, program_studi.id as id_prodi, program_studi.nama as nama_prodi');
         
         // Join ke tabel terkait
         $builder->join('proposal', 'proposal.id = seminar_proposal.id_proposal');
@@ -63,32 +62,35 @@ class SeminarProposalModel extends Model
         return $query->getRowArray(); // Mengembalikan 1 baris data
     }
 
-    // public function getDetailSeminar($idSeminar) {
-    //     $db = \Config\Database::connect();
-    //     $builder = $db->table('seminar_proposal');
-        
-    //     $builder->select('seminar_proposal.*, 
-    //         mahasiswa.npm, mahasiswa.nama as nama_mahasiswa, 
-    //         proposal.judul,
-    //         proposal.status,
-    //         program_studi.nama as nama_prodi,
-    //         d1.nama as nama_penguji1, d1.inisial as inisial_penguji1,
-    //         d2.nama as nama_penguji2, d2.inisial as inisial_penguji2');
+    public function detailSeminarProposal($idSeminar)
+{
+    // Ambil data prodi Kaprodi yang sedang login
+    $prodi = $this->prodiModel->find(session()->get("user_session")['id']);
 
-    //     // JOIN KE TABEL UTAMA (Wajib Ada)
-    //     $builder->join('proposal', 'proposal.id = seminar_proposal.id_proposal');
-    //     $builder->join('mahasiswa', 'mahasiswa.npm = proposal.npm');
-    //     $builder->join('program_studi', 'program_studi.id = mahasiswa.id_prodi');
-        
-    //     // --- [FIX] GUNAKAN LEFT JOIN ---
-    //     // Agar kalau penguji 1 atau 2 belum diset, data tetap muncul (tidak dianggap hilang)
-    //     $builder->join('dosen as d1', 'd1.id = seminar_proposal.dosen_penguji1', 'left');
-    //     $builder->join('dosen as d2', 'd2.id = seminar_proposal.dosen_penguji2', 'left'); 
-        
-    //     $builder->where('seminar_proposal.id', $idSeminar);
+    // Ambil detail seminar
+    $detailSeminar = $this->semproModel->getDetailSeminar($idSeminar);
 
-    //     return $builder->get()->getRowArray();
-    // }
+    // Jika seminar tidak ditemukan
+    if (!$detailSeminar) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+            'Data seminar proposal tidak ditemukan.'
+        );
+    }
+
+    // Pastikan seminar berasal dari prodi Kaprodi yang login
+    if ($detailSeminar['id_prodi'] != $prodi['id']) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+            'Data seminar proposal tidak ditemukan.'
+        );
+    }
+
+    $data = [
+        'title' => 'Detail Seminar Proposal',
+        'detailSeminar' => $detailSeminar
+    ];
+
+    return view('kaprodi/detail_seminar_proposal', $data);
+}
 
 
     public function getSemproByKodeSemester($kodeSemester) {

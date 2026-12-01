@@ -686,6 +686,45 @@ foreach ($mataKuliah as $mk) {
                                 <p class="mb-2">
                                     Agar dokumen dapat diperiksa dengan mudah, pastikan hasil pemindaian memenuhi ketentuan berikut:
                                 </p>
+
+                                <!-- Contoh Dokumen Benar dan Salah -->
+<div class="row mb-4">
+
+    <!-- Contoh Benar -->
+    <div class="col-md-6 mb-3">
+        <div class="text-center text-success font-weight-bold mb-2">
+            <i class="fas fa-check-circle"></i>
+            Contoh Dokumen yang Benar
+        </div>
+
+        <div class="border rounded p-2 text-center">
+            <img
+                src="<?= base_url('assets/img/Contoh_dokumen_penyusanan_tugas_akhir_benar.jpeg') ?>"
+                alt="Contoh dokumen yang benar"
+                class="img-fluid"
+                style="max-height: 350px;"
+            >
+        </div>
+    </div>
+
+    <!-- Contoh Salah -->
+    <div class="col-md-6 mb-3">
+        <div class="text-center text-danger font-weight-bold mb-2">
+            <i class="fas fa-times-circle"></i>
+            Contoh Dokumen yang Salah
+        </div>
+
+        <div class="border rounded p-2 text-center">
+            <img
+                src="<?= base_url('assets/img/Contoh_dokumen_penyusanan_tugas_akhir_salah.jpeg') ?>"
+                alt="Contoh dokumen yang salah"
+                class="img-fluid"
+                style="max-height: 350px;"
+            >
+        </div>
+    </div>
+
+</div>
                                 <ul class="mb-3 pl-4">
                                     <li>Gunakan aplikasi pemindai dokumen, seperti CamScanner atau aplikasi sejenis, atau download langsung file dari SISAKAD.</li>
                                     <li>Pastikan seluruh bagian dan halaman dokumen terlihat, tidak terpotong, serta tidak miring.</li>

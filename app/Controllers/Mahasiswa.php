@@ -109,27 +109,36 @@ class Mahasiswa extends BaseController
 
 
 
-   public function index()
+public function index()
 {
+    if (!$this->authenticate(["mahasiswa"])) {
+        return redirect()->to(base_url("auth/login"));
+    }
+
+    $userSession = session()->get("user_session");
+    $mahasiswa = $this->mahasiswaModel->find($userSession['id'] ?? null);
+
+    if (!$mahasiswa) {
+        return redirect()->to(base_url("auth/login"));
+    }
+
+    $progresData = $this->skripsiModel->getThesisProgress($mahasiswa['npm']);
+
+    // Ambil semester yang sedang aktif
+    $semesterAktif = $this->semesterModel->getActiveSemester();
+
     $data = [
-        'title'        => 'Dashboard Mahasiswa',
-        'skripsi'      => null,
-        'current_step' => 0,
-        'tahapan'      => [
-            "Penyusunan",
-            "Draft Proposal",
-            "Jadwal Sempro",
-            "Judul Final",
-            "Draft Prasidang",
-            "Pra Sidang",
-            "Draft Sidang",
-            "Jadwal Sidang",
-            "Sidang Akhir"
-        ]
+        'title'           => 'Dashboard Mahasiswa',
+        'skripsi'         => $progresData['skripsi'],
+        'current_step'    => $progresData['current_step'],
+        'tahapan'         => $progresData['tahapan'],
+        'progress_detail' => $progresData['progress_detail'] ?? [],
+        'semesterAktif'   => $semesterAktif
     ];
 
     return view('mahasiswa/dashboard', $data);
 }
+
 
 
 

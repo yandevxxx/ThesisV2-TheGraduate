@@ -221,6 +221,47 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
             ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
             ->where('mahasiswa.id_prodi', $id_prodi);
         if ($selected_semester) $builderPrasidang->where('skripsi.kode_semester', $selected_semester);
+
+        // ==========================================================
+        // 3A. QUERY DAFTAR MAHASISWA BERDASARKAN TAHAP
+        // ==========================================================
+
+        // A. Mahasiswa Seminar Proposal
+        $mahasiswa_sempro = $db->table('seminar_proposal')
+            ->select('mahasiswa.npm, mahasiswa.nama, MAX(seminar_proposal.tanggal) AS tanggal_terbaru')
+            ->join('proposal', 'proposal.id = seminar_proposal.id_proposal')
+            ->join('mahasiswa', 'mahasiswa.npm = proposal.npm')
+            ->where('mahasiswa.id_prodi', $id_prodi)
+            ->where('proposal.kode_semester', $selected_semester)
+            ->groupBy('mahasiswa.npm, mahasiswa.nama')
+            ->orderBy('tanggal_terbaru', 'DESC')
+            ->get()
+            ->getResultArray();
+
+
+        $mahasiswa_prasidang = $db->table('seminar_prasidang')
+            ->select('mahasiswa.npm, mahasiswa.nama, MAX(seminar_prasidang.tanggal) AS tanggal_terbaru')
+            ->join('skripsi', 'skripsi.id = seminar_prasidang.id_skripsi')
+            ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
+            ->where('mahasiswa.id_prodi', $id_prodi)
+            ->where('skripsi.kode_semester', $selected_semester)
+            ->groupBy('mahasiswa.npm, mahasiswa.nama')
+            ->orderBy('tanggal_terbaru', 'DESC')
+            ->get()
+            ->getResultArray();
+
+        // C. Mahasiswa Sidang Skripsi
+        $mahasiswa_sidang = $db->table('sidang_skripsi')
+            ->select('mahasiswa.npm, mahasiswa.nama, MAX(sidang_skripsi.tanggal) AS tanggal_terbaru')
+            ->join('skripsi', 'skripsi.id = sidang_skripsi.id_skripsi')
+            ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
+            ->where('mahasiswa.id_prodi', $id_prodi)
+            ->where('skripsi.kode_semester', $selected_semester)
+            ->groupBy('mahasiswa.npm, mahasiswa.nama')
+            ->orderBy('tanggal_terbaru', 'DESC')
+            ->get()
+            ->getResultArray();
+
         $jumlah_prasidang = $builderPrasidang->countAllResults();
 
         // Sidang
@@ -313,6 +354,10 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
             'pie_sempro'    => $jumlah_sempro,
             'pie_prasidang' => $jumlah_prasidang,
             'pie_sidang'    => $jumlah_sidang,
+
+            'mahasiswa_sempro'    => $mahasiswa_sempro,
+            'mahasiswa_prasidang' => $mahasiswa_prasidang,
+            'mahasiswa_sidang'    => $mahasiswa_sidang,
 
             'lbl_pembimbing' => json_encode($label_pembimbing), 
             'val_pembimbing' => json_encode($value_pembimbing), 

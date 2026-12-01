@@ -215,6 +215,20 @@
             height: 230px;
         }
     }
+
+    /* Scroll daftar mahasiswa */
+    .status-table-wrapper {
+        max-height: 450px;
+        overflow-y: auto;
+        overflow-x: auto;
+    }
+
+    /* Header tabel tetap terlihat saat scroll */
+    .status-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
 </style>
 
 <div class="container-fluid">
@@ -447,7 +461,7 @@
 
 
                             <!-- TABEL MAHASISWA -->
-                            <div class="table-responsive">
+                            <div class="table-responsive status-table-wrapper">
                                 <table class="table table-bordered status-table mb-0">
 
                                     <thead>
@@ -646,39 +660,81 @@
     // ==========================================
     // 2. TAB STATUS MAHASISWA
     // ==========================================
-
+    const daftarMahasiswa = {
+            sempro: <?= json_encode($mahasiswa_sempro ?? []) ?>,
+            prasidang: <?= json_encode($mahasiswa_prasidang ?? []) ?>,
+            sidang: <?= json_encode($mahasiswa_sidang ?? []) ?>
+        };
     const statusTabs = document.querySelectorAll('.status-tab');
-    const statusEmptyText = document.getElementById('statusEmptyText');
+const statusTableBody = document.getElementById('statusTableBody');
 
-    statusTabs.forEach(function(tab) {
+const namaStatus = {
+    sempro: 'Seminar Proposal',
+    prasidang: 'Seminar Pra-Sidang',
+    sidang: 'Sidang Skripsi'
+};
 
-        tab.addEventListener('click', function() {
+function tampilkanMahasiswa(status) {
+    const data = daftarMahasiswa[status] || [];
 
-            // Reset semua tab
-            statusTabs.forEach(function(item) {
-                item.classList.remove('active');
-            });
+    statusTableBody.innerHTML = '';
 
-            // Aktifkan tab yang diklik
-            this.classList.add('active');
+    if (data.length === 0) {
+        const row = document.createElement('tr');
+        const cell = document.createElement('td');
 
-            const status = this.dataset.status;
+        cell.colSpan = 3;
+        cell.className = 'status-empty';
+        cell.innerHTML = `
+            <i class="fas fa-info-circle fa-2x mb-2 d-block"></i>
+        `;
 
-            let namaStatus = '';
+        const pesan = document.createElement('span');
+        pesan.textContent =
+            'Data mahasiswa ' + namaStatus[status] + ' belum tersedia.';
 
-            if (status === 'sempro') {
-                namaStatus = 'Seminar Proposal';
-            } else if (status === 'prasidang') {
-                namaStatus = 'Seminar Pra-Sidang';
-            } else if (status === 'sidang') {
-                namaStatus = 'Sidang Skripsi';
-            }
+        cell.appendChild(pesan);
+        row.appendChild(cell);
+        statusTableBody.appendChild(row);
 
-            statusEmptyText.textContent =
-                'Data mahasiswa ' + namaStatus + ' belum tersedia.';
+        return;
+    }
+
+    data.forEach(function(mahasiswa, index) {
+        const row = document.createElement('tr');
+
+        const no = document.createElement('td');
+        no.className = 'text-center';
+        no.textContent = index + 1;
+
+        const npm = document.createElement('td');
+        npm.textContent = mahasiswa.npm;
+
+        const nama = document.createElement('td');
+        nama.textContent = mahasiswa.nama;
+
+        row.appendChild(no);
+        row.appendChild(npm);
+        row.appendChild(nama);
+
+        statusTableBody.appendChild(row);
+    });
+}
+
+statusTabs.forEach(function(tab) {
+    tab.addEventListener('click', function() {
+        statusTabs.forEach(function(item) {
+            item.classList.remove('active');
         });
 
+        this.classList.add('active');
+
+        tampilkanMahasiswa(this.dataset.status);
     });
+});
+
+// Tampilkan data Seminar Proposal saat dashboard pertama kali dibuka
+tampilkanMahasiswa('sempro');
 
 
     // ==========================================

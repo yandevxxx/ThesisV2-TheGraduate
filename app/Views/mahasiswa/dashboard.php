@@ -13,6 +13,10 @@
 
     $currentStep = (int) ($current_step ?? 0);
     $daftarTahapan = $tahapan ?? [];
+    $progressDetail = $progress_detail ?? [];
+
+    $semuaTahapanSelesai = count($progressDetail) === 9
+        && !in_array(false, $progressDetail, true);
 
     /*
     |--------------------------------------------------------------------------
@@ -21,28 +25,28 @@
     */
 
     $tahapUtama = [
-        [
-            'nama' => 'Pengajuan Seminar Proposal',
-            'deskripsi' => 'Mahasiswa mengisi formulir pengajuan seminar proposal, melengkapi dokumen persyaratan, dan menunggu verifikasi pengajuan oleh pihak terkait.',
-            'mulai' => 1,
-            'akhir' => 3,
-            'icon' => 'fa-file-alt',
-        ],
-        [
-            'nama' => 'Seminar Prasidang',
-            'deskripsi' => 'Mahasiswa mengikuti seminar prasidang untuk mempresentasikan hasil penelitian serta memperoleh masukan sebagai bahan perbaikan skripsi.',
-            'mulai' => 4,
-            'akhir' => 6,
-            'icon' => 'fa-comments',
-        ],
-        [
-            'nama' => 'Sidang Skripsi',
-            'deskripsi' => 'Mahasiswa melaksanakan sidang skripsi sebagai tahap akhir penyelesaian tugas akhir dan yudisium.',
-            'mulai' => 7,
-            'akhir' => 9,
-            'icon' => 'fa-graduation-cap',
-        ],
-    ];
+    [
+        'nama' => 'Pengajuan Seminar Proposal',
+        'deskripsi' => 'Mahasiswa mengisi formulir pengajuan seminar proposal, melengkapi dokumen persyaratan, dan menunggu verifikasi pengajuan oleh pihak terkait.',
+        'mulai' => 1,
+        'akhir' => 4,
+        'icon' => 'fa-file-alt',
+    ],
+    [
+        'nama' => 'Seminar Prasidang',
+        'deskripsi' => 'Mahasiswa mengikuti seminar prasidang untuk mempresentasikan hasil penelitian serta memperoleh masukan sebagai bahan perbaikan skripsi.',
+        'mulai' => 5,
+        'akhir' => 6,
+        'icon' => 'fa-comments',
+    ],
+    [
+        'nama' => 'Sidang Skripsi',
+        'deskripsi' => 'Mahasiswa melaksanakan sidang skripsi sebagai tahap akhir penyelesaian tugas akhir dan yudisium.',
+        'mulai' => 7,
+        'akhir' => 9,
+        'icon' => 'fa-graduation-cap',
+    ],
+];
 
     /*
     |--------------------------------------------------------------------------
@@ -92,7 +96,7 @@
     |--------------------------------------------------------------------------
     */
 
-    if ($currentStep > 9) {
+    if ($semuaTahapanSelesai) {
         $jumlahSelesai = 3;
         $tahapAktif = 'Seluruh tahapan selesai';
 
@@ -466,8 +470,10 @@
                     </span>
 
                     <span class="academic-value">
-                        2025/2026 Semester Ganjil (Aktif)
-                    </span>
+                    <?= !empty($semesterAktif)
+                        ? esc($semesterAktif['nama']) . ' (Aktif)'
+                        : 'Belum ada semester aktif' ?>
+                </span>
 
                 </div>
 

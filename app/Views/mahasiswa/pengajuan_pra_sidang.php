@@ -272,7 +272,7 @@
 <div class="modal fade" id="pengajuanPraSidang" tabindex="-1" role="dialog" aria-labelledby="pengajuanPraSidangLabel"
     aria-hidden="true">
 
-    <div class="modal-dialog" role="document">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
 
         <div class="modal-content">
 
@@ -291,7 +291,7 @@
             <form action="<?= base_url("mahasiswa/insertPengajuanPraSidang") ?>" method="post"
                 id="formPengajuanPraSidang" enctype="multipart/form-data">
 
-                <div class="modal-body">
+                <div class="modal-body" style="max-height: calc(100vh - 180px); overflow-y: auto;">
 
                     <div class="row">
 
@@ -444,6 +444,45 @@
                                                     disiapkan telah memenuhi ketentuan berikut:
                                                 </p>
 
+                                                <!-- Contoh Dokumen Seminar Pra-Sidang -->
+                                                <div class="row mb-4">
+
+                                                    <!-- Contoh Benar -->
+                                                    <div class="col-md-6 mb-3">
+                                                        <div class="text-center text-success font-weight-bold mb-2">
+                                                            <i class="fas fa-check-circle"></i>
+                                                            Contoh Dokumen yang Benar
+                                                        </div>
+
+                                                        <div class="border rounded p-2 text-center">
+                                                            <img
+                                                                src="<?= base_url('assets/img/Contoh_dokumen_seminar_prasidang_yang_benar.jpeg') ?>"
+                                                                alt="Contoh dokumen seminar pra-sidang yang benar"
+                                                                class="img-fluid"
+                                                                style="width: 100%; max-height: 300px; object-fit: contain;"
+                                                            >
+                                                        </div>
+                                                    </div>
+
+                                                    <!-- Contoh Salah -->
+                                                    <div class="col-md-6 mb-3">
+                                                        <div class="text-center text-danger font-weight-bold mb-2">
+                                                            <i class="fas fa-times-circle"></i>
+                                                            Contoh Dokumen yang Salah
+                                                        </div>
+
+                                                        <div class="border rounded p-2 text-center">
+                                                            <img
+                                                                src="<?= base_url('assets/img/Contoh_dokumen_seminar_prasidang_yang_salah.jpeg') ?>"
+                                                                alt="Contoh dokumen seminar pra-sidang yang salah"
+                                                                class="img-fluid"
+                                                                style="width: 100%; max-height: 300px; object-fit: contain;"
+                                                            >
+                                                        </div>
+                                                    </div>
+
+                                                </div>
+
                                                 <p class="font-weight-bold mb-1">
                                                     1. File Draft Skripsi
                                                 </p>
@@ -505,11 +544,13 @@
                 </div>
 
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                        Batal
+                    </button>
 
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
-
-                    <button type="submit" class="btn btn-primary">Simpan</button>
-
+                    <button type="submit" class="btn btn-primary" form="formPengajuanPraSidang">
+                        Simpan
+                    </button>
                 </div>
 
             </form>

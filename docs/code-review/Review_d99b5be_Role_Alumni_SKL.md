@@ -83,10 +83,11 @@ Review menemukan **6 temuan**: 1 bug sanitasi nama file yang merupakan regresi, 
 
 ## 6. Diskusi dengan penulis kode
 
-| Langkah | Status |
-|---|---|
-| Temuan CR-1 sampai CR-6 dikirim sebagai komentar review di GitHub pada commit `d99b5be` | Menunggu |
-| Perbaikan CR-1 sampai CR-4 diajukan sebagai Pull Request `sprint-2-Attainable` → `main` | Menunggu |
-| Aditya Wijaya Putra meninjau Pull Request perbaikan dan menanggapi temuan CR-5 dan CR-6 | Menunggu |
+| Langkah | Status | Bukti |
+|---|---|---|
+| Temuan CR-1 sampai CR-6 dikirim sebagai komentar review di GitHub pada commit `d99b5be` | **Selesai** (1 Desember 2026, 21:51 WIB). Semua temuan dikirim dalam satu komentar pada file `SklController.php`; isi komentar masih memuat sisa teks draf dan perlu dirapikan. | [Komentar review](https://github.com/yandevxxx/ThesisV2-TheGraduate/commit/d99b5be63962d03d91a81181840d63495375ea58#r212677849) |
+| Perbaikan CR-1 sampai CR-4 diajukan sebagai Pull Request `sprint-2-Attainable` → `main` | **Selesai** – commit `ffe3601` di PR #51 | [PR #51](https://github.com/yandevxxx/ThesisV2-TheGraduate/pull/51), [commit ffe3601](https://github.com/yandevxxx/ThesisV2-TheGraduate/commit/ffe3601) |
+| Aditya Wijaya Putra meninjau Pull Request perbaikan | **Selesai** – status *Approved* (1 Desember 2026, 21:50 WIB) dengan catatan "Ok, sudah selesai review" | [Review PR #51](https://github.com/yandevxxx/ThesisV2-TheGraduate/pull/51#pullrequestreview-6133676861) |
+| Aditya menanggapi temuan secara tertulis (persetujuan atas CR-1 sampai CR-4, jawaban pertanyaan CR-5) | **Belum** – approval diberikan sebelum komentar review dikirim, dan belum ada balasan tertulis atas temuan | – |
 
-Tabel ini diperbarui dengan link komentar dan Pull Request setelah setiap langkah selesai.
+**Rencana sebelum uji kompetensi (minggu finalisasi 11–15 Januari 2027):** merapikan isi komentar review, meminta tanggapan tertulis Aditya atas CR-1 sampai CR-5, lalu memperbarui tabel ini.

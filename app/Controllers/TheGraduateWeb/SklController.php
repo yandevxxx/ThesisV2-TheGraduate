@@ -869,12 +869,9 @@ class SklController extends BaseController
         ];
 
         helper('url');
-        $rawNama = trim((string) ($pengajuan['nama'] ?? 'Mahasiswa'));
-        $sanitizedNama = preg_replace('[/\\\\:*?"<>|]', '', $rawNama);
-        $sanitizedNama = trim(preg_replace('/\s+/', ' ', $sanitizedNama));
-        if ($sanitizedNama === '') {
-            $sanitizedNama = 'Mahasiswa';
-        }
+        // Tindak lanjut code review d99b5be: regex '[/\\\\:*?"<>|]' sebelumnya tidak terbaca
+        // sebagai character class sehingga karakter berbahaya tidak pernah dihapus.
+        $sanitizedNama = GraduateInputValidator::sanitizeDownloadName($pengajuan['nama'] ?? null);
         $baseFileName = $sanitizedNama . '_' . $npm . '_SKL';
 
         $requestedFormat = strtolower(trim((string) ($format ?? $this->request->getGet('format') ?? 'docx')));
@@ -882,7 +879,8 @@ class SklController extends BaseController
         // 1. Jika Tendik memilih format PDF
         if ($requestedFormat === 'pdf') {
             $options = new \Dompdf\Options();
-            $options->set('isRemoteEnabled', true);
+            // Template SKL hanya memakai logo base64; tidak perlu mengambil sumber daya dari luar.
+            $options->set('isRemoteEnabled', false);
             $options->set('isHtml5ParserEnabled', true);
 
             $dompdf = new \Dompdf\Dompdf($options);
@@ -940,7 +938,8 @@ class SklController extends BaseController
 
         // 3. Fallback ke PDF jika format docx tidak dapat diproses
         $options = new \Dompdf\Options();
-        $options->set('isRemoteEnabled', true);
+        // Template SKL hanya memakai logo base64; tidak perlu mengambil sumber daya dari luar.
+        $options->set('isRemoteEnabled', false);
         $options->set('isHtml5ParserEnabled', true);
 
         $dompdf = new \Dompdf\Dompdf($options);
@@ -951,8 +950,6 @@ class SklController extends BaseController
         $dompdf->render();
 
         $fileName  = $baseFileName . '.pdf';
-
-        return $dompdf->stream($fileName, ['Attachment' => 1]);
 
         return $dompdf->stream($fileName, ['Attachment' => 1]);
     }

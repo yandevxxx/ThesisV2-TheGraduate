@@ -1,4 +1,3 @@
-
 <?= $this->extend("layout/template"); ?>
 <?= $this->section("content"); ?>
 
@@ -117,6 +116,42 @@
             padding: 16px;
         }
     }
+
+    .komentar-preview {
+    background: #f8f9fc;
+    border-radius: 8px;
+    padding: 14px;
+    color: #5a5c69;
+    white-space: normal;
+    word-break: break-word;
+    line-height: 1.7;
+}
+
+.btn-lihat-komentar {
+    display: inline;
+    margin: 0 0 0 4px;
+    padding: 0;
+    border: none;
+    background: none;
+    color: #4e73df;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.btn-lihat-komentar:hover {
+    color: #224abe;
+    text-decoration: underline;
+}
+
+.modal-komentar {
+    white-space: pre-line;
+    word-break: break-word;
+    max-height: 65vh;
+    overflow-y: auto;
+    line-height: 1.7;
+}
 </style>
 
 <div class="container-fluid">
@@ -307,15 +342,29 @@
                             <?= esc($namaPenguji1) ?>
                         </div>
 
-                        <div class="reviewer-comment">
-                            <?php if ($statusKomentar1) : ?>
-                                <?= esc($komentar1) ?>
-                            <?php else : ?>
+                        <?php if ($statusKomentar1) : ?>
+                            <div class="komentar-preview">
+                                <?php if (mb_strlen($komentar1) > 120) : ?>
+                                        <?= esc(mb_substr($komentar1, 0, 120)) ?>...
+
+                                    <button
+                                        type="button"
+                                        class="btn-lihat-komentar"
+                                        data-penguji="Penguji 1"
+                                        data-komentar="<?= esc($komentar1, 'attr') ?>">
+                                        Lihat selengkapnya
+                                    </button>
+                                <?php else : ?>
+                                    <?= esc($komentar1) ?>
+                                <?php endif; ?>
+                            </div>
+                        <?php else : ?>
+                            <div class="reviewer-comment">
                                 <span class="text-muted">
                                     Belum ada komentar dari Penguji 1.
                                 </span>
-                            <?php endif; ?>
-                        </div>
+                            </div>
+                        <?php endif; ?>
 
                     </div>
 
@@ -330,15 +379,29 @@
                             <?= esc($namaPenguji2) ?>
                         </div>
 
-                        <div class="reviewer-comment">
-                            <?php if ($statusKomentar2) : ?>
-                                <?= esc($komentar2) ?>
-                            <?php else : ?>
+                        <?php if ($statusKomentar2) : ?>
+                            <div class="komentar-preview">
+                                <?php if (mb_strlen($komentar2) > 120) : ?>
+                                        <?= esc(mb_substr($komentar2, 0, 120)) ?>...
+
+                                    <button
+                                        type="button"
+                                        class="btn-lihat-komentar"
+                                        data-penguji="Penguji 2"
+                                        data-komentar="<?= esc($komentar2, 'attr') ?>">
+                                        Lihat selengkapnya
+                                    </button>
+                                <?php else : ?>
+                                    <?= esc($komentar2) ?>
+                                <?php endif; ?>
+                            </div>
+                        <?php else : ?>
+                            <div class="reviewer-comment">
                                 <span class="text-muted">
                                     Belum ada komentar dari Penguji 2.
                                 </span>
-                            <?php endif; ?>
-                        </div>
+                            </div>
+                        <?php endif; ?>
 
                     </div>
 
@@ -349,6 +412,54 @@
         </div>
 
     </div>
+
+    <!-- MODAL KOMENTAR LENGKAP -->
+    <div class="modal fade" id="modalKomentar" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="judulModalKomentar">
+                    Komentar Reviewer
+                </h5>
+
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <div class="modal-komentar" id="isiModalKomentar"></div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary"
+                    data-dismiss="modal">
+                    Tutup
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<?= $this->section('scripts'); ?>
+<script>
+$(document).ready(function () {
+    $(document).on('click', '.btn-lihat-komentar', function (e) {
+        e.preventDefault();
+
+        const penguji = $(this).attr('data-penguji') || 'Reviewer';
+        const komentar = $(this).attr('data-komentar') || '';
+
+        $('#judulModalKomentar').text('Komentar ' + penguji);
+        $('#isiModalKomentar').text(komentar);
+
+        $('#modalKomentar').modal('show');
+    });
+});
+</script>
+<?= $this->endSection(); ?>
 
     <!-- BUTTON KEMBALI -->
     <div class="mb-4">

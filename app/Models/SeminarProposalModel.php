@@ -37,11 +37,17 @@ class SeminarProposalModel extends Model
             mahasiswa.npm, mahasiswa.nama as nama_mahasiswa, 
             proposal.judul,
             proposal.status,
+            proposal.komentar,
+            proposal.komentar_2,
+            proposal.pembuat_komentar,
+            b.nama as nama_bidang,
+            ms.mode as mode_sempro,
             program_studi.nama as nama_prodi,
             d1.nama as nama_penguji1, d1.inisial as inisial_penguji1,
             d2.nama as nama_penguji2, d2.inisial as inisial_penguji2,
             dp1.nama as nama_pembimbing1, dp1.inisial as inisial_pembimbing1,
-            dp2.nama as nama_pembimbing2, dp2.inisial as inisial_pembimbing2, program_studi.id as id_prodi, program_studi.nama as nama_prodi');
+            dp2.nama as nama_pembimbing2, dp2.inisial as inisial_pembimbing2,
+            program_studi.id as id_prodi');
         
         // Join ke tabel terkait
         $builder->join('proposal', 'proposal.id = seminar_proposal.id_proposal');
@@ -55,6 +61,15 @@ class SeminarProposalModel extends Model
         // Join untuk mendapatkan nama Dosen Pembimbing (dari tabel proposal)
         $builder->join('dosen as dp1', 'dp1.id = proposal.dosen_usulan1', 'left');
         $builder->join('dosen as dp2', 'dp2.id = proposal.dosen_usulan2', 'left');
+
+        $builder->join('bidang as b', 'b.id = proposal.id_bidang', 'left');
+
+        $builder->join(
+            'mode_sempro as ms',
+            'ms.kode_semester = proposal.kode_semester
+            AND ms.id_prodi = program_studi.id',
+            'left'
+        );
         
         $builder->where('seminar_proposal.id', $idSeminar);
 

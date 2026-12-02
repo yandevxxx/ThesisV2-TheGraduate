@@ -128,6 +128,23 @@
                 </div>
 
             </div>
+            <style>
+                #jadwalSempro th,
+                #jadwalSempro td {
+                    vertical-align: middle !important;
+                }
+
+                #jadwalSempro thead th:first-child,
+                #jadwalSempro tbody td:first-child {
+                    text-align: center !important;
+                    width: 50px;
+                    min-width: 50px;
+                }
+
+                #jadwalSempro tbody td {
+                    padding: 12px 10px;
+                }
+            </style>
 
 
 
@@ -137,7 +154,7 @@
     <table class="table table-bordered" id="jadwalSempro" width="100%" cellspacing="0">
         <thead>
             <tr>
-                <th>No</th>
+                <th class="text-center align-middle" style="width: 50px;">No</th>
                 <th>NPM</th>
                 <th>Nama Mahasiswa</th>
                 <th>Judul</th>
@@ -171,7 +188,7 @@
 
             <?php foreach ($seminarProposal as $sm): ?>
                 <tr>
-                    <td><?= $counter++; ?></td>
+                    <td class="text-center align-middle"><?= $counter++; ?></td>
                     <td><?= esc($sm['npm']); ?></td>
                     <td><?= esc($sm['nama_mahasiswa']); ?></td>
                     <td><?= esc($sm['judul']); ?></td>

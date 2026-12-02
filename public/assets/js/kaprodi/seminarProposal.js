@@ -226,6 +226,9 @@ $(function () {
     });
   }
 
+  
+
+
   $("#jadwalSempro").DataTable({
     dom:
       "<'row mt-3'<'col-sm-12 col-md-4'B><'col-sm-12 col-md-4'l><'col-sm-12 col-md-4'f>>" +
@@ -233,81 +236,40 @@ $(function () {
       "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
 
     buttons: [
-      // {
-
-      //   extend: "copyHtml5",
-
-      //   className: "btn-dark",
-
-      //   exportOptions: {
-
-      //     columns: ":visible",
-
-      //   },
-
-      // },
-
       {
         extend: "excelHtml5",
-
         className: "btn-dark",
-
         exportOptions: {
           columns: ":visible",
         },
       },
-
-      // {
-
-      //   extend: "csvHtml5",
-
-      //   className: "btn-dark",
-
-      //   exportOptions: {
-
-      //     columns: ":visible",
-
-      //   },
-
-      // },
-
       {
         extend: "pdfHtml5",
-
         className: "btn-dark",
-
         orientation: "landscape",
-
         exportOptions: {
           columns: ":visible",
         },
       },
-
       {
         extend: "colvis",
-
         className: "btn-dark",
       },
     ],
 
     columnDefs: [
       {
-        targets: [0, 1, 4, 5, 6, 7, 8, 9, 11, 12],
-
-        className: "text-center",
+        targets: [0, 1, 4, 5, 6, 7, 8, 9],
+        className: "text-center align-middle",
       },
-
       {
-        target: 12,
-
+        targets: -1,
         searchable: false,
-
         orderable: false,
+        className: "text-center align-middle",
       },
-
       {
         targets: "_all",
-
         className: "align-middle",
       },
     ],

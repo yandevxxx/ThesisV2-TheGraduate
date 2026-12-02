@@ -114,14 +114,22 @@ $targetSemesterLabel = $preview['semester_nama']
 
 <div class="card shadow mb-4">
     <div class="card-header py-3 d-flex align-items-center justify-content-between flex-wrap">
-        <h6 class="m-0 font-weight-bold text-success">Data Valid (Dapat Disimpan)</h6>
-        <?php if (! empty($preview['valid'])) : ?>
+        <?php $adaBarisBermasalah = ! empty($preview['errors']); ?>
+        <h6 class="m-0 font-weight-bold text-success">Data Valid<?= $adaBarisBermasalah ? '' : ' (Dapat Disimpan)' ?></h6>
+        <?php if (! empty($preview['valid']) && ! $adaBarisBermasalah) : ?>
         <form action="<?= base_url('graduate/skYudisiumSave') ?>" method="post" class="mt-2 mt-md-0">
             <?= csrf_field() ?>
-            <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-save fa-fw"></i> Simpan Yang Valid</button>
+            <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-save fa-fw"></i> Simpan Data</button>
         </form>
         <?php endif; ?>
     </div>
+    <?php if ($adaBarisBermasalah) : ?>
+    <div class="alert alert-danger mx-3 mt-3 mb-0" role="alert">
+        <i class="fas fa-ban mr-1"></i>
+        Penyimpanan diblokir: terdapat <strong><?= (int) count($preview['errors']) ?></strong> baris bermasalah.
+        Perbaiki seluruh baris pada berkas Excel sesuai tabel <em>Data Bermasalah</em> di bawah, lalu unggah ulang.
+    </div>
+    <?php endif; ?>
     <div class="card-body">
         <div class="table-responsive">
             <table class="table table-bordered table-hover" width="100%" cellspacing="0">
@@ -164,7 +172,7 @@ $targetSemesterLabel = $preview['semester_nama']
 
 <div class="card shadow mb-4">
     <div class="card-header py-3">
-        <h6 class="m-0 font-weight-bold text-danger">Data Bermasalah (Tidak Disimpan)</h6>
+        <h6 class="m-0 font-weight-bold text-danger">Data Bermasalah (Wajib Diperbaiki)</h6>
     </div>
     <div class="card-body">
         <div class="table-responsive">
@@ -172,6 +180,7 @@ $targetSemesterLabel = $preview['semester_nama']
                 <thead class="thead-light">
                     <tr class="text-center">
                         <th style="width: 8%;">Baris Excel</th>
+                        <th style="width: 12%;">Kolom</th>
                         <th style="width: 15%;">NPM</th>
                         <th>Nama Mahasiswa</th>
                         <th style="width: 12%;">Status</th>
@@ -181,12 +190,13 @@ $targetSemesterLabel = $preview['semester_nama']
                 <tbody>
                     <?php if (empty($preview['errors'])) : ?>
                     <tr>
-                        <td colspan="5" class="text-center text-muted">Tidak ada data bermasalah</td>
+                        <td colspan="6" class="text-center text-muted">Tidak ada data bermasalah</td>
                     </tr>
                     <?php else : ?>
                     <?php foreach ($preview['errors'] as $err) : ?>
                     <tr>
                         <td class="text-center"><?= esc($err['baris']) ?></td>
+                        <td class="text-center"><?= esc($err['kolom'] ?? '-') ?></td>
                         <td><?= esc($err['npm']) ?></td>
                         <td><?= esc($err['nama']) ?></td>
                         <td class="text-center"><?= esc($err['status']) ?></td>

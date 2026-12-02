@@ -90,7 +90,16 @@ class NotificationController extends BaseController
             }
         }
 
-        return $this->response->setJSON(['unread' => $unreadCount, 'list' => $notifList]);
+        // < > & ' " di-encode sebagai < dsb. agar nama dari impor Excel tidak pernah
+        // muncul sebagai markup mentah, sekalipun respons dibaca di luar escapeHtml().
+        $json = json_encode(
+            ['unread' => $unreadCount, 'list' => $notifList],
+            JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        );
+
+        return $this->response
+            ->setContentType('application/json')
+            ->setBody($json === false ? '{"unread":0,"list":[]}' : $json);
     }
 
     /**

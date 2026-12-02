@@ -18,6 +18,21 @@ final class GraduateInputValidator
     public const DATE_PATTERN          = '/^\d{4}-\d{2}-\d{2}$/';
 
     /**
+     * Nama orang: huruf (termasuk huruf beraksen), spasi, titik, apostrof, dan tanda hubung.
+     */
+    public const PERSON_NAME_PATTERN = "/^[\\p{L}\\p{M} .'\\x{2019}\\-]+$/u";
+
+    /**
+     * Karakter awal yang membuat sel dibaca sebagai rumus oleh aplikasi spreadsheet.
+     */
+    public const FORMULA_PREFIXES = ['=', '+', '-', '@'];
+
+    /**
+     * Batas maksimal baris data (tanpa header) pada impor Excel.
+     */
+    public const MAX_IMPORT_ROWS = 2000;
+
+    /**
      * Allowlist MIME type per file extension (lowercase) for uploaded files.
      *
      * @var array<string, string[]>
@@ -292,6 +307,67 @@ final class GraduateInputValidator
         }
 
         return ['valid' => true, 'value' => $clean, 'error' => null];
+    }
+
+    /**
+     * Apakah nilai sel akan ditafsirkan sebagai rumus (formula injection)?
+     *
+     * @param mixed $value
+     */
+    public static function isFormulaLike($value): bool
+    {
+        if (! is_string($value)) {
+            return false;
+        }
+
+        $trimmed = ltrim($value, " \t\r\n\x0B\x00\u{00A0}\u{200B}");
+        if ($trimmed === '') {
+            return false;
+        }
+
+        return in_array($trimmed[0], self::FORMULA_PREFIXES, true);
+    }
+
+    /**
+     * Validasi nama mahasiswa hasil impor: tolak rumus, lalu batasi ke huruf,
+     * spasi, titik, apostrof, dan tanda hubung.
+     *
+     * @return array{valid: bool, value: string, error: string|null}
+     */
+    public static function validateNamaMahasiswa(?string $raw, int $maxLength = 150): array
+    {
+        if (self::isFormulaLike((string) $raw)) {
+            return ['valid' => false, 'value' => '', 'error' => 'Nama tidak boleh diawali karakter rumus (=, +, -, @).'];
+        }
+
+        $base = self::validateNama($raw, $maxLength);
+        if (! $base['valid']) {
+            return $base;
+        }
+
+        if (! preg_match(self::PERSON_NAME_PATTERN, $base['value']) || ! preg_match('/\p{L}/u', $base['value'])) {
+            return ['valid' => false, 'value' => '', 'error' => 'Nama hanya boleh berisi huruf, spasi, titik, apostrof, dan tanda hubung.'];
+        }
+
+        return $base;
+    }
+
+    /**
+     * Hitung jumlah baris data (tanpa header) terbanyak di antara sheet pada berkas
+     * spreadsheet tanpa memuat seluruh isi berkas ke memori.
+     *
+     * @throws \Throwable bila berkas tidak dapat dibaca
+     */
+    public static function countSpreadsheetDataRows(string $path, string $readerType): int
+    {
+        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReader($readerType);
+        $max    = 0;
+
+        foreach ($reader->listWorksheetInfo($path) as $info) {
+            $max = max($max, (int) ($info['totalRows'] ?? 0));
+        }
+
+        return max(0, $max - 1);
     }
 
     /**

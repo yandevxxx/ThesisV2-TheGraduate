@@ -267,6 +267,24 @@ class SkYudisiumController extends BaseController
             return redirect()->to(base_url('graduate/sk_yudisium'));
         }
 
+        // Batasi jumlah baris sebelum isi berkas dimuat agar memori server tetap aman.
+        try {
+            $jumlahBarisData = GraduateInputValidator::countSpreadsheetDataRows($file->getTempName(), ucfirst($ext));
+        } catch (\Throwable $e) {
+            session()->setFlashdata('message', ['icon' => 'error', 'title' => 'Unggah Gagal', 'text' => 'Tidak dapat membaca berkas Excel']);
+            return redirect()->to(base_url('graduate/sk_yudisium'));
+        }
+
+        if ($jumlahBarisData > GraduateInputValidator::MAX_IMPORT_ROWS) {
+            session()->setFlashdata('message', [
+                'icon'  => 'error',
+                'title' => 'Berkas Terlalu Besar',
+                'text'  => 'Berkas berisi ' . number_format($jumlahBarisData, 0, ',', '.') . ' baris data. Batas maksimal adalah '
+                    . number_format(GraduateInputValidator::MAX_IMPORT_ROWS, 0, ',', '.') . ' baris per unggahan. Silakan bagi berkas menjadi beberapa bagian.',
+            ]);
+            return redirect()->to(base_url('graduate/sk_yudisium'));
+        }
+
         try {
             $reader->setReadDataOnly(true);
             $spreadsheet   = $reader->load($file->getTempName());
@@ -276,6 +294,16 @@ class SkYudisiumController extends BaseController
 
             if ($highestRow <= 1) {
                 session()->setFlashdata('message', ['icon' => 'warning', 'title' => 'Berkas Kosong', 'text' => 'Berkas Excel tidak memiliki baris data untuk diproses']);
+                return redirect()->to(base_url('graduate/sk_yudisium'));
+            }
+
+            // Pertahanan lapis kedua bila metadata dimensi berkas tidak sesuai isi sebenarnya.
+            if (($highestRow - 1) > GraduateInputValidator::MAX_IMPORT_ROWS) {
+                session()->setFlashdata('message', [
+                    'icon'  => 'error',
+                    'title' => 'Berkas Terlalu Besar',
+                    'text'  => 'Batas maksimal adalah ' . number_format(GraduateInputValidator::MAX_IMPORT_ROWS, 0, ',', '.') . ' baris data per unggahan. Silakan bagi berkas menjadi beberapa bagian.',
+                ]);
                 return redirect()->to(base_url('graduate/sk_yudisium'));
             }
         } catch (\Throwable $e) {
@@ -319,6 +347,20 @@ class SkYudisiumController extends BaseController
             $existingMap[trim((string) $e['npm'])] = true;
         }
 
+        // Error impor selalu memuat nomor baris dan kolom Excel yang bermasalah.
+        $buatError = static function (int $baris, string $kunciKolom, string $npm, string $nama, string $status, string $pesan) use ($headerMap): array {
+            $huruf = $headerMap[$kunciKolom] ?? '';
+
+            return [
+                'baris'  => $baris,
+                'kolom'  => $huruf !== '' ? $kunciKolom . ' (kolom ' . $huruf . ')' : $kunciKolom,
+                'npm'    => $npm,
+                'nama'   => $nama,
+                'status' => $status,
+                'pesan'  => $pesan,
+            ];
+        };
+
         for ($row = $headerRow + 1; $row <= $highestRow; $row++) {
             $namaCell = $worksheet->getCell($headerMap['nama'] . $row);
             $nama     = trim(preg_replace('/[\s\x{00a0}\x{200b}]+/u', ' ', (string) $namaCell->getValue()));
@@ -334,6 +376,21 @@ class SkYudisiumController extends BaseController
 
             $statusCell = $worksheet->getCell($headerMap['status'] . $row);
             $status     = trim(preg_replace('/[\s\x{00a0}\x{200b}]+/u', ' ', (string) $statusCell->getValue()));
+
+            // Tolak sel berisi rumus (formula injection) pada kolom mana pun yang diimpor.
+            $kolomRumus = null;
+            foreach ($headerMap as $kunciKolom => $hurufKolom) {
+                $selCek = $worksheet->getCell($hurufKolom . $row);
+                if ($selCek->getDataType() === \PhpOffice\PhpSpreadsheet\Cell\DataType::TYPE_FORMULA
+                    || GraduateInputValidator::isFormulaLike($selCek->getValue())) {
+                    $kolomRumus = $kunciKolom;
+                    break;
+                }
+            }
+            if ($kolomRumus !== null) {
+                $errors[] = $buatError($row, $kolomRumus, $npm, $nama, $status, 'Sel diawali karakter rumus (=, +, -, @) dan ditolak demi keamanan');
+                continue;
+            }
 
             // Parse dan validasi format tanggal_yudisium jika kolom tersedia di Excel
             $tanggalSk = null;
@@ -385,13 +442,7 @@ class SkYudisiumController extends BaseController
                     }
 
                     if ($parsedDate === null) {
-                        $errors[] = [
-                            'baris'  => $row,
-                            'npm'    => $npm,
-                            'nama'   => $nama,
-                            'status' => $status,
-                            'pesan'  => "Format tanggal yudisium '{$rawDateStr}' tidak valid (gunakan format YYYY-MM-DD, contoh: " . date('Y-m-d') . ")",
-                        ];
+                        $errors[] = $buatError($row, 'tanggal_yudisium', $npm, $nama, $status, "Format tanggal yudisium '{$rawDateStr}' tidak valid (gunakan format YYYY-MM-DD, contoh: " . date('Y-m-d') . ")");
                         continue;
                     }
 
@@ -404,48 +455,48 @@ class SkYudisiumController extends BaseController
             }
 
             if ($nama === '') {
-                $errors[] = ['baris' => $row, 'npm' => $npm, 'nama' => $nama, 'status' => $status, 'pesan' => "Kolom 'nama' wajib diisi"];
+                $errors[] = $buatError($row, 'nama', $npm, $nama, $status, "Kolom 'nama' wajib diisi");
                 continue;
             }
-            $namaRowCheck = GraduateInputValidator::validateNama($nama, 150);
+            $namaRowCheck = GraduateInputValidator::validateNamaMahasiswa($nama, 150);
             if (! $namaRowCheck['valid']) {
-                $errors[] = ['baris' => $row, 'npm' => $npm, 'nama' => $nama, 'status' => $status, 'pesan' => (string) $namaRowCheck['error']];
+                $errors[] = $buatError($row, 'nama', $npm, $nama, $status, (string) $namaRowCheck['error']);
                 continue;
             }
             $nama = $namaRowCheck['value'];
             if ($npm === '') {
-                $errors[] = ['baris' => $row, 'npm' => $npm, 'nama' => $nama, 'status' => $status, 'pesan' => "Kolom 'npm' wajib diisi"];
+                $errors[] = $buatError($row, 'npm', $npm, $nama, $status, "Kolom 'npm' wajib diisi");
                 continue;
             }
             if (! ctype_digit($npm)) {
-                $errors[] = ['baris' => $row, 'npm' => $npm, 'nama' => $nama, 'status' => $status, 'pesan' => "NPM harus berupa angka"];
+                $errors[] = $buatError($row, 'npm', $npm, $nama, $status, 'NPM harus berupa angka');
                 continue;
             }
             $npmLen = strlen($npm);
             if ($npmLen < 10) {
-                $errors[] = ['baris' => $row, 'npm' => $npm, 'nama' => $nama, 'status' => $status, 'pesan' => "NPM tidak valid: kurang dari 10 digit (panjang {$npmLen} digit, harus 10 digit)"];
+                $errors[] = $buatError($row, 'npm', $npm, $nama, $status, "NPM tidak valid: kurang dari 10 digit (panjang {$npmLen} digit, harus 10 digit)");
                 continue;
             }
             if ($npmLen > 10) {
-                $errors[] = ['baris' => $row, 'npm' => $npm, 'nama' => $nama, 'status' => $status, 'pesan' => "NPM tidak valid: lebih dari 10 digit (panjang {$npmLen} digit, harus 10 digit)"];
+                $errors[] = $buatError($row, 'npm', $npm, $nama, $status, "NPM tidak valid: lebih dari 10 digit (panjang {$npmLen} digit, harus 10 digit)");
                 continue;
             }
 
             $statusNorm = strtolower($status);
             if (! in_array($statusNorm, ['baru', 'transfer'], true)) {
-                $errors[] = ['baris' => $row, 'npm' => $npm, 'nama' => $nama, 'status' => $status, 'pesan' => "Status harus 'baru' atau 'transfer'"];
+                $errors[] = $buatError($row, 'status', $npm, $nama, $status, "Status harus 'baru' atau 'transfer'");
                 continue;
             }
 
             if (isset($seenFile[$npm])) {
                 $firstRow = $seenFile[$npm];
-                $errors[] = ['baris' => $row, 'npm' => $npm, 'nama' => $nama, 'status' => $status, 'pesan' => "NPM duplikat dengan baris {$firstRow}"];
+                $errors[] = $buatError($row, 'npm', $npm, $nama, $status, "NPM duplikat dengan baris {$firstRow}");
                 continue;
             }
             $seenFile[$npm] = $row;
 
             if (isset($existingMap[$npm])) {
-                $errors[] = ['baris' => $row, 'npm' => $npm, 'nama' => $nama, 'status' => $status, 'pesan' => "NPM sudah terdaftar di daftar terplot"];
+                $errors[] = $buatError($row, 'npm', $npm, $nama, $status, 'NPM sudah terdaftar di daftar terplot');
                 continue;
             }
 
@@ -533,6 +584,18 @@ class SkYudisiumController extends BaseController
         }
 
         $preview = session()->get('sk_yudisium_plot_preview');
+
+        // Penyimpanan diblokir total selama masih ada satu baris bermasalah.
+        if (is_array($preview) && ! empty($preview['errors'])) {
+            $jumlahError = count($preview['errors']);
+            session()->setFlashdata('message', [
+                'icon'  => 'error',
+                'title' => 'Penyimpanan Diblokir',
+                'text'  => "Masih ada {$jumlahError} baris bermasalah. Perbaiki seluruh baris pada berkas Excel lalu unggah ulang; tidak ada data yang disimpan.",
+            ]);
+            return redirect()->to(base_url('graduate/skYudisiumPreview'));
+        }
+
         if (! is_array($preview) || empty($preview['valid'])) {
             session()->setFlashdata('message', ['icon' => 'warning', 'title' => 'Tidak Ada Data', 'text' => 'Tidak ada data valid untuk disimpan']);
             return redirect()->to(base_url('graduate/sk_yudisium'));
@@ -1065,7 +1128,7 @@ class SkYudisiumController extends BaseController
         }
 
         $id        = (int) $this->request->getPost('id');
-        $namaCheck = GraduateInputValidator::validateNama((string) $this->request->getPost('nama'), 150);
+        $namaCheck = GraduateInputValidator::validateNamaMahasiswa((string) $this->request->getPost('nama'), 150);
         $status    = strtolower(trim((string) $this->request->getPost('status')));
         $tanggal   = trim((string) $this->request->getPost('tanggal_sk_yudisium'));
 
@@ -1342,7 +1405,7 @@ class SkYudisiumController extends BaseController
             }
         }
 
-        $namaCheck = GraduateInputValidator::validateNama((string) $this->request->getPost('nama'), 150);
+        $namaCheck = GraduateInputValidator::validateNamaMahasiswa((string) $this->request->getPost('nama'), 150);
         if (! $namaCheck['valid']) {
             $errors[] = (string) $namaCheck['error'];
         }

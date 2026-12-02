@@ -22,7 +22,7 @@
 
                 <?php foreach($kegiatanSkripsi as $k):?>
 
-                    <tr class="kegiatan">
+                    <tr class="kegiatan" data-lock-status="<?= esc($k['status_lock'] ?? '') ?>">
 
                         <td class="id-kegiatan"><?= $k['id'] ?></td>
 
@@ -47,7 +47,7 @@
 
 
 <?= $this->section("scripts") ?>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <script src="<?= base_url('assets/vendor/moment/moment.min.js') ?>"></script>
 
     <script src="<?= base_url("assets/vendor/fullcalendar/main.js") ?>"></script>
 

@@ -20,6 +20,11 @@
     <link href="<?= base_url("assets/vendor/daterangepicker/daterangepicker.css") ?>" rel="stylesheet" />
     <link href="<?= base_url("assets/css/style.css") ?>" rel="stylesheet">
 
+    <?php
+        $currentRoles = session()->get("user_session")["roles"] ?? [];
+        $isKaprodi = in_array("kaprodi", $currentRoles);
+    ?>
+
     <style>
         h1, h2, h3, h4, h5, h6 {
             color: #000;
@@ -37,8 +42,9 @@
         }
 
         /* =========================
-           NOTIFICATION DROPDOWN
+           NOTIFICATION DROPDOWN KHUSUS KAPRODI
         ========================= */
+        <?php if ($isKaprodi) : ?>
 
         #alertsDropdown {
             position: relative;
@@ -270,9 +276,46 @@
             z-index: 1060;
         }
 
-        .dropdown-menu {
-            z-index: 1050;
+        <?php else : ?>
+        /* Tampilan notifikasi awal untuk role selain Kaprodi */
+        .notif-header {
+            background-color: #ffffff !important;
+            border-bottom: 1px solid #e3e6f0 !important;
+            padding: 12px 16px !important;
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            color: #3a3b45 !important;
         }
+        .notif-item-link {
+            display: block;
+            padding: 12px 16px;
+            border-bottom: 1px solid #e3e6f0;
+            text-decoration: none !important;
+            transition: all 0.2s;
+        }
+        .notif-item-link:hover { background-color: #f8f9fc !important; }
+        .notif-scroll-area { max-height: 350px; overflow-y: auto; }
+        .notif-footer-link {
+            display: block; text-align: center; padding: 12px;
+            color: #1cc88a !important; font-weight: bold;
+            font-size: 0.85rem; background: #ffffff;
+            border-top: 1px solid #e3e6f0;
+        }
+        .notif-unread {
+            background-color: #ffffff;
+            font-weight: bold;
+            border-left: 4px solid #4e73df;
+        }
+        .notif-read {
+            background-color: #f4f6f9;
+            opacity: 0.7;
+            border-left: 4px solid transparent;
+        }
+        <?php endif; ?>
+
+        #userDropdown { position: relative; z-index: 1060; }
+        .dropdown-menu { z-index: 1050; }
     </style>
 </head>
 
@@ -308,35 +351,30 @@
 
                         <!-- NOTIFICATION -->
                         <li class="nav-item dropdown no-arrow mx-1">
-
-                            <a class="nav-link dropdown-toggle"
-                               href="#"
-                               id="alertsDropdown"
-                               role="button"
-                               data-toggle="dropdown"
-                               aria-haspopup="true"
-                               aria-expanded="false">
-
+                            <a class="nav-link dropdown-toggle" href="#" id="alertsDropdown"
+                               role="button" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <i class="fas fa-bell fa-fw"></i>
-
-                                <span class="badge badge-danger badge-counter"
-                                      id="navbar-notif-count"
-                                      style="display:none;">
-                                    0
-                                </span>
+                                <span class="badge badge-danger badge-counter" id="navbar-notif-count" style="display:none;">0</span>
                             </a>
 
-                            <div class="dropdown-list dropdown-menu dropdown-menu-right shadow animated--grow-in"
-                                 aria-labelledby="alertsDropdown"
-                                 id="navbar-notif-list">
-
-                                <div class="text-center py-4 small text-gray-500">
-                                    <i class="fas fa-spinner fa-spin mr-1"></i>
-                                    Memuat notifikasi...
+                            <?php if ($isKaprodi) : ?>
+                                <!-- Desain notifikasi khusus Kaprodi / US-66 -->
+                                <div class="dropdown-list dropdown-menu dropdown-menu-right shadow animated--grow-in"
+                                     aria-labelledby="alertsDropdown" id="navbar-notif-list">
+                                    <div class="text-center py-4 small text-gray-500">
+                                        <i class="fas fa-spinner fa-spin mr-1"></i> Memuat notifikasi...
+                                    </div>
                                 </div>
-
-                            </div>
-
+                            <?php else : ?>
+                                <!-- Dropdown notifikasi awal untuk role lainnya -->
+                                <div class="dropdown-list dropdown-menu dropdown-menu-right shadow animated--grow-in"
+                                     aria-labelledby="alertsDropdown"
+                                     style="min-width: 320px; padding: 0 !important; border: none !important;">
+                                    <div id="navbar-notif-list">
+                                        <div class="p-3 text-center small text-gray-500">Memuat...</div>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
                         </li>
 
                         <div class="topbar-divider d-none d-sm-block"></div>
@@ -506,267 +544,102 @@
     </script>
 
     <!-- NOTIFICATION SCRIPT -->
+    <?php if ($isKaprodi) : ?>
     <script>
+        // UI notifikasi khusus Kaprodi (US-66).
+        // Endpoint data dan aksi akan dihubungkan setelah backend Kaprodi tersedia.
         $(document).ready(function () {
-
             let notifData = [];
             let activeNotifTab = 'semua';
 
-            function escapeNotifHtml(text) {
-                return $('<div>').text(text ?? '').html();
+            function escapeNotifHtml(value) {
+                return $('<div>').text(value ?? '').html();
             }
 
             function renderNotif() {
-
                 let filtered = notifData.filter(function (item) {
-
-                    if (activeNotifTab === 'semua') {
-                        return true;
-                    }
-
-                    let kategori = (item.kategori || item.category || '').toLowerCase();
-
+                    if (activeNotifTab === 'semua') return true;
+                    let category = String(item.kategori || item.category || '').toLowerCase();
                     if (activeNotifTab === 'tugasakhir') {
-                        return kategori.includes('tugas') ||
-                               kategori.includes('sempro') ||
-                               kategori.includes('skripsi') ||
-                               kategori.includes('pendaftaran');
+                        return category.includes('tugas') || category.includes('sempro') ||
+                               category.includes('skripsi') || category.includes('pendaftaran');
                     }
-
                     if (activeNotifTab === 'dosen') {
-                        return kategori.includes('dosen') ||
-                               kategori.includes('pembimbing') ||
-                               kategori.includes('reviewer');
+                        return category.includes('dosen') || category.includes('pembimbing') ||
+                               category.includes('reviewer');
                     }
-
                     return true;
                 });
 
-                let unreadCount = notifData.filter(function (item) {
-                    return item.is_read_admin != 1;
-                }).length;
-
+                let unread = notifData.filter(item => item.is_read_admin != 1).length;
                 let html = `
                     <div class="notif-header">
                         <div class="d-flex justify-content-between align-items-start">
-
                             <div>
                                 <div class="d-flex align-items-center">
-                                    <span class="notif-header-title mr-2">
-                                        Notifikasi
-                                    </span>
-
-                                    ${unreadCount > 0
-                                        ? `<span class="notif-new-badge">${unreadCount} Baru</span>`
-                                        : ''}
+                                    <span class="notif-header-title mr-2">Notifikasi</span>
+                                    ${unread > 0 ? `<span class="notif-new-badge">${unread} Baru</span>` : ''}
                                 </div>
-
-                                <div class="notif-header-subtitle">
-                                    Pembaruan seminar & bimbingan tugas akhir
-                                </div>
+                                <div class="notif-header-subtitle">Pembaruan seminar & bimbingan tugas akhir</div>
                             </div>
-
-                            <a href="javascript:void(0)"
-                               id="btn-mark-all"
-                               class="notif-mark-all">
-                                Tandai sudah<br>dibaca
-                            </a>
-
+                            <a href="javascript:void(0)" id="btn-mark-all" class="notif-mark-all">Tandai sudah<br>dibaca</a>
                         </div>
                     </div>
-
                     <div class="notif-tabs">
-
-                        <button class="notif-tab ${activeNotifTab === 'semua' ? 'active' : ''}"
-                                data-tab="semua">
-                            Semua
-                        </button>
-
-                        <button class="notif-tab ${activeNotifTab === 'tugasakhir' ? 'active' : ''}"
-                                data-tab="tugasakhir">
-                            Tugas Akhir
-                        </button>
-
-                        <button class="notif-tab ${activeNotifTab === 'dosen' ? 'active' : ''}"
-                                data-tab="dosen">
-                            Dosen
-                        </button>
-
+                        <button class="notif-tab ${activeNotifTab === 'semua' ? 'active' : ''}" data-tab="semua">Semua</button>
+                        <button class="notif-tab ${activeNotifTab === 'tugasakhir' ? 'active' : ''}" data-tab="tugasakhir">Tugas Akhir</button>
+                        <button class="notif-tab ${activeNotifTab === 'dosen' ? 'active' : ''}" data-tab="dosen">Dosen</button>
                     </div>
+                    <div class="notif-scroll-area">`;
 
-                    <div class="notif-scroll-area">
-                `;
-
-                if (filtered.length > 0) {
-
+                if (filtered.length) {
                     filtered.forEach(function (item) {
-
                         let isRead = item.is_read_admin == 1;
-
-                        let kategori = item.kategori || item.category || 'Sempro';
-
-                        let iconClass = 'notif-icon-default';
-                        let icon = 'fa-bell';
-
-                        let kategoriLower = kategori.toLowerCase();
-
-                        if (
-                            kategoriLower.includes('sempro') ||
-                            kategoriLower.includes('proposal') ||
-                            kategoriLower.includes('pendaftaran') ||
-                            kategoriLower.includes('skripsi')
-                        ) {
-                            iconClass = 'notif-icon-sempro';
-                            icon = 'fa-file-alt';
-                        } else if (
-                            kategoriLower.includes('dosen') ||
-                            kategoriLower.includes('pembimbing') ||
-                            kategoriLower.includes('reviewer')
-                        ) {
-                            iconClass = 'notif-icon-dosen';
-                            icon = 'fa-user-check';
-                        } else if (kategoriLower.includes('jadwal')) {
-                            iconClass = 'notif-icon-jadwal';
-                            icon = 'fa-calendar';
+                        let category = String(item.kategori || item.category || 'Sempro');
+                        let lower = category.toLowerCase();
+                        let iconClass = 'notif-icon-default', icon = 'fa-bell';
+                        if (lower.includes('sempro') || lower.includes('proposal') || lower.includes('pendaftaran') || lower.includes('skripsi')) {
+                            iconClass = 'notif-icon-sempro'; icon = 'fa-file-alt';
+                        } else if (lower.includes('dosen') || lower.includes('pembimbing') || lower.includes('reviewer')) {
+                            iconClass = 'notif-icon-dosen'; icon = 'fa-user-check';
+                        } else if (lower.includes('jadwal')) {
+                            iconClass = 'notif-icon-jadwal'; icon = 'fa-calendar';
                         }
-
-                        let pesan = escapeNotifHtml(item.pesan || 'Pembaruan notifikasi');
-                        let waktu = escapeNotifHtml(item.waktu || item.created_at || '');
+                        let message = escapeNotifHtml(item.pesan || 'Pembaruan notifikasi');
+                        let time = escapeNotifHtml(item.waktu || item.created_at || '');
                         let link = escapeNotifHtml(item.link || '#');
-
                         html += `
-                            <a class="notif-item-link ${isRead ? 'notif-read' : 'notif-unread'}"
-                               href="${link}">
-
-                                <div class="notif-icon ${iconClass}">
-                                    <i class="fas ${icon}"></i>
-                                </div>
-
+                            <a class="notif-item-link ${isRead ? 'notif-read' : 'notif-unread'}" href="${link}">
+                                <div class="notif-icon ${iconClass}"><i class="fas ${icon}"></i></div>
                                 <div class="notif-content">
-
-                                    <div class="notif-title">
-                                        ${pesan}
-                                    </div>
-
-                                    <div class="notif-description">
-                                        Klik untuk melihat detail notifikasi.
-                                    </div>
-
+                                    <div class="notif-title">${message}</div>
+                                    <div class="notif-description">Klik untuk melihat detail notifikasi.</div>
                                     <div class="notif-meta">
-
-                                        <span class="notif-time">
-                                            <i class="far fa-clock mr-1"></i>
-                                            ${waktu}
-                                        </span>
-
+                                        <span class="notif-time"><i class="far fa-clock mr-1"></i>${time}</span>
                                         <span class="text-muted">•</span>
-
-                                        <span class="notif-category">
-                                            ${escapeNotifHtml(kategori)}
-                                        </span>
-
+                                        <span class="notif-category">${escapeNotifHtml(category)}</span>
                                     </div>
-
                                 </div>
-
-                                ${!isRead
-                                    ? '<span class="notif-unread-dot"></span>'
-                                    : ''}
-
-                            </a>
-                        `;
+                                ${!isRead ? '<span class="notif-unread-dot"></span>' : ''}
+                            </a>`;
                     });
-
                 } else {
-
-                    html += `
-                        <div class="text-center py-5">
-
-                            <i class="far fa-bell text-gray-400 fa-2x mb-3"></i>
-
-                            <div class="text-gray-500 small">
-                                Belum ada notifikasi
-                            </div>
-
-                        </div>
-                    `;
+                    html += `<div class="text-center py-5">
+                        <i class="far fa-bell text-gray-400 fa-2x mb-3"></i>
+                        <div class="text-gray-500 small">Belum ada notifikasi</div>
+                    </div>`;
                 }
 
-                html += `
-                    </div>
-
-                    <a class="notif-footer-link"
-                       href="<?= base_url('TenagaKependidikan/semua_notifikasi') ?>">
-
-                        Lihat Semua Notifikasi
-                        <i class="fas fa-chevron-right ml-1"></i>
-
-                    </a>
-                `;
-
+                html += `</div>
+                    <a class="notif-footer-link" href="<?= base_url('Kaprodi/semua_notifikasi') ?>">
+                        Lihat Semua Notifikasi <i class="fas fa-chevron-right ml-1"></i>
+                    </a>`;
                 $('#navbar-notif-list').html(html);
             }
 
-            function refreshNotif() {
-
-                $.ajax({
-                    url: "<?= base_url('TenagaKependidikan/fetchNotif') ?>",
-                    type: "GET",
-                    dataType: "JSON",
-
-                    success: function (response) {
-
-                        notifData = response.list || [];
-
-                        let unread = response.unread || 0;
-
-                        if (unread > 0) {
-                            $('#navbar-notif-count').text(unread).show();
-                        } else {
-                            $('#navbar-notif-count').hide();
-                        }
-
-                        renderNotif();
-                    },
-
-                    error: function () {
-
-                        $('#navbar-notif-count').hide();
-
-                        $('#navbar-notif-list').html(`
-                            <div class="notif-header">
-
-                                <div class="notif-header-title">
-                                    Notifikasi
-                                </div>
-
-                                <div class="notif-header-subtitle">
-                                    Pembaruan seminar & bimbingan tugas akhir
-                                </div>
-
-                            </div>
-
-                            <div class="notif-tabs">
-                                <button class="notif-tab active">Semua</button>
-                                <button class="notif-tab">Tugas Akhir</button>
-                                <button class="notif-tab">Dosen</button>
-                            </div>
-
-                            <div class="notif-scroll-area">
-
-                                <div class="text-center py-5">
-                                    <i class="far fa-bell text-gray-400 fa-2x mb-3"></i>
-
-                                    <div class="text-gray-500 small">
-                                        Notifikasi belum tersedia.
-                                    </div>
-                                </div>
-
-                            </div>
-                        `);
-                    }
-                });
-            }
+            // Belum melakukan request ke endpoint Tendik. Data akan diisi endpoint Kaprodi.
+            $('#navbar-notif-count').hide();
+            renderNotif();
 
             $(document).on('click', '.notif-tab', function () {
                 activeNotifTab = $(this).data('tab');
@@ -774,19 +647,58 @@
             });
 
             $(document).on('click', '#btn-mark-all', function () {
-
-                $.get("<?= base_url('TenagaKependidikan/markAsRead') ?>", function () {
-                    refreshNotif();
-                });
-
+                // Menunggu endpoint tandai-dibaca khusus Kaprodi dari backend.
             });
-
-            refreshNotif();
-
-            setInterval(refreshNotif, 10000);
-
         });
     </script>
+    <?php else : ?>
+    <script>
+        // Script notifikasi awal dipertahankan untuk role selain Kaprodi.
+        $(document).ready(function() {
+            function refreshNotif() {
+                $.ajax({
+                    url: "<?= base_url('TenagaKependidikan/fetchNotif') ?>",
+                    type: "GET",
+                    dataType: "JSON",
+                    success: function(response) {
+                        if (response.unread > 0) {
+                            $('#navbar-notif-count').text(response.unread).show();
+                        } else {
+                            $('#navbar-notif-count').hide();
+                        }
+                        let htmlOutput = `
+                            <div class="notif-header">
+                                <span class="font-weight-bold">Notifications</span>
+                                <a href="javascript:void(0)" id="btn-mark-all" class="text-success small font-weight-bold">Mark all read</a>
+                            </div>
+                            <div class="notif-scroll-area">`;
+                        if (response.list && response.list.length > 0) {
+                            response.list.forEach(function(item) {
+                                let statusClass = (item.is_read_admin == 1) ? 'notif-read' : 'notif-unread';
+                                htmlOutput += `
+                                    <a class="notif-item-link ${statusClass}" href="${item.link}">
+                                        <div class="text-dark small mb-1">${item.pesan}</div>
+                                        <div class="small text-gray-500">Klik untuk detail</div>
+                                    </a>`;
+                            });
+                        } else {
+                            htmlOutput += '<div class="p-4 text-center small text-gray-500">Belum ada pengajuan baru</div>';
+                        }
+                        htmlOutput += `</div>`;
+                        htmlOutput += `<a class="notif-footer-link" href="<?= base_url('TenagaKependidikan/semua_notifikasi') ?>">Lihat Semua Notifikasi</a>`;
+                        $('#navbar-notif-list').html(htmlOutput);
+                    },
+                    error: function() { console.log("Error fetching notifications"); }
+                });
+            }
+            refreshNotif();
+            setInterval(refreshNotif, 10000);
+            $(document).on('click', '#btn-mark-all', function() {
+                $.get("<?= base_url('TenagaKependidikan/markAsRead') ?>", function() { refreshNotif(); });
+            });
+        });
+    </script>
+    <?php endif; ?>
 
     <!-- FLASHDATA NOTIFICATION -->
     <script>

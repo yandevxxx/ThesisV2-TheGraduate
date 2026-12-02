@@ -199,7 +199,13 @@
 
                             <td><?= $ss['status'] == null ? "TERTUNDA" : $ss['status'] ?></td>
 
-                            <td style="min-width: 7vw">
+                            <td style="min-width: 9vw">
+
+                                <a href="<?= base_url('Kaprodi/detailSidangSkripsi/' . $ss['id']) ?>"
+                                   class="btn btn-info btn-sm"
+                                   data-toggle="tooltip" data-placement="top" title="Detail">
+                                    <i class="fas fa-eye"></i>
+                                </a>
 
                                 <?php if ($ss['jumlah_nilai_masuk'] == 0) : ?>
 

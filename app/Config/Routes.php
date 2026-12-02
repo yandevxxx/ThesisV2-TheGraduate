@@ -252,6 +252,18 @@ $routes->get(
     'Kaprodi::detailSeminarProposal/$1'
 );
 
+// Detail Seminar Prasidang
+$routes->get(
+    'Kaprodi/detailSeminarPrasidang/(:num)',
+    'Kaprodi::detailSeminarPrasidang/$1'
+);
+
+// Detail Sidang Skripsi
+$routes->get(
+    'Kaprodi/detailSidangSkripsi/(:num)',
+    'Kaprodi::detailSidangSkripsi/$1'
+);
+
 
 // Halaman daftar mata kuliah
 $routes->get('Kaprodi/mataKuliah', 'Kaprodi::mataKuliah');

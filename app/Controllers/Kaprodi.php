@@ -1265,6 +1265,93 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
     return view('kaprodi/detail_seminar_proposal', $data);
 }
 
+    /**
+     * Menampilkan detail Seminar Prasidang untuk Kaprodi.
+     */
+    public function detailSeminarPrasidang($idSeminarPrasidang)
+    {
+        $userSession = session()->get("user_session");
+        $idProdi = $userSession['id'] ?? null;
+
+        if (!$idProdi) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        // Pastikan jadwal yang diminta memang milik program studi Kaprodi.
+        $akses = \Config\Database::connect()->table('seminar_prasidang sp')
+            ->select('sp.id')
+            ->join('skripsi s', 's.id = sp.id_skripsi')
+            ->join('mahasiswa m', 'm.npm = s.npm')
+            ->where('sp.id', $idSeminarPrasidang)
+            ->where('m.id_prodi', $idProdi)
+            ->get()
+            ->getRowArray();
+
+        if (!$akses) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+                'Data seminar prasidang tidak ditemukan.'
+            );
+        }
+
+        $hasil = $this->seminarPrasidangModel
+            ->getDetailSeminarPrasidangById($idSeminarPrasidang);
+
+        if (empty($hasil)) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+                'Detail seminar prasidang tidak ditemukan.'
+            );
+        }
+
+        return view('kaprodi/detail_seminar_prasidang', [
+            'title' => 'Detail Seminar Prasidang',
+            'detailSeminarPrasidang' => $hasil[0],
+        ]);
+    }
+
+
+    /**
+     * Menampilkan detail Sidang Skripsi untuk Kaprodi.
+     */
+    public function detailSidangSkripsi($idSidangSkripsi)
+    {
+        $userSession = session()->get("user_session");
+        $idProdi = $userSession['id'] ?? null;
+
+        if (!$idProdi) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        // Pastikan jadwal yang diminta memang milik program studi Kaprodi.
+        $akses = \Config\Database::connect()->table('sidang_skripsi ss')
+            ->select('ss.id')
+            ->join('skripsi s', 's.id = ss.id_skripsi')
+            ->join('mahasiswa m', 'm.npm = s.npm')
+            ->where('ss.id', $idSidangSkripsi)
+            ->where('m.id_prodi', $idProdi)
+            ->get()
+            ->getRowArray();
+
+        if (!$akses) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+                'Data sidang skripsi tidak ditemukan.'
+            );
+        }
+
+        $hasil = $this->sidangSkripsiModel
+            ->getDetailSidangSkripsiById($idSidangSkripsi);
+
+        if (empty($hasil)) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+                'Detail sidang skripsi tidak ditemukan.'
+            );
+        }
+
+        return view('kaprodi/detail_sidang_skripsi', [
+            'title' => 'Detail Sidang Skripsi',
+            'detailSidangSkripsi' => $hasil[0],
+        ]);
+    }
+
     public function updateModeSempro($idProdi, $kodeSemester)
     {
 
@@ -4418,5 +4505,3 @@ public function apiHapusMataKuliah($kode)
 
 
 }
-
-              

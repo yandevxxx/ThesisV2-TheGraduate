@@ -85,6 +85,17 @@
                     </div>
 
                     <div class="col-lg-4">
+                        <div class="form-group">
+                            <label for="jenis_skripsi">Jenis Tugas Akhir</label>
+                            <input type="text"
+                                class="form-control"
+                                id="jenis_skripsi"
+                                value="<?= esc($detailProposal['jenis_skripsi'] ?? '-') ?>"
+                                disabled>
+                        </div>
+                    </div>
+
+                    <div class="col-lg-4">
 
                         <div class="form-group">
 
@@ -159,26 +170,35 @@
                     </div>
 
                     <div class="col-lg-4">
-
                         <div class="form-group">
-
                             <label for="sumber">Sumber Penelitian</label>
+                            <select class="form-control" id="sumber" name="sumber"
+                                <?= $detailProposal['status'] != 'TERTUNDA' ? 'disabled' : ''; ?>>
 
-                            <select class="form-control" id="sumber" name="sumber" <?= $detailProposal['status'] != 'TERTUNDA' ? 'disabled': ''; ?>>
-
-                                <option value="Sendiri" <?= $detailProposal['sumber'] == 'Sendiri' ? "selected": "" ?>>Sendiri</option>
-
-                                <option value="Dosen" <?= $detailProposal['sumber'] == 'Dosen' ? "selected": "" ?>>Dosen</option>
-
-                                <option value="Teman" <?= $detailProposal['sumber'] == 'Teman' ? "selected": "" ?>>Teman</option>
-
-                                <option value="Keluarga" <?= $detailProposal['sumber'] == 'Keluarga' ? "selected": "" ?>>Keluarga</option>
+                                <option value="Sendiri" <?= ($detailProposal['sumber'] ?? '') == 'Sendiri' ? 'selected' : ''; ?>>Sendiri</option>
+                                <option value="Dosen" <?= ($detailProposal['sumber'] ?? '') == 'Dosen' ? 'selected' : ''; ?>>Dosen</option>
+                                <option value="Eksternal" <?= ($detailProposal['sumber'] ?? '') == 'Eksternal' ? 'selected' : ''; ?>>Eksternal</option>
 
                             </select>
-
                         </div>
-
                     </div>
+
+                    <div class="col-lg-4">
+                        <div class="form-group">
+                            <label>Detail Sumber</label>
+                            <input type="text" class="form-control"
+                                value="<?php
+                                    if (($detailProposal['sumber'] ?? '') == 'Dosen') {
+                                        echo esc($detailProposal['nama_dosen_sumber'] ?? '-');
+                                    } elseif (($detailProposal['sumber'] ?? '') == 'Eksternal') {
+                                        echo esc($detailProposal['nama_institusi'] ?? '-');
+                                    } else {
+                                        echo '-';
+                                    }
+                                ?>"
+                                disabled>
+                        </div>
+                    </div>      
 
                     <div class="col-lg-4">
 
@@ -192,17 +212,19 @@
 
                     </div>
 
-                     <div class="col-lg-12">
-
-                        <div class="form-group">
-
-                            <label for="komentar">Komentar</label>
-
-                            <textarea name="komentar" id="komentar" rows="2" class="form-control" disabled><?= $detailProposal['komentar'] == null ? "-": $detailProposal['komentar']; ?></textarea>
-
+                     <div class="col-lg-6">
+                            <div class="form-group">
+                                <label for="komentar">Komentar Reviewer 1</label>
+                                <textarea name="komentar" id="komentar" rows="3" class="form-control" disabled><?= esc($detailProposal['komentar'] ?? '-') ?></textarea>
+                            </div>
                         </div>
 
-                    </div>
+                        <div class="col-lg-6">
+                            <div class="form-group">
+                                <label for="komentar_2">Komentar Reviewer 2</label>
+                                <textarea name="komentar_2" id="komentar_2" rows="3" class="form-control" disabled><?= esc($detailProposal['komentar_2'] ?? '-') ?></textarea>
+                            </div>
+                        </div>
 
                     <div class="col-lg-12 my-1">
 

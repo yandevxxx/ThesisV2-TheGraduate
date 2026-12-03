@@ -20,6 +20,7 @@
     <link href="<?= base_url("assets/vendor/daterangepicker/daterangepicker.css") ?>" rel="stylesheet" />
     <link href="<?= base_url("assets/css/style.css") ?>" rel="stylesheet">
 
+<<<<<<< HEAD
     <?php
         $currentRoles = session()->get("user_session")["roles"] ?? [];
         $isKaprodi = in_array("kaprodi", $currentRoles);
@@ -317,6 +318,8 @@
         #userDropdown { position: relative; z-index: 1060; }
         .dropdown-menu { z-index: 1050; }
     </style>
+=======
+>>>>>>> 1ebf9e3 (Implement security headers and CSP report-only)
 </head>
 
 <body id="page-top">

@@ -874,6 +874,12 @@ public function apiAlasanPenolakan()
         $dosen = $this->dosenModel->getDosenByProdi($mahasiswa['id_prodi']);
 
         $bidang = $this->bidangModel->getBidangByProdi($mahasiswa['id_prodi']);
+        $jenisTugasAkhir = \Config\Database::connect()
+        ->table('jenis_tugas_akhir')
+        ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+        ->orderBy('nama_jenis_tugas_akhir', 'ASC')
+        ->get()
+        ->getResultArray();
 
         $prodi = $this->prodiModel->find($mahasiswa['id_prodi']);
 
@@ -904,6 +910,8 @@ public function apiAlasanPenolakan()
             "prodi" => $prodi,
 
             "bidang" => $bidang,
+
+            "jenisTugasAkhir" => $jenisTugasAkhir,
 
             "lastProposal" => $lastProposal,
 
@@ -1070,6 +1078,39 @@ public function apiAlasanPenolakan()
 
 
         $npm = $this->request->getPost("npm", FILTER_SANITIZE_SPECIAL_CHARS);
+        // Ambil data mahasiswa yang sedang login
+        $mahasiswa = $this->mahasiswaModel->find(
+            session()->get("user_session")['id'] ?? null
+        );
+
+        if (!$mahasiswa || $mahasiswa['npm'] != $npm) {
+            return redirect()->back();
+        }
+
+        // Cek proposal terakhir mahasiswa
+        $lastProposal = $this->proposalModel->getMahasiswaLastProposal($npm);
+
+        $jenisSkripsi = null;
+
+        // Jenis tugas akhir wajib dipilih jika proposal sebelumnya ditolak
+        if ($lastProposal && $lastProposal['status'] == 'DITOLAK') {
+            $jenisSkripsi = trim((string) $this->request->getPost('jenis_skripsi'));
+
+            $jenisValid = \Config\Database::connect()
+                ->table('jenis_tugas_akhir')
+                ->where('nama_jenis_tugas_akhir', $jenisSkripsi)
+                ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+                ->get()
+                ->getRowArray();
+
+            if (!$jenisValid) {
+                return redirect()->back()->withInput()->with('message', [
+                    "icon" => "error",
+                    "title" => "Jenis Tugas Akhir Tidak Valid",
+                    "text" => "Silakan pilih jenis tugas akhir yang tersedia."
+                ]);
+            }
+        }
 
         $fileProposal = $this->request->getFile("file_proposal");
 
@@ -1079,31 +1120,39 @@ public function apiAlasanPenolakan()
 
 
 
-        $this->proposalModel->save([
+                // Ambil detail sumber penelitian
+            $sumber = $this->request->getPost("sumber");
 
-            'judul' => $judul,
+            $namaDosenSumber = null;
+            $namaInstitusi = null;
 
-            'id_bidang' => $this->request->getPost("bidang", FILTER_SANITIZE_SPECIAL_CHARS),
+            if ($sumber === 'Dosen') {
+                $namaDosenSumber = trim(strip_tags(
+                    (string) $this->request->getPost("nama_dosen_sumber")
+                ));
+            } elseif ($sumber === 'Eksternal') {
+                $namaInstitusi = trim(strip_tags(
+                    (string) $this->request->getPost("nama_institusi")
+                ));
+            }
 
-            'sifat' => $this->request->getPost("sifat", FILTER_SANITIZE_SPECIAL_CHARS),
-
-            'sumber' => $this->request->getPost("sumber", FILTER_SANITIZE_SPECIAL_CHARS),
-
-            'file_proposal' => $newName,
-
-            'npm' => $npm,
-
-            'tanggal_upload' => date_format(Time::now('Asia/Jakarta', 'en_us'), 'Y-m-d H:i:s'),
-
-            'dosen_usulan1' => $this->request->getPost("dosen_usulan1", FILTER_SANITIZE_SPECIAL_CHARS),
-
-            'dosen_usulan2' => $this->request->getPost("dosen_usulan2", FILTER_SANITIZE_SPECIAL_CHARS),
-
-            'kode_semester' => $this->semesterModel->getActiveSemester()['kode'],
-
-            'status' => 'TERTUNDA'
-
-        ]);
+            // Simpan proposal
+            $this->proposalModel->save([
+                'judul' => $judul,
+                'id_bidang' => $this->request->getPost("bidang", FILTER_SANITIZE_SPECIAL_CHARS),
+                'sifat' => $this->request->getPost("sifat", FILTER_SANITIZE_SPECIAL_CHARS),
+                'sumber' => $sumber,
+                'jenis_skripsi' => $jenisSkripsi,
+                'nama_dosen_sumber' => $namaDosenSumber,
+                'nama_institusi' => $namaInstitusi,
+                'file_proposal' => $newName,
+                'npm' => $npm,
+                'tanggal_upload' => date_format(Time::now('Asia/Jakarta', 'en_us'), 'Y-m-d H:i:s'),
+                'dosen_usulan1' => $this->request->getPost("dosen_usulan1", FILTER_SANITIZE_SPECIAL_CHARS),
+                'dosen_usulan2' => $this->request->getPost("dosen_usulan2", FILTER_SANITIZE_SPECIAL_CHARS),
+                'kode_semester' => $this->semesterModel->getActiveSemester()['kode'],
+                'status' => 'TERTUNDA'
+            ]);
 
 
 

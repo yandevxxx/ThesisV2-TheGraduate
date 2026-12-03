@@ -484,6 +484,7 @@ public function getDetailSidangSkripsiById($idSidang)
 
 
 
+
     public function getJadwalByNPM($npm) {
 
         $db = \Config\Database::connect();

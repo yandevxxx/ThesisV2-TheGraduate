@@ -31,7 +31,7 @@ class Fakultas extends BaseController
 // false = email dikirim ke mahasiswa aktif sesuai prodi
 private $modeTestingEmail = true;
 
-private $emailTesting = 'khansanabilah541@gmail.com';
+private $emailTesting = 'rahmawatidwi292@gmail.com';
 
 
     public function __construct()

@@ -200,11 +200,15 @@
 
                             <th>Judul</th>
 
+                            <th>Jenis TA</th>
+
                             <th>Bidang</th>
 
                             <th>Sifat Penelitian</th>
 
                             <th>Sumber Penelitian</th>
+
+                            <th>Detail Sumber</th>
 
                             <th>Dosen Usulan 1</th>
 
@@ -233,24 +237,44 @@
                         ?>
 
                             <tr>
-
                                 <td><?= $counter ?></td>
 
-                                <td class="judul" style="min-width: 10vw"><?= $p['judul'] ?></td>
+                                    <td class="judul" style="min-width: 10vw">
+                                        <?= esc($p['judul']) ?>
+                                    </td>
 
-                                <?php foreach($bidang as $b) : ?>
+                                   <td>
+                                                <?= !empty($p['jenis_skripsi']) ? esc($p['jenis_skripsi']) : '-' ?>
+                                            </td>
 
-                                    <?php if ($b['id'] == $p['id_bidang']) : ?>
+                                            <?php foreach($bidang as $b) : ?>
+                                                <?php if ($b['id'] == $p['id_bidang']) : ?>
 
-                                        <td data-toggle="tooltip" data-placement="top" title="<?= $b['nama'] ?>" class="bidang" data-id="<?= $p['id_bidang'] ?>"><?= $b['inisial'] ?></td>
+                                                    <td data-toggle="tooltip"
+                                                        data-placement="top"
+                                                        title="<?= $b['nama'] ?>"
+                                                        class="bidang"
+                                                        data-id="<?= $p['id_bidang'] ?>">
+                                                        <?= $b['inisial'] ?>
+                                                    </td>
 
-                                    <?php endif; ?>
-
-                                <?php endforeach; ?>
+                                                <?php endif; ?>
+                                            <?php endforeach; ?>
 
                                 <td class="sifat"><?= $p['sifat'] ?></td>
 
                                 <td class="sumber"><?= $p['sumber'] ?></td>
+                                <td>
+                                    <?php
+                                        if ($p['sumber'] == 'Dosen') {
+                                            echo esc($p['nama_dosen_sumber'] ?? '-');
+                                        } elseif ($p['sumber'] == 'Eksternal') {
+                                            echo esc($p['nama_institusi'] ?? '-');
+                                        } else {
+                                            echo '-';
+                                        }
+                                    ?>
+                                </td>
 
                                 <?php foreach($dosen as $d) : ?>
 
@@ -353,50 +377,66 @@
                             </div>
 
 
+                                    <div class="col-lg-6">
+                                        <div class="form-group">
+                                            <label for="sifat">Sifat Penelitian</label>
+                                            <select class="form-control" id="sifat" name="sifat" required>
+                                                <option value="" selected disabled>- Pilih Sifat Penelitian -</option>
+                                                <option value="Baru">Baru</option>
+                                                <option value="Lanjutan">Lanjutan</option>
+                                            </select>
+                                        </div>
+                                    </div>
 
-                            <div class="col-lg-6">
+                                    <?php if (!empty($lastProposal) && $lastProposal['status'] == 'DITOLAK'): ?>
+                                        <div class="col-lg-6">
+                                            <div class="form-group">
+                                                <label for="jenis_skripsi">Jenis Tugas Akhir</label>
+                                                <select class="form-control" id="jenis_skripsi" name="jenis_skripsi" required>
+                                                    <option value="" selected disabled>- Pilih Jenis Tugas Akhir -</option>
+                                                    <?php foreach ($jenisTugasAkhir as $jenis): ?>
+                                                        <option value="<?= esc($jenis['nama_jenis_tugas_akhir']) ?>">
+                                                            <?= esc($jenis['nama_jenis_tugas_akhir']) ?>
+                                                        </option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    <?php endif; ?>
 
-                                <div class="form-group">
+                                    <div class="col-lg-6">
+                                        <div class="form-group">
+                                            <label for="sumber">Sumber Penelitian</label>
+                                            <select class="form-control" id="sumber" name="sumber" required>
+                                                <option value="" selected disabled>- Pilih Sumber Penelitian -</option>
+                                                <option value="Sendiri">Sendiri</option>
+                                                <option value="Dosen">Dosen</option>
+                                                <option value="Eksternal">Eksternal</option>
+                                            </select>
+                                        </div>
+                                    </div>
 
-                                    <label for="sifat">Sifat Penelitian</label>
+                                    <div class="col-lg-6" id="kolomNamaDosen" style="display: none;">
+                                        <div class="form-group">
+                                            <label for="nama_dosen_sumber">Nama Dosen</label>
+                                            <input type="text"
+                                                class="form-control"
+                                                id="nama_dosen_sumber"
+                                                name="nama_dosen_sumber"
+                                                placeholder="Masukkan nama dosen">
+                                        </div>
+                                    </div>
 
-                                    <select class="form-control" id="sifat" name="sifat">
-
-                                        <option value="none" selected disabled> - Pilih Sifat Penelitian - </option>
-
-                                        <option value="Baru">Baru</option>
-
-                                        <option value="Lanjutan">Lanjutan</option>
-
-                                    </select>
-
-                                </div>
-
-                            </div>
-
-                            <div class="col-lg-6">
-
-                                <div class="form-group">
-
-                                    <label for="sumber">Sumber Penelitian</label>
-
-                                    <select class="form-control" id="sumber" name="sumber">
-
-                                        <option value="none" selected disabled> - Pilih Sumber Penelitian - </option>
-
-                                        <option value="Sendiri">Sendiri</option>
-
-                                        <option value="Dosen">Dosen</option>
-
-                                        <option value="Teman">Teman</option>
-
-                                        <option value="Keluarga">Keluarga</option>
-
-                                    </select>
-
-                                </div>
-
-                            </div>
+                                    <div class="col-lg-6" id="kolomNamaInstitusi" style="display: none;">
+                                        <div class="form-group">
+                                            <label for="nama_institusi">Nama Institusi</label>
+                                            <input type="text"
+                                                class="form-control"
+                                                id="nama_institusi"
+                                                name="nama_institusi"
+                                                placeholder="Masukkan nama institusi">
+                                        </div>
+                                    </div>
 
                             <div class="col-lg-12">
 

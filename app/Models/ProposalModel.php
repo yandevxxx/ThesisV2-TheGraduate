@@ -28,6 +28,8 @@ class ProposalModel extends Model
     'npm',
     'sifat',
     'sumber',
+    'nama_dosen_sumber',
+    'nama_institusi',
     'file_proposal',
     'tanggal_upload',
     'dosen_usulan1',

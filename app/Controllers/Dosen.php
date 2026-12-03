@@ -248,36 +248,36 @@ class Dosen extends BaseController
         // $komentar = $this->request->getPost("komentar", FILTER_SANITIZE_SPECIAL_CHARS);
         $komentarInput = $this->request->getPost("komentar", FILTER_SANITIZE_SPECIAL_CHARS);
 
-        $lastSkripsi = $this->skripsiModel->getMahasiswaLastSkripsi($proposal['npm']);
+        $status = strtoupper(trim((string) $this->request->getPost('status')));
 
-        if ($lastSkripsi != null) {
-            session()->setFlashdata("message", ["icon" => "error", "title" => "Penilaian Seminar Proposal Gagal", "text" => "Penilaian tidak dapat diubah karena mahasiswa sudah Menambahkan Skripsi!"]);
-            return redirect()->to(base_url("dosen/pengujiSeminarProposal"));
-        }
+        $statusDiizinkan = ['DITERIMA', 'REVISI', 'DITOLAK'];
 
-        $namaJenisTA = trim((string) $this->request->getPost("jenis_skripsi"));
-
-        // Pastikan jenis TA berasal dari prodi dosen yang sedang login
-        $jenisTAValid = $this->jenisTugasAkhirModel
-            ->where('nama_jenis_tugas_akhir', $namaJenisTA)
-            ->where('id_prodi', $dataAkun['id_prodi'])
-            ->first();
-
-        if (!$jenisTAValid) {
-            session()->setFlashdata("message", [
-                "icon" => "error",
-                "title" => "Penilaian Seminar Proposal Gagal",
-                "text" => "Jenis tugas akhir tidak valid."
-            ]);
-
+        if (!in_array($status, $statusDiizinkan, true)) {
+            session()->setFlashdata('error', 'Status proposal tidak valid.');
             return redirect()->back();
         }
 
         $dataUpdate = [
-        'status' => $this->request->getPost("status"),
-        'pembuat_komentar' => $dataAkun['id'],
-        'jenis_skripsi' => $jenisTAValid['nama_jenis_tugas_akhir'],
+            'status' => $status,
+            'pembuat_komentar' => $dataAkun['id'],
         ];
+
+        // Jenis TA wajib untuk DITERIMA dan REVISI
+        if (in_array($status, ['DITERIMA', 'REVISI'], true)) {
+            $namaJenisTA = trim((string) $this->request->getPost('jenis_skripsi'));
+
+            $jenisTAValid = $this->jenisTugasAkhirModel
+                ->where('nama_jenis_tugas_akhir', $namaJenisTA)
+                ->where('id_prodi', $dataAkun['id_prodi'])
+                ->first();
+
+            if (!$jenisTAValid) {
+                session()->setFlashdata('error', 'Jenis tugas akhir tidak valid.');
+                return redirect()->back();
+            }
+
+            $dataUpdate['jenis_skripsi'] = $jenisTAValid['nama_jenis_tugas_akhir'];
+        }
 
         // LOGIKA PEMISAH KOLOM:
         // Cek apakah Dosen yang login adalah Penguji 1 atau Penguji 2?
@@ -1516,25 +1516,43 @@ public function tolakSemua($idPembimbing)
 
 
 
-    public function penilaianSidangSkripsiN($idSidangSkripsi)
-    {
+    
+public function penilaianSidangSkripsiN($idSidangSkripsi)
+{
+    $detailSidangSkripsi = $this->sidangSkripsiModel
+        ->getDetailSidangSkripsiById($idSidangSkripsi);
 
-        //autentikasi
-
-
-
-        $detailSidangSkripsi = $this->sidangSkripsiModel->getDetailSidangSkripsiById($idSidangSkripsi);
-        if (count($detailSidangSkripsi) == 0) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        if ($detailSidangSkripsi[0]['jenis_skripsi'] == 'SKRIPSI REGULER') {
-            return $this->penilaianSidangNonProyek($idSidangSkripsi, $detailSidangSkripsi);
-        } else {
-            return $this->penilaianSidangProyek($idSidangSkripsi, $detailSidangSkripsi);
-        }
-
+    if (empty($detailSidangSkripsi)) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
     }
+
+    // Ambil data sidang berdasarkan ID
+    $sidangSkripsi = $this->sidangSkripsiModel->find($idSidangSkripsi);
+
+    if (!$sidangSkripsi) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
+
+    // Ambil jenis skripsi dari tabel skripsi
+    $skripsi = $this->skripsiModel->find($sidangSkripsi['id_skripsi']);
+
+    if (!$skripsi || !isset($skripsi['jenis'])) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
+
+    if (strtoupper(trim($skripsi['jenis'])) == 'SKRIPSI REGULER') {
+        return $this->penilaianSidangNonProyek(
+            $idSidangSkripsi,
+            $detailSidangSkripsi
+        );
+    } else {
+        return $this->penilaianSidangProyek(
+            $idSidangSkripsi,
+            $detailSidangSkripsi
+        );
+    }
+}
+
 
     private function penilaianSidangNonProyek($idSidangSkripsi, $detailSidangSkripsi)
     {
@@ -1585,6 +1603,31 @@ public function tolakSemua($idPembimbing)
             $dataAkun = $this->klienModel->find(session()->get("user_session")['id']);
         }
 
+                $pemangkuKepentingan = null;
+        $idPenilai = (int) $dataAkun['id'];
+        $detail = $detailSidangSkripsi[0];
+
+        if ($role == "klien") {
+            if ((int) $detail['id_klien'] === $idPenilai) {
+                $pemangkuKepentingan = 'Klien';
+            }
+        } elseif (
+            (int) $detail['id_pembimbing1'] === $idPenilai ||
+            (int) $detail['id_pembimbing2'] === $idPenilai
+        ) {
+            $pemangkuKepentingan = 'Pembimbing Ilmu';
+        } elseif ((int) $detail['id_pembimbing_agama'] === $idPenilai) {
+            $pemangkuKepentingan = 'Pembimbing Agama';
+        } elseif ((int) $detail['dosen_penguji'] === $idPenilai) {
+            $pemangkuKepentingan = 'Penguji';
+        }
+
+        if ($pemangkuKepentingan === null) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $rubrik = $this->penilaianSidangParamModel
+            ->getRubrikByPemangkuKepentingan($pemangkuKepentingan);
       
 
         $rubrik = $this->penilaianSidangParamModel->getRubrikByPemangkuKepentingan($pemangkuKepentingan);

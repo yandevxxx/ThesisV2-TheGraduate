@@ -17,6 +17,7 @@ class PengajuanSklModel extends Model
     protected $allowedFields    = [
         'npm',
         'nama',
+        'email',
         'id_prodi',
         'kode_semester',
         'status',

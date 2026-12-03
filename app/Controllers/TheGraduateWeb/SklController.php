@@ -224,7 +224,14 @@ class SklController extends BaseController
         // Ambil peta berkas yang sudah diunggah oleh mahasiswa
         $berkasMap = $this->berkasModel->getBerkasMapByNpm($npm);
 
+        // Gmail tujuan notifikasi: isian pengajuan sebelumnya, atau diisi otomatis dari biodata wisuda.
+        $emailNotifikasi = trim((string) ($pengajuan['email'] ?? ''));
+        if ($emailNotifikasi === '') {
+            $emailNotifikasi = trim((string) ($pendaftaran['email'] ?? ''));
+        }
+
         return view('The-Graduate-Web/mahasiswa/skl', [
+            'emailNotifikasi'   => $emailNotifikasi,
             'title'             => 'SKL',
             'user'              => $userData,
             'role'              => $roles,
@@ -567,6 +574,17 @@ class SklController extends BaseController
             return redirect()->to(base_url('graduate/skl'));
         }
 
+        // Gmail tujuan notifikasi "SKL siap diunduh" (B-52 / B-21b)
+        $emailCheck = GraduateInputValidator::validateEmail((string) $this->request->getPost('email_notifikasi'), true);
+        if (! $emailCheck['valid']) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Email Tidak Valid',
+                'text'  => 'Email untuk notifikasi SKL: ' . $emailCheck['error'],
+            ]);
+            return redirect()->to(base_url('graduate/skl'))->withInput();
+        }
+
         // Validasi kelengkapan semua persyaratan dinamis yang bersifat wajib (is_wajib = 1)
         $persyaratanAktif = $this->persyaratanModel->getPersyaratanAktif();
         $berkasMap        = $this->berkasModel->getBerkasMapByNpm($npm);
@@ -613,6 +631,7 @@ class SklController extends BaseController
         $dataPengajuan = [
             'npm'           => $npm,
             'nama'          => $namaMahasiswa,
+            'email'         => $emailCheck['value'],
             'id_prodi'      => $idProdi,
             'kode_semester' => $kodeSemester,
             'status'        => 'menunggu',
@@ -1050,13 +1069,19 @@ class SklController extends BaseController
     /**
      * Cari email tujuan mahasiswa dari Pendaftaran Wisuda, Mahasiswa, atau Akun.
      */
-    private function cariEmailMahasiswa(string $npm): ?string
+    private function cariEmailMahasiswa(string $npm, ?array $pengajuan = null): ?string
     {
+        // 0. Prioritas utama: Gmail yang diisi mahasiswa pada pengajuan SKL (B-21b)
+        $emailPengajuan = trim((string) ($pengajuan['email'] ?? ''));
+        if ($emailPengajuan !== '' && filter_var($emailPengajuan, FILTER_VALIDATE_EMAIL)) {
+            return $emailPengajuan;
+        }
+
         if ($npm === '') {
             return null;
         }
 
-        // 1. Prioritas dari biodata pendaftaran wisuda
+        // 1. Cadangan: biodata pendaftaran wisuda (data lama sebelum isian email pengajuan ada)
         try {
             $pendaftaranModel = new PendaftaranWisudaModel();
             $pendaftaran = $pendaftaranModel->getByNpm($npm);
@@ -1098,7 +1123,7 @@ class SklController extends BaseController
     private function kirimNotifikasiEmailSkl(array $pengajuan, string $tglTerbit, string $catatan, ?string $filePath = null): array
     {
         $npm = (string) ($pengajuan['npm'] ?? '');
-        $emailTujuan = $this->cariEmailMahasiswa($npm);
+        $emailTujuan = $this->cariEmailMahasiswa($npm, $pengajuan);
 
         if (empty($emailTujuan)) {
             return [

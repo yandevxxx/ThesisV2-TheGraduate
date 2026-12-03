@@ -240,6 +240,18 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
         <?php if (! $isTerkunci): ?>
             <form id="formSubmitSkl" method="post" action="<?= base_url('graduate/sklSubmit') ?>">
                 <?= csrf_field() ?>
+                <div class="form-group mt-4 mb-0">
+                    <label for="email_notifikasi" class="font-weight-bold text-gray-800 mb-1">
+                        Gmail untuk Notifikasi SKL <span class="text-danger">*</span>
+                    </label>
+                    <input type="email" class="form-control" id="email_notifikasi" name="email_notifikasi"
+                        maxlength="150" required placeholder="contoh: namaanda@gmail.com"
+                        value="<?= esc(old('email_notifikasi') ?? ($emailNotifikasi ?? ''), 'attr') ?>">
+                    <small class="form-text text-muted">
+                        <i class="fas fa-info-circle mr-1"></i>Pemberitahuan otomatis akan dikirim ke alamat ini saat SKL resmi Anda siap diunduh.
+                        Diisi otomatis dari Biodata Wisuda, silakan ubah bila perlu.
+                    </small>
+                </div>
                 <div class="text-right mt-3">
                     <button type="submit" class="btn btn-success" id="btnKirim">
                         <i class="fas fa-paper-plane fa-fw"></i> <?= $isMenunggu ? 'Kirim Ulang Pembaruan' : 'Kirim Data Pengajuan SKL' ?>
@@ -247,6 +259,12 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
                 </div>
             </form>
         <?php else: ?>
+            <?php if (! empty($pengajuan['email'])) : ?>
+                <p class="mt-4 mb-0 text-gray-700">
+                    <i class="fas fa-envelope text-primary mr-1"></i>
+                    Notifikasi SKL dikirim ke: <strong><?= esc($pengajuan['email']) ?></strong>
+                </p>
+            <?php endif; ?>
             <div class="text-right mt-3">
                 <button type="button" class="btn btn-secondary" disabled>
                     <i class="fas fa-lock fa-fw mr-1"></i> <?= $isDisetujui ? 'Dokumen Terkunci (Disetujui)' : 'Dokumen Terkunci (Sedang Diproses)' ?>

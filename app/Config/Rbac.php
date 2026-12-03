@@ -149,8 +149,10 @@ class Rbac extends BaseConfig
             'previewberkas'                 => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'previewfoto'                   => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'belum_mendaftar'          => ['admin', 'tendik', 'staf', 'fakultas'],
-            'pengambilan_ijazah'       => ['mahasiswa', 'alumni'],
-            'pengambilanijazahsubmit'  => ['mahasiswa', 'alumni'],
+            'pengambilan_ijazah'            => ['mahasiswa', 'alumni'],
+            'pengambilanijazahsubmit'       => ['mahasiswa', 'alumni'],
+            'pengambilan_ijazah_verifikasi' => ['admin', 'tendik', 'staf', 'fakultas'],
+            'pengambilanijazahverifikasi'   => ['admin', 'tendik', 'staf'],
             'tracer_studi'             => ['mahasiswa'],
             'tracerstudi'              => ['mahasiswa'],
             'tracerstudisubmit'        => ['mahasiswa'],
@@ -255,11 +257,15 @@ class Rbac extends BaseConfig
         'datatambahancontroller' => [
             'simpan' => ['mahasiswa', 'alumni'],
         ],
-        // B-42: form pengambilan ijazah khusus mahasiswa/alumni berstatus wisudawan.
+        // B-42 & B-46a: form pengambilan ijazah wisudawan & verifikasi staf.
         'pengambilanijazahcontroller' => [
-            'index'         => ['mahasiswa', 'alumni'],
-            'submit'        => ['mahasiswa', 'alumni'],
-            'previewberkas' => ['mahasiswa', 'alumni', 'admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi'],
+            'index'                       => ['mahasiswa', 'alumni', 'admin', 'tendik', 'staf', 'fakultas'],
+            'submit'                      => ['mahasiswa', 'alumni'],
+            'indexverifikasi'             => ['admin', 'tendik', 'staf', 'fakultas'],
+            'pengambilan_ijazah_verifikasi' => ['admin', 'tendik', 'staf', 'fakultas'],
+            'verifikasi'                  => ['admin', 'tendik', 'staf'],
+            'pengambilanijazahverifikasi' => ['admin', 'tendik', 'staf'],
+            'previewberkas'               => ['mahasiswa', 'alumni', 'admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi'],
         ],
         'pendaftaranwisudacontroller' => [
             '*'                           => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],

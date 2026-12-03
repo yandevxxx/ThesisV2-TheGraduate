@@ -28,7 +28,11 @@ class PengambilanIjazahController extends BaseController
         }
 
         $roles = PortalRouter::normalizeRoles($userData);
-        if (AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'fakultas', 'prodi', 'kaprodi'])
+        if (AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'fakultas'])
+            && ! AccessControl::hasAnyRole($roles, ['mahasiswa', 'alumni'])) {
+            return redirect()->to(base_url('graduate/pengambilan_ijazah_verifikasi'));
+        }
+        if (AccessControl::hasAnyRole($roles, ['prodi', 'kaprodi'])
             && ! AccessControl::hasAnyRole($roles, ['mahasiswa', 'alumni'])) {
             return redirect()->to(base_url('graduate/mahasiswa_wisudawan'));
         }
@@ -211,6 +215,8 @@ class PengambilanIjazahController extends BaseController
             'hubungan_penerima'   => $hubunganPenerima,
             'status'              => 'MENUNGGU',
             'catatan_staf'        => null,
+            'diverifikasi_oleh'   => null,
+            'diverifikasi_pada'   => null,
         ];
 
         try {
@@ -231,6 +237,233 @@ class PengambilanIjazahController extends BaseController
         }
 
         return redirect()->to(base_url('graduate/pengambilan_ijazah'));
+    }
+
+    /**
+     * B-46a - Halaman Staf melihat daftar & detail form pengambilan ijazah yang masuk untuk diverifikasi.
+     */
+    public function indexVerifikasi()
+    {
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $roles = PortalRouter::normalizeRoles($userData);
+        if (! AccessControl::hasAnyRole($roles, ['admin', 'tendik', 'staf', 'fakultas'])) {
+            return AccessControl::forbiddenResponse($this->request, 'Hanya Staf yang dapat mengakses halaman verifikasi pengambilan ijazah.', $roles);
+        }
+
+        session()->set('active_side', 'graduate');
+
+        $filterStatus = strtoupper(trim((string) ($this->request->getGet('status') ?? 'ALL')));
+        if (! in_array($filterStatus, ['ALL', 'MENUNGGU', 'DISETUJUI', 'DITOLAK'], true)) {
+            $filterStatus = 'ALL';
+        }
+        $kataCari = trim((string) ($this->request->getGet('cari') ?? ''));
+
+        $db = \Config\Database::connect();
+        $rows = [];
+        if ($db->tableExists('pengambilan_ijazah')) {
+            $rows = (new PengambilanIjazahModel())->orderBy('id', 'DESC')->findAll();
+        }
+
+        // Lengkapi info tanggal_wisuda dari pendaftaran_wisuda jika tersedia
+        $wisudaMap = [];
+        if ($rows !== [] && $db->tableExists('pendaftaran_wisuda')) {
+            $npms = array_values(array_unique(array_filter(array_column($rows, 'npm'))));
+            if ($npms !== []) {
+                $pendaftaranRows = $db->table('pendaftaran_wisuda')
+                    ->select('npm, tanggal_wisuda, tgl_approval_wisudawan')
+                    ->whereIn('npm', $npms)
+                    ->get()
+                    ->getResultArray();
+                foreach ($pendaftaranRows as $p) {
+                    $wisudaMap[(string) ($p['npm'] ?? '')] = $p;
+                }
+            }
+        }
+
+        $stats = [
+            'total'     => count($rows),
+            'menunggu'  => 0,
+            'disetujui' => 0,
+            'ditolak'   => 0,
+        ];
+
+        foreach ($rows as &$row) {
+            $st = strtoupper((string) ($row['status'] ?? 'MENUNGGU'));
+            if ($st === 'MENUNGGU') {
+                $stats['menunggu']++;
+            } elseif ($st === 'DISETUJUI') {
+                $stats['disetujui']++;
+            } elseif ($st === 'DITOLAK') {
+                $stats['ditolak']++;
+            }
+
+            $pInfo = $wisudaMap[(string) ($row['npm'] ?? '')] ?? [];
+            $row['tanggal_wisuda'] = ! empty($pInfo['tanggal_wisuda'])
+                ? (string) $pInfo['tanggal_wisuda']
+                : (string) ($pInfo['tgl_approval_wisudawan'] ?? '');
+            $row['email'] = (string) ($pInfo['email'] ?? '');
+        }
+        unset($row);
+
+        // Urutkan prioritas: MENUNGGU di atas, lalu DITOLAK, lalu DISETUJUI (terbaru lebih dulu)
+        $priority = ['MENUNGGU' => 0, 'DITOLAK' => 1, 'DISETUJUI' => 2];
+        usort($rows, static function (array $a, array $b) use ($priority): int {
+            $pa = $priority[strtoupper((string) ($a['status'] ?? ''))] ?? 9;
+            $pb = $priority[strtoupper((string) ($b['status'] ?? ''))] ?? 9;
+            if ($pa !== $pb) {
+                return $pa <=> $pb;
+            }
+            return ((int) ($b['id'] ?? 0)) <=> ((int) ($a['id'] ?? 0));
+        });
+
+        $filteredRows = array_values(array_filter($rows, static function (array $r) use ($filterStatus, $kataCari): bool {
+            if ($filterStatus !== 'ALL' && strtoupper((string) ($r['status'] ?? '')) !== $filterStatus) {
+                return false;
+            }
+            if ($kataCari !== '') {
+                $needle = mb_strtolower($kataCari, 'UTF-8');
+                $haystack = mb_strtolower(
+                    implode(' ', [
+                        (string) ($r['npm'] ?? ''),
+                        (string) ($r['nama'] ?? ''),
+                        (string) ($r['prodi'] ?? ''),
+                        (string) ($r['nama_penerima'] ?? ''),
+                    ]),
+                    'UTF-8'
+                );
+                if (mb_strpos($haystack, $needle, 0, 'UTF-8') === false) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+
+        $canVerify = AccessControl::hasAnyRole($roles, ['admin', 'tendik', 'staf']);
+
+        return view('The-Graduate-Web/admin_tendik/pengambilan_ijazah_verifikasi', [
+            'title'         => 'Verifikasi Pengambilan Ijazah',
+            'user'          => $userData,
+            'role'          => $roles,
+            'pengajuanList' => $filteredRows,
+            'stats'         => $stats,
+            'filterStatus'  => $filterStatus,
+            'kataCari'      => $kataCari,
+            'canVerify'     => $canVerify,
+        ]);
+    }
+
+    /**
+     * B-46a - Staf menyetujui atau menolak form pengambilan ijazah (alasan penolakan wajib jika ditolak).
+     */
+    public function verifikasi()
+    {
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $roles = PortalRouter::normalizeRoles($userData);
+        if (! AccessControl::hasAnyRole($roles, ['admin', 'tendik', 'staf'])) {
+            return AccessControl::forbiddenResponse($this->request, 'Hanya Staf yang dapat memverifikasi form pengambilan ijazah.', $roles);
+        }
+
+        $id = (int) ($this->request->getPost('id') ?? 0);
+        $rawAksi = strtoupper(trim((string) ($this->request->getPost('aksi') ?? $this->request->getPost('status') ?? '')));
+        $catatan = trim((string) ($this->request->getPost('catatan_staf') ?? $this->request->getPost('alasan_penolakan') ?? ''));
+
+        if ($id <= 0) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Data Tidak Valid',
+                'text'  => 'ID pengajuan pengambilan ijazah tidak valid.',
+            ]);
+            return redirect()->to(base_url('graduate/pengambilan_ijazah_verifikasi'));
+        }
+
+        $statusBaru = null;
+        if (in_array($rawAksi, ['DISETUJUI', 'SETUJUI', 'APPROVE', 'ACC'], true)) {
+            $statusBaru = 'DISETUJUI';
+        } elseif (in_array($rawAksi, ['DITOLAK', 'TOLAK', 'REJECT'], true)) {
+            $statusBaru = 'DITOLAK';
+        }
+
+        if ($statusBaru === null) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Aksi Tidak Valid',
+                'text'  => 'Pilih keputusan verifikasi yang valid (Setujui atau Tolak).',
+            ]);
+            return redirect()->to(base_url('graduate/pengambilan_ijazah_verifikasi'));
+        }
+
+        // AC 3 B-46a: Jika ditolak, Staf wajib mengisi alasan penolakan
+        if ($statusBaru === 'DITOLAK' && $catatan === '') {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Alasan Penolakan Wajib Diisi',
+                'text'  => 'Harap isi alasan penolakan sebelum menolak form pengambilan ijazah mahasiswa.',
+            ]);
+            return redirect()->to(base_url('graduate/pengambilan_ijazah_verifikasi'));
+        }
+
+        if ($catatan !== '' && (mb_strlen($catatan, 'UTF-8') > 1000 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $catatan))) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Catatan Tidak Valid',
+                'text'  => 'Alasan / catatan staf maksimal 1000 karakter.',
+            ]);
+            return redirect()->to(base_url('graduate/pengambilan_ijazah_verifikasi'));
+        }
+
+        $model = new PengambilanIjazahModel();
+        $row   = $model->find($id);
+        if (! is_array($row)) {
+            session()->setFlashdata('message', [
+                'icon'  => 'error',
+                'title' => 'Pengajuan Tidak Ditemukan',
+                'text'  => 'Data form pengambilan ijazah tidak ditemukan.',
+            ]);
+            return redirect()->to(base_url('graduate/pengambilan_ijazah_verifikasi'));
+        }
+
+        $verifikator = trim((string) ($userData['nama'] ?? $userData['username'] ?? $userData['id'] ?? 'Staf'));
+
+        try {
+            $model->update($id, [
+                'status'            => $statusBaru,
+                'catatan_staf'      => $catatan !== '' ? $catatan : null,
+                'diverifikasi_oleh' => $verifikator,
+                'diverifikasi_pada' => date('Y-m-d H:i:s'),
+            ]);
+
+            $namaMhs = (string) ($row['nama'] ?? $row['npm'] ?? 'Mahasiswa');
+            if ($statusBaru === 'DISETUJUI') {
+                session()->setFlashdata('message', [
+                    'icon'  => 'success',
+                    'title' => 'Form Pengambilan Ijazah Disetujui',
+                    'text'  => "Form pengambilan ijazah milik {$namaMhs} telah disetujui.",
+                ]);
+            } else {
+                session()->setFlashdata('message', [
+                    'icon'  => 'info',
+                    'title' => 'Form Pengambilan Ijazah Ditolak',
+                    'text'  => "Form pengambilan ijazah milik {$namaMhs} telah ditolak dengan alasan yang dicatat.",
+                ]);
+            }
+        } catch (\Throwable $e) {
+            log_message('error', '[PengambilanIjazah::verifikasi] Gagal update: ' . $e->getMessage());
+            session()->setFlashdata('message', [
+                'icon'  => 'error',
+                'title' => 'Gagal Menyimpan Verifikasi',
+                'text'  => 'Terjadi kesalahan sistem saat menyimpan keputusan verifikasi.',
+            ]);
+        }
+
+        return redirect()->to(base_url('graduate/pengambilan_ijazah_verifikasi'));
     }
 
     /**

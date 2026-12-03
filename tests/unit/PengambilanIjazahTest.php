@@ -211,6 +211,137 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $this->assertStringContainsString('Bapak Budi Santoso', $htmlAfter);
     }
 
+    public function testStafMelihatDanMemverifikasiFormPengambilanIjazah(): void
+    {
+        // RBAC B-46a
+        $this->assertTrue(AccessControl::canAccess('PengambilanIjazahController', 'indexVerifikasi', ['tendik']));
+        $this->assertTrue(AccessControl::canAccess('PengambilanIjazahController', 'verifikasi', ['tendik']));
+        $this->assertTrue(AccessControl::canAccess('PengambilanIjazahController', 'verifikasi', ['staf']));
+        $this->assertTrue(AccessControl::canAccess('PengambilanIjazahController', 'verifikasi', ['admin']));
+        $this->assertFalse(AccessControl::canAccess('PengambilanIjazahController', 'verifikasi', ['mahasiswa']));
+        $this->assertFalse(AccessControl::canAccess('PengambilanIjazahController', 'verifikasi', ['dosen']));
+
+        // Seed wisudawan & pengajuan masuk (status MENUNGGU)
+        $this->seedWisudawan();
+        $this->setMahasiswaSession(['mahasiswa']);
+        $uploadedFile = $this->createDummyPdfUpload();
+        $this->controller('post', [
+            'tanggal_pengambilan' => '2026-12-28',
+            'jenis_penerima'      => 'PERWAKILAN',
+            'nama_penerima'       => 'Ibu Siti Aminah',
+            'hubungan_penerima'   => 'Ibu Kandung',
+        ], $uploadedFile)->submit();
+
+        $row = \Config\Database::connect()->table('pengambilan_ijazah')->where('npm', self::NPM)->get()->getRowArray();
+        $this->assertIsArray($row);
+        $id = (int) $row['id'];
+        $this->assertSame('MENUNGGU', $row['status']);
+
+        // Mahasiswa tidak boleh mengakses verifikasi staf
+        $respForbidden = $this->controller('post', ['id' => $id, 'aksi' => 'DISETUJUI'])->verifikasi();
+        $this->assertSame(403, $respForbidden->getStatusCode());
+
+        // Login sebagai Staf (tendik) -> lihat daftar form masuk beserta detail & berkas
+        session()->set('user_session', [
+            'id'       => 'TENDIK01',
+            'username' => 'ten.dik',
+            'nama'     => 'Staf Akademik YARSI',
+            'roles'    => ['tendik'],
+        ]);
+
+        $htmlList = $this->controller('get', [])->indexVerifikasi();
+        $this->assertIsString($htmlList);
+        $this->assertStringContainsString('Verifikasi Pengambilan Ijazah', $htmlList);
+        $this->assertStringContainsString('Fajar Nugroho', $htmlList);
+        $this->assertStringContainsString('Ibu Siti Aminah', $htmlList);
+        $this->assertStringContainsString((string) $row['file_berkas'], $htmlList);
+
+        // AC 3: Tolak tanpa alasan penolakan -> harus ditolak validasi, status tetap MENUNGGU
+        $this->controller('post', [
+            'id'           => $id,
+            'aksi'         => 'DITOLAK',
+            'catatan_staf' => '   ',
+        ])->verifikasi();
+
+        $stillPending = \Config\Database::connect()->table('pengambilan_ijazah')->where('id', $id)->get()->getRowArray();
+        $this->assertSame('MENUNGGU', $stillPending['status']);
+        $flashWarn = session()->getFlashdata('message');
+        $this->assertSame('warning', $flashWarn['icon'] ?? null);
+
+        // AC 2 & 3: Tolak dengan alasan penolakan -> status DITOLAK & catatan tersimpan
+        $this->controller('post', [
+            'id'           => $id,
+            'aksi'         => 'DITOLAK',
+            'catatan_staf' => 'Scan berkas SKL kurang jelas, mohon unggah ulang.',
+        ])->verifikasi();
+
+        $rejected = \Config\Database::connect()->table('pengambilan_ijazah')->where('id', $id)->get()->getRowArray();
+        $this->assertSame('DITOLAK', $rejected['status']);
+        $this->assertSame('Scan berkas SKL kurang jelas, mohon unggah ulang.', $rejected['catatan_staf']);
+        $this->assertSame('Staf Akademik YARSI', $rejected['diverifikasi_oleh']);
+        $this->assertNotEmpty($rejected['diverifikasi_pada']);
+
+        // Di sisi mahasiswa, status Ditolak & catatan staf tampil + form bisa diisi ulang (B-46c)
+        $this->setMahasiswaSession(['mahasiswa']);
+        $htmlMhsRejected = $this->controller('get', [])->index();
+        $this->assertIsString($htmlMhsRejected);
+        $this->assertStringContainsString('Scan berkas SKL kurang jelas, mohon unggah ulang.', $htmlMhsRejected);
+        $this->assertStringContainsString('id="formPengambilanIjazah"', $htmlMhsRejected);
+        $this->assertStringContainsString('Kirim Ulang Form Pengambilan Ijazah', $htmlMhsRejected);
+
+        // AC B-46c: Mahasiswa memperbaiki form & mengirim ulang -> status kembali MENUNGGU & muncul di antrean Staf
+        $reuploadFile = $this->createDummyPdfUpload();
+        $this->controller('post', [
+            'tanggal_pengambilan' => '2026-12-30',
+            'jenis_penerima'      => 'DIRI_SENDIRI',
+            'nama_penerima'       => 'Fajar Nugroho',
+        ], $reuploadFile)->submit();
+
+        $resubmitted = \Config\Database::connect()->table('pengambilan_ijazah')->where('id', $id)->get()->getRowArray();
+        $this->assertSame('MENUNGGU', $resubmitted['status']);
+        $this->assertNull($resubmitted['catatan_staf']);
+        $this->assertNull($resubmitted['diverifikasi_oleh']);
+        $this->assertNull($resubmitted['diverifikasi_pada']);
+        $this->assertSame('2026-12-30', $resubmitted['tanggal_pengambilan']);
+        $this->assertSame('DIRI_SENDIRI', $resubmitted['jenis_penerima']);
+
+        // Di sisi mahasiswa tampil kembali "Menunggu Verifikasi Staf"
+        $htmlMhsResubmitted = $this->controller('get', [])->index();
+        $this->assertIsString($htmlMhsResubmitted);
+        $this->assertStringContainsString('Menunggu Verifikasi Staf', $htmlMhsResubmitted);
+
+        // Muncul kembali di daftar Staf (B-46a) & Staf menyetujui form -> status DISETUJUI
+        session()->set('user_session', [
+            'id'       => 'TENDIK01',
+            'username' => 'ten.dik',
+            'nama'     => 'Staf Akademik YARSI',
+            'roles'    => ['tendik'],
+        ]);
+        $htmlStaffAgain = $this->controller('get', [])->indexVerifikasi();
+        $this->assertIsString($htmlStaffAgain);
+        $this->assertStringContainsString('Fajar Nugroho', $htmlStaffAgain);
+        $this->assertStringContainsString('30/12/2026', $htmlStaffAgain);
+
+        $this->controller('post', [
+            'id'           => $id,
+            'aksi'         => 'DISETUJUI',
+            'catatan_staf' => '',
+        ])->verifikasi();
+
+        $approved = \Config\Database::connect()->table('pengambilan_ijazah')->where('id', $id)->get()->getRowArray();
+        $this->assertSame('DISETUJUI', $approved['status']);
+        $this->assertNull($approved['catatan_staf']);
+        $this->assertSame('Staf Akademik YARSI', $approved['diverifikasi_oleh']);
+        $this->assertNotEmpty($approved['diverifikasi_pada']);
+
+        // Di sisi mahasiswa, status tampil Disetujui dan form readonly
+        $this->setMahasiswaSession(['mahasiswa']);
+        $htmlMhsApproved = $this->controller('get', [])->index();
+        $this->assertIsString($htmlMhsApproved);
+        $this->assertStringContainsString('Pengambilan Ijazah Disetujui', $htmlMhsApproved);
+        $this->assertStringNotContainsString('id="formPengambilanIjazah"', $htmlMhsApproved);
+    }
+
     private function seedWisudawan(): void
     {
         \Config\Database::connect()->table('pendaftaran_wisuda')->insert([

@@ -239,6 +239,9 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('pengambilan_ijazah', 'PengambilanIjazahController::submit');
     $routes->post('pengambilan_ijazah/submit', 'PengambilanIjazahController::submit');
     $routes->post('pengambilanIjazahSubmit', 'PengambilanIjazahController::submit');
+    $routes->get('pengambilan_ijazah_verifikasi', 'PengambilanIjazahController::indexVerifikasi');
+    $routes->post('pengambilan_ijazah_verifikasi', 'PengambilanIjazahController::verifikasi');
+    $routes->post('pengambilanIjazahVerifikasi', 'PengambilanIjazahController::verifikasi');
     $routes->get('pengambilan_ijazah/berkas/(:segment)', 'PengambilanIjazahController::previewBerkas/$1');
     $routes->post('data_tambahan', 'DataTambahanController::simpan');
     $routes->get('sk_yudisium', 'SkYudisiumController::index');

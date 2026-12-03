@@ -379,8 +379,9 @@ class SklController extends BaseController
             @mkdir($targetDir, 0755, true);
         }
 
-        $cleanPersyaratanSlug = url_title($persyaratan['nama'], '_', true);
-        $newFileName          = 'skl_' . $npm . '_' . $cleanPersyaratanSlug . '_' . time() . '.' . $ext;
+        // Nama simpanan acak (tidak memuat NPM); pemilik dipetakan lewat berkas_pengajuan_skl.
+        // Nama yang terbaca (SKL_<npm>_<persyaratan>) diberikan saat berkas dibuka di previewBerkas().
+        $newFileName = GraduateInputValidator::randomStoredFileName('skl', $ext);
 
         try {
             $file->move($targetDir, $newFileName);
@@ -992,7 +993,9 @@ class SklController extends BaseController
             @mkdir($targetDir, 0755, true);
         }
 
-        $newFileName = 'SKL_Resmi_' . $pengajuan['npm'] . '_' . time() . '.' . $ext;
+        // Format nama sesuai permintaan dosen. Aman karena disimpan di writable/ (di luar webroot)
+        // dan hanya dapat diambil lewat downloadSklResmi() yang memeriksa pemilik.
+        $newFileName = GraduateInputValidator::sklResmiFileName((string) $pengajuan['npm'], $pengajuan['nama'] ?? null, time(), $ext);
 
         try {
             // Hapus file lama jika ada
@@ -1216,7 +1219,13 @@ class SklController extends BaseController
         }
 
         $mime = mime_content_type($filePath) ?: 'application/pdf';
-        $downloadName = 'SKL_Resmi_' . $pengajuan['npm'] . '_' . url_title($pengajuan['nama'], '_', true) . '.' . pathinfo($filePath, PATHINFO_EXTENSION);
+        $waktuKirim   = strtotime((string) ($pengajuan['dikirim_pada'] ?? '')) ?: (int) filemtime($filePath);
+        $downloadName = GraduateInputValidator::sklResmiFileName(
+            (string) $pengajuan['npm'],
+            $pengajuan['nama'] ?? null,
+            $waktuKirim,
+            (string) pathinfo($filePath, PATHINFO_EXTENSION)
+        );
 
         return $this->response
             ->setHeader('Content-Type', $mime)
@@ -1234,38 +1243,54 @@ class SklController extends BaseController
             return redirect()->to(base_url('auth/login'));
         }
 
+        $roles    = PortalRouter::normalizeRoles($userData);
+        $isStaff  = AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'fakultas']);
         $fileName = basename((string) $fileName);
-        $filePath = GraduateInputValidator::resolveGraduateUploadPath('skl', $fileName);
 
-        if ($filePath === null) {
-            return $this->response->setStatusCode(404)->setBody('File tidak ditemukan di server.');
+        if ($fileName === '' || preg_match('/[^a-zA-Z0-9_\.-]/', $fileName)) {
+            return $isStaff
+                ? $this->response->setStatusCode(404)->setBody('File tidak ditemukan di server.')
+                : AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
         }
 
-        // Keamanan: Tendik/Staf/Admin/Fakultas boleh melihat, Mahasiswa hanya berkas miliknya sendiri
-        $roles   = PortalRouter::normalizeRoles($userData);
-        $isStaff = AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'fakultas']);
+        // Pemetaan nama berkas -> pemilik selalu diambil dari database.
+        $berkasRow = $this->berkasModel->where('nama_file', $fileName)->first();
 
+        // Keamanan (tolak secara bawaan): Tendik/Staf/Admin/Fakultas boleh melihat semua berkas,
+        // Mahasiswa hanya berkas yang tercatat atas NPM-nya sendiri. Otorisasi diperiksa sebelum
+        // keberadaan berkas agar mahasiswa lain tidak dapat menebak berkas yang ada (403, bukan 404).
         if (! $isStaff) {
             if (! in_array('mahasiswa', $roles, true)) {
                 return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
             }
 
             $npm = TracerStudyGate::resolveNpm($userData);
+            if ($npm === '' || $berkasRow === null || (string) ($berkasRow['npm'] ?? '') !== $npm) {
+                return AccessControl::forbiddenResponse($this->request, 'Anda tidak memiliki hak untuk melihat berkas ini.', $roles);
+            }
+
             if (! TracerStudyGate::hasCompletedTracerAwal($npm)) {
                 return AccessControl::forbiddenResponse($this->request, 'Silakan isi Tracer Study Awal terlebih dahulu sebelum mengakses berkas SKL.', $roles);
             }
-
-            $berkasRow = $this->berkasModel->where('nama_file', $fileName)->first();
-            if ($berkasRow && (string) ($berkasRow['npm'] ?? '') !== $npm) {
-                return AccessControl::forbiddenResponse($this->request, 'Anda tidak memiliki hak untuk melihat berkas ini.', $roles);
-            }
         }
+
+        $filePath = GraduateInputValidator::resolveGraduateUploadPath('skl', $fileName);
+        if ($filePath === null) {
+            return $this->response->setStatusCode(404)->setBody('File tidak ditemukan di server.');
+        }
+
+        // Nama tampilan yang terbaca, walaupun nama simpanannya acak.
+        $ext         = strtolower((string) pathinfo($filePath, PATHINFO_EXTENSION));
+        $displayName = $berkasRow !== null
+            ? 'SKL_' . preg_replace('/[^0-9]/', '', (string) $berkasRow['npm']) . '_'
+                . GraduateInputValidator::fileNameSlug($berkasRow['nama_persyaratan'] ?? null) . '.' . $ext
+            : $fileName;
 
         $mime = mime_content_type($filePath) ?: 'application/pdf';
 
         return $this->response
             ->setHeader('Content-Type', $mime)
-            ->setHeader('Content-Disposition', 'inline; filename="' . $fileName . '"')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $displayName . '"')
             ->setBody((string) file_get_contents($filePath));
     }
 

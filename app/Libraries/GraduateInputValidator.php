@@ -481,6 +481,45 @@ final class GraduateInputValidator
     }
 
     /**
+     * Nama berkas simpanan acak yang tidak dapat ditebak dari NPM/nama pemilik.
+     * Contoh: skl_9f3ac2...e1.pdf (prefix + 32 karakter heksadesimal).
+     */
+    public static function randomStoredFileName(string $prefix, string $ext): string
+    {
+        $prefix = (string) preg_replace('/[^a-z0-9]/', '', strtolower($prefix));
+        $ext    = (string) preg_replace('/[^a-z0-9]/', '', strtolower($ext));
+
+        return ($prefix !== '' ? $prefix . '_' : '') . bin2hex(random_bytes(16)) . ($ext !== '' ? '.' . $ext : '');
+    }
+
+    /**
+     * Potongan nama berkas yang aman: hanya [a-z0-9_], tanpa garis bawah ganda.
+     */
+    public static function fileNameSlug(?string $raw, string $fallback = 'berkas', int $maxLength = 60): string
+    {
+        // Lepas tanda aksen (ë -> e) secara konsisten di semua OS; karakter lain menjadi '_'.
+        $ascii = (string) $raw;
+        if (class_exists(\Normalizer::class)) {
+            $ascii = (string) preg_replace('/\p{Mn}+/u', '', (string) \Normalizer::normalize($ascii, \Normalizer::FORM_D));
+        }
+        $slug  = strtolower((string) preg_replace('/[^A-Za-z0-9]+/', '_', $ascii));
+        $slug  = trim(substr($slug, 0, $maxLength), '_');
+
+        return $slug !== '' ? $slug : $fallback;
+    }
+
+    /**
+     * Nama berkas SKL Resmi sesuai format yang diminta: SKL_Resmi_<npm>_<nama>_<waktu>.<ext>
+     */
+    public static function sklResmiFileName(string $npm, ?string $nama, int $timestamp, string $ext): string
+    {
+        $npm = (string) preg_replace('/[^0-9]/', '', $npm);
+        $ext = (string) preg_replace('/[^a-z0-9]/', '', strtolower($ext));
+
+        return 'SKL_Resmi_' . ($npm !== '' ? $npm : 'npm') . '_' . self::fileNameSlug($nama, 'mahasiswa') . '_' . date('YmdHis', $timestamp) . '.' . ($ext !== '' ? $ext : 'pdf');
+    }
+
+    /**
      * Private upload directory outside the web root for Graduate files.
      */
     public static function graduateUploadDir(string $subDir): string

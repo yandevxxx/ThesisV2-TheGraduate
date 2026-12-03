@@ -1327,7 +1327,11 @@ final class PendaftaranWisudaTest extends CIUnitTestCase
             $db->table('pengajuan_skl')->where('id', $sklId)->update(['status' => 'ditolak']);
             $this->assertFalse($controller->isSklApproved($npm));
 
-            $db->table('pengajuan_skl')->where('id', $sklId)->update(['status' => 'disetujui']);
+            // B-30a: status disetujui tanpa SKL bertanda tangan belum dianggap terbit
+            $db->table('pengajuan_skl')->where('id', $sklId)->update(['status' => 'disetujui', 'file_skl' => null]);
+            $this->assertFalse($controller->isSklApproved($npm), 'SKL disetujui tanpa berkas resmi belum dianggap terbit.');
+
+            $db->table('pengajuan_skl')->where('id', $sklId)->update(['status' => 'disetujui', 'file_skl' => 'SKL_Resmi_uji.pdf']);
             $this->assertTrue($controller->isSklApproved($npm));
         } finally {
             $db->table('pengajuan_skl')->where('npm', $npm)->delete();

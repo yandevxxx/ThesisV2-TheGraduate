@@ -1,0 +1,15 @@
+# Berkas SKL tidak boleh diakses langsung lewat URL publik.
+# Akses resmi hanya lewat route terautentikasi:
+#   graduate/skl/preview/<nama_file>   (berkas persyaratan SKL)
+#   graduate/sklDownloadResmi/<id>     (SKL resmi)
+# Lokasi utama berkas kini di writable/uploads/graduate/ (di luar webroot);
+# aturan ini adalah lapis kedua untuk sisa berkas lama di folder publik.
+Options -ExecCGI -Indexes
+
+<IfModule mod_authz_core.c>
+    Require all denied
+</IfModule>
+<IfModule !mod_authz_core.c>
+    Order Allow,Deny
+    Deny from all
+</IfModule>

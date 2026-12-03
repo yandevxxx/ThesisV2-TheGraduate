@@ -110,6 +110,11 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             $this->assertIsString($berkasHtmlBefore);
             $this->assertStringContainsString('Isi Tracer Study Awal Terlebih Dahulu', $berkasHtmlBefore);
             $this->assertStringContainsString('Berkas Wisuda', $berkasHtmlBefore);
+            // B-30a: syarat yang belum terpenuhi ikut ditampilkan
+            $this->assertStringContainsString('id="syaratPendaftaranWisuda"', $berkasHtmlBefore);
+            $this->assertStringContainsString('data-syarat="terplot" data-terpenuhi="1"', $berkasHtmlBefore);
+            $this->assertStringContainsString('data-syarat="tracer_awal" data-terpenuhi="0"', $berkasHtmlBefore);
+            $this->assertStringContainsString('data-syarat="skl_terbit" data-terpenuhi="0"', $berkasHtmlBefore);
 
             $uploadBerkasBefore = $pendaftaranController->uploadBerkas();
             $uploadPayload      = json_decode((string) $uploadBerkasBefore->getBody(), true);
@@ -181,6 +186,9 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             $this->assertStringNotContainsString('Isi Tracer Study Awal Terlebih Dahulu', $berkasHtmlAfter);
             $this->assertStringContainsString('Daftar Dokumen Persyaratan Wisuda', $berkasHtmlAfter);
             $this->assertStringContainsString('var isSklApproved = false;', $berkasHtmlAfter);
+            $this->assertStringContainsString('data-syarat="tracer_awal" data-terpenuhi="1"', $berkasHtmlAfter);
+            $this->assertStringContainsString('data-syarat="skl_terbit" data-terpenuhi="0"', $berkasHtmlAfter);
+            $this->assertStringContainsString('Anda belum mengajukan SKL.', $berkasHtmlAfter);
 
             $sklHtmlAfter = $sklController->index();
             $this->assertIsString($sklHtmlAfter);
@@ -436,9 +444,19 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             }
 
             // 3. Pengajuan SKL disetujui -> alert SKL tidak lagi menahan pengiriman & submitBerkas berhasil mengubah status menjadi MENUNGGU
+            // B-30a: disetujui tanpa SKL bertanda tangan -> pengiriman masih ditahan
             $db->table('pengajuan_skl')->where('id', $sklId)->update([
-                'status'  => 'disetujui',
-                'catatan' => null,
+                'status'   => 'disetujui',
+                'catatan'  => null,
+                'file_skl' => null,
+            ]);
+            $this->assertFalse($controller->isSklApproved($npm));
+            $this->assertStringContainsString('var isSklApproved = false;', $controller->berkasWisuda());
+
+            $db->table('pengajuan_skl')->where('id', $sklId)->update([
+                'status'   => 'disetujui',
+                'catatan'  => null,
+                'file_skl' => 'SKL_Resmi_uji.pdf',
             ]);
 
             $this->assertTrue($controller->isSklApproved($npm));

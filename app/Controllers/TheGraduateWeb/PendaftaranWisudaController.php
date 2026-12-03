@@ -1090,16 +1090,78 @@ class PendaftaranWisudaController extends BaseController
     }
 
     /**
-     * Memeriksa apakah mahasiswa telah membuat pengajuan SKL dan pengajuan tersebut sudah disetujui.
+     * Memeriksa apakah SKL mahasiswa sudah TERBIT: pengajuan berstatus disetujui
+     * dan SKL bertanda tangan (file_skl) sudah diunggah Staf lewat kirimSkl().
+     * Status disetujui tanpa berkas SKL resmi belum dianggap terbit.
      */
     public function isSklApproved(string $npm): bool
     {
-        $pengajuan = $this->getPengajuanSklByNpm($npm);
+        return self::isSklTerbit($this->getPengajuanSklByNpm($npm));
+    }
+
+    /**
+     * @param array<string, mixed>|null $pengajuan
+     */
+    public static function isSklTerbit(?array $pengajuan): bool
+    {
         if ($pengajuan === null) {
             return false;
         }
 
-        return strtolower(trim((string) ($pengajuan['status'] ?? ''))) === 'disetujui';
+        return strtolower(trim((string) ($pengajuan['status'] ?? ''))) === 'disetujui'
+            && trim((string) ($pengajuan['file_skl'] ?? '')) !== '';
+    }
+
+    /**
+     * Daftar syarat pengiriman berkas pendaftaran wisuda beserta status terpenuhinya.
+     *
+     * @param array<string, mixed>|null $pengajuanSkl
+     *
+     * @return array<int, array{kunci: string, label: string, terpenuhi: bool, keterangan: string, link: string|null}>
+     */
+    public static function syaratPendaftaranWisuda(bool $terplot, bool $tracerAwal, ?array $pengajuanSkl): array
+    {
+        $statusSkl = strtolower(trim((string) ($pengajuanSkl['status'] ?? '')));
+        $sklTerbit = self::isSklTerbit($pengajuanSkl);
+
+        if ($sklTerbit) {
+            $tgl           = (string) ($pengajuanSkl['tgl_terbit'] ?? '');
+            $keteranganSkl = 'SKL resmi telah terbit' . ($tgl !== '' && $tgl !== '0000-00-00' ? ' pada ' . date('d/m/Y', strtotime($tgl)) : '') . '.';
+        } elseif ($pengajuanSkl === null) {
+            $keteranganSkl = 'Anda belum mengajukan SKL.';
+        } elseif ($statusSkl === 'disetujui') {
+            $keteranganSkl = 'Pengajuan SKL disetujui, namun SKL bertanda tangan belum diunggah oleh Staf.';
+        } elseif ($statusSkl === 'ditolak') {
+            $keteranganSkl = 'Pengajuan SKL ditolak dan perlu diperbaiki.';
+        } elseif ($statusSkl === 'proses') {
+            $keteranganSkl = 'SKL sedang diproses oleh Staf.';
+        } else {
+            $keteranganSkl = 'Pengajuan SKL menunggu verifikasi Staf.';
+        }
+
+        return [
+            [
+                'kunci'      => 'terplot',
+                'label'      => 'Terdaftar dalam SK Yudisium',
+                'terpenuhi'  => $terplot,
+                'keterangan' => $terplot ? 'NPM Anda tercatat dalam daftar terplot SK Yudisium.' : 'NPM Anda belum tercatat dalam daftar terplot SK Yudisium. Hubungi Tendik/Akademik.',
+                'link'       => null,
+            ],
+            [
+                'kunci'      => 'tracer_awal',
+                'label'      => 'Mengisi Tracer Study Awal',
+                'terpenuhi'  => $tracerAwal,
+                'keterangan' => $tracerAwal ? 'Tracer Study Awal sudah diisi.' : 'Tracer Study Awal belum diisi.',
+                'link'       => $tracerAwal ? null : 'graduate/tracer_studi',
+            ],
+            [
+                'kunci'      => 'skl_terbit',
+                'label'      => 'SKL resmi sudah terbit',
+                'terpenuhi'  => $sklTerbit,
+                'keterangan' => $keteranganSkl,
+                'link'       => $sklTerbit ? null : 'graduate/skl',
+            ],
+        ];
     }
 
     /**
@@ -1128,21 +1190,38 @@ class PendaftaranWisudaController extends BaseController
         session()->set('active_side', 'graduate');
 
         if (in_array('mahasiswa', $roles, true)) {
-            $blocked = TracerStudyGate::guardMahasiswaView(
-                $userData,
-                $roles,
-                'Form Tracer Study Awal dan Form Pendaftaran Wisuda',
-                'Berkas Wisuda'
-            );
-            if ($blocked !== null) {
-                return $blocked;
+            $npm          = TracerStudyGate::resolveNpm($userData);
+            $isTerplot    = $npm !== '' && (new MahasiswaTerplotModel())->where('npm', $npm)->first() !== null;
+            $isTracerAwal = $isTerplot && $this->hasCompletedTracerAwal($npm);
+            $pengajuanSkl = $isTerplot ? $this->getPengajuanSklByNpm($npm) : null;
+
+            // Daftar syarat selalu ditampilkan agar mahasiswa tahu syarat mana yang belum terpenuhi.
+            $syaratPendaftaran = self::syaratPendaftaranWisuda($isTerplot, $isTracerAwal, $pengajuanSkl);
+
+            if (! $isTerplot) {
+                return view('The-Graduate-Web/mahasiswa/belum_terplot', [
+                    'title'             => 'Akses Ditolak',
+                    'user'              => $userData,
+                    'role'              => $roles,
+                    'fitur'             => 'Form Pendaftaran Wisuda',
+                    'syaratPendaftaran' => $syaratPendaftaran,
+                ]);
             }
 
-            $npm           = TracerStudyGate::resolveNpm($userData);
+            if (! $isTracerAwal) {
+                return view('The-Graduate-Web/mahasiswa/tracer_belum_diisi', [
+                    'title'             => 'Tracer Study Awal Diperlukan',
+                    'user'              => $userData,
+                    'role'              => $roles,
+                    'fitur'             => 'Berkas Wisuda',
+                    'syaratPendaftaran' => $syaratPendaftaran,
+                ]);
+            }
+
+            // Berkas boleh diunggah bertahap; pengiriman baru dibuka setelah SKL resmi terbit.
             $pendaftaran   = $this->pendaftaranModel->getByNpm($npm);
-            $pengajuanSkl  = $this->getPengajuanSklByNpm($npm);
             $statusSkl     = strtolower(trim((string) ($pengajuanSkl['status'] ?? '')));
-            $isSklApproved = ($statusSkl === 'disetujui');
+            $isSklApproved = self::isSklTerbit($pengajuanSkl);
 
             $persyaratanModel = new PersyaratanWisudaModel();
             $persyaratanAktif = $persyaratanModel->getPersyaratanAktif();
@@ -1166,6 +1245,7 @@ class PendaftaranWisudaController extends BaseController
                 'pengajuanSkl'         => $pengajuanSkl,
                 'statusSkl'            => $statusSkl,
                 'isSklApproved'        => $isSklApproved,
+                'syaratPendaftaran'    => $syaratPendaftaran,
             ]);
         }
 
@@ -1209,7 +1289,7 @@ class PendaftaranWisudaController extends BaseController
             session()->setFlashdata('message', [
                 'icon'  => 'warning',
                 'title' => 'Pengajuan SKL Belum Selesai',
-                'text'  => 'Anda belum dapat mengirim berkas wisuda. Harap selesaikan pengajuan SKL terlebih dahulu hingga disetujui.',
+                'text'  => 'Anda belum dapat mengirim berkas wisuda. Berkas baru dapat dikirim setelah SKL resmi terbit (SKL bertanda tangan sudah diunggah Staf).',
             ]);
             return redirect()->to(base_url('graduate/berkas_wisuda'));
         }

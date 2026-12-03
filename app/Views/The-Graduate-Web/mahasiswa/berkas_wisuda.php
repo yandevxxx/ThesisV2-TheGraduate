@@ -71,6 +71,10 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
     <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-folder-open text-primary mr-2"></i>Berkas Persyaratan Wisuda</h1>
 </div>
 
+<?php if ($isDraft || $isRejected) : ?>
+    <?= view('The-Graduate-Web/mahasiswa/_syarat_pendaftaran_wisuda', ['syaratPendaftaran' => $syaratPendaftaran ?? []]) ?>
+<?php endif; ?>
+
 <!-- Banner Status Verifikasi Berkas -->
 <?php if ($isDraft): ?>
     <div class="alert alert-info border-left-info shadow-sm mb-4" id="bannerDraft">
@@ -236,7 +240,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                     </small>
                     <?php if (! $isSklApproved && ($isDraft || $isRejected)) : ?>
                         <small class="d-block text-warning font-weight-bold mt-1" id="infoSklBelumSelesai">
-                            <i class="fas fa-exclamation-triangle mr-1"></i> Anda tetap dapat mengunggah berkas sekarang, namun pengiriman berkas baru dapat dilakukan setelah pengajuan SKL selesai dan disetujui.
+                            <i class="fas fa-exclamation-triangle mr-1"></i> Anda tetap dapat mengunggah berkas sekarang, namun pengiriman berkas baru dapat dilakukan setelah SKL resmi terbit (SKL bertanda tangan sudah diunggah Staf).
                         </small>
                     <?php endif; ?>
                 </div>
@@ -615,11 +619,13 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
             $('#formSubmitBerkas').on('submit', function (e) {
                 if (!isSklApproved) {
                     e.preventDefault();
-                    var pesanSkl = 'Anda belum mengajukan Surat Keterangan Lulus (SKL). Silakan buat dan selesaikan pengajuan SKL terlebih dahulu hingga disetujui sebelum mengirimkan berkas wisuda.';
+                    var pesanSkl = 'Anda belum mengajukan Surat Keterangan Lulus (SKL). Silakan ajukan SKL dan tunggu hingga SKL resmi terbit sebelum mengirimkan berkas wisuda.';
                     if (statusSkl === 'menunggu' || statusSkl === 'proses') {
-                        pesanSkl = 'Pengajuan SKL Anda saat ini masih dalam proses verifikasi/penerbitan. Harap selesaikan dan tunggu hingga pengajuan SKL disetujui terlebih dahulu sebelum mengirimkan berkas wisuda.';
+                        pesanSkl = 'Pengajuan SKL Anda masih dalam proses verifikasi/penerbitan. Berkas wisuda dapat dikirim setelah SKL resmi terbit.';
                     } else if (statusSkl === 'ditolak') {
-                        pesanSkl = 'Pengajuan SKL Anda memerlukan perbaikan. Harap perbaiki dan selesaikan pengajuan SKL hingga disetujui terlebih dahulu sebelum mengirimkan berkas wisuda.';
+                        pesanSkl = 'Pengajuan SKL Anda memerlukan perbaikan. Perbaiki pengajuan SKL dan tunggu hingga SKL resmi terbit sebelum mengirimkan berkas wisuda.';
+                    } else if (statusSkl === 'disetujui') {
+                        pesanSkl = 'Pengajuan SKL Anda sudah disetujui, namun SKL bertanda tangan belum diunggah oleh Staf. Berkas wisuda dapat dikirim setelah SKL resmi terbit.';
                     }
 
                     if (typeof Swal !== 'undefined') {

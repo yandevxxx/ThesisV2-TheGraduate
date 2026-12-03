@@ -21,6 +21,9 @@ $fitur = $fitur ?? 'Form Tracer Study Awal dan Form Pendaftaran Wisuda';
                 <a href="<?= base_url('graduate/choose') ?>" class="btn btn-primary"><i class="fas fa-th-large fa-fw"></i> Kembali ke Menu Utama</a>
             </div>
         </div>
+        <?php if (! empty($syaratPendaftaran)) : ?>
+            <?= view('The-Graduate-Web/mahasiswa/_syarat_pendaftaran_wisuda', ['syaratPendaftaran' => $syaratPendaftaran]) ?>
+        <?php endif; ?>
     </div>
 </div>
 

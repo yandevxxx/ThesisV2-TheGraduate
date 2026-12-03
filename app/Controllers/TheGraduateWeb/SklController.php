@@ -725,10 +725,22 @@ class SklController extends BaseController
             $this->pengajuanModel->update($id, $updateData);
 
             $statusText = $status === 'disetujui' ? 'disetujui' : ($status === 'ditolak' ? 'ditolak' : 'diperbarui');
+            $pesanTeks  = 'Pengajuan SKL untuk mahasiswa ' . $pengajuan['nama'] . ' berhasil ' . $statusText . '.';
+
+            // B-51: kirim notifikasi email otomatis ke Gmail mahasiswa saat disetujui atau ditolak
+            if (in_array($status, ['disetujui', 'ditolak'], true)) {
+                $emailResult = $this->kirimNotifikasiKeputusanSkl($pengajuan, $status, $catatan);
+                if (! empty($emailResult['status'])) {
+                    $pesanTeks .= ' Notifikasi keputusan telah dikirimkan ke email mahasiswa (' . $emailResult['email'] . ').';
+                } elseif (! empty($emailResult['email'])) {
+                    $pesanTeks .= ' (Catatan: Notifikasi email ke ' . $emailResult['email'] . ' mengalami kendala, namun status verifikasi tetap tersimpan).';
+                }
+            }
+
             session()->setFlashdata('message', [
                 'icon'  => 'success',
                 'title' => 'Verifikasi Berhasil',
-                'text'  => 'Pengajuan SKL untuk mahasiswa ' . $pengajuan['nama'] . ' berhasil ' . $statusText . '.',
+                'text'  => $pesanTeks,
             ]);
         } catch (\Throwable $e) {
             log_message('error', 'Gagal verifikasi SKL: ' . $e->getMessage());
@@ -1136,6 +1148,88 @@ class SklController extends BaseController
         }
 
         return null;
+    }
+
+    /**
+     * B-51: Kirim email pemberitahuan keputusan pengajuan SKL (disetujui / ditolak beserta komentar perbaikan)
+     */
+    protected function kirimNotifikasiKeputusanSkl(array $pengajuan, string $status, string $catatan = ''): array
+    {
+        $status = strtolower(trim($status));
+        if (! in_array($status, ['disetujui', 'ditolak'], true)) {
+            return [
+                'status'  => false,
+                'message' => 'Status keputusan tidak memerlukan notifikasi email.',
+                'email'   => null,
+            ];
+        }
+
+        $npm         = (string) ($pengajuan['npm'] ?? '');
+        $emailTujuan = $this->cariEmailMahasiswa($npm, $pengajuan);
+
+        if (empty($emailTujuan)) {
+            return [
+                'status'  => false,
+                'message' => 'Email mahasiswa tidak ditemukan di database.',
+                'email'   => null,
+            ];
+        }
+
+        try {
+            $namaProdi = '-';
+            if (! empty($pengajuan['id_prodi'])) {
+                $prodiModel = new ProgramStudiModel();
+                $prodi      = $prodiModel->find($pengajuan['id_prodi']);
+                $namaProdi  = $prodi['nama'] ?? '-';
+            }
+
+            $emailData = [
+                'nama'          => $pengajuan['nama'] ?? 'Mahasiswa',
+                'npm'           => $npm,
+                'prodi'         => $namaProdi,
+                'status'        => $status,
+                'tgl_keputusan' => date('d F Y'),
+                'catatan'       => $catatan,
+            ];
+
+            $pesanHtml = view('emails/notifikasi_keputusan_skl', $emailData);
+
+            $subject = $status === 'disetujui'
+                ? 'Pengajuan SKL Disetujui - ' . ($pengajuan['nama'] ?? $npm)
+                : 'Pengajuan SKL Ditolak (Perlu Perbaikan) - ' . ($pengajuan['nama'] ?? $npm);
+
+            $email = \Config\Services::email();
+            $email->clear(true);
+            $emailConfig   = config('Email');
+            $pengirimEmail = ! empty($emailConfig->fromEmail) ? $emailConfig->fromEmail : (! empty($emailConfig->SMTPUser) ? $emailConfig->SMTPUser : 'no-reply@yarsi.ac.id');
+            $email->setFrom($pengirimEmail, 'Layanan SKL The Graduate');
+            $email->setTo($emailTujuan);
+            $email->setSubject($subject);
+            $email->setMessage($pesanHtml);
+
+            if (! $email->send()) {
+                $debugInfo = $email->printDebugger(['headers']);
+                log_message('error', 'Gagal kirim email keputusan SKL (' . $status . ') ke ' . $emailTujuan . ': ' . print_r($debugInfo, true));
+                return [
+                    'status'  => false,
+                    'message' => 'Gagal mengirim email melalui SMTP.',
+                    'email'   => $emailTujuan,
+                ];
+            }
+
+            return [
+                'status'  => true,
+                'message' => 'Email keputusan berhasil dikirim.',
+                'email'   => $emailTujuan,
+            ];
+        } catch (\Throwable $e) {
+            log_message('error', 'Exception saat kirim email keputusan SKL: ' . $e->getMessage());
+            return [
+                'status'  => false,
+                'message' => 'Gagal mengirim email notifikasi keputusan SKL.',
+                'email'   => $emailTujuan,
+            ];
+        }
     }
 
     /**

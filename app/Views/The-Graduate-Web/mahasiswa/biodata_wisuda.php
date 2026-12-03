@@ -81,7 +81,7 @@ $formatDate = static function (?string $date): string {
             <i class="fas fa-info-circle fa-2x mr-3 text-info"></i>
             <div>
                 <h5 class="alert-heading font-weight-bold mb-1">Status Biodata: Draft</h5>
-                <p class="mb-0">Silakan lengkapi data pada <strong>Formulir Biodata Wisuda</strong> di bawah ini, lalu klik tombol <strong>Kirim Biodata Wisuda</strong> agar biodata Anda dapat diverifikasi oleh Tendik / Akademik.</p>
+                <p class="mb-0">Silakan lengkapi data pada <strong>Formulir Biodata Wisuda</strong> di bawah ini, lalu klik tombol <strong>Kirim Biodata Wisuda</strong> agar biodata Anda dapat diverifikasi oleh Staf.</p>
             </div>
         </div>
     </div>
@@ -90,8 +90,8 @@ $formatDate = static function (?string $date): string {
         <div class="d-flex align-items-center">
             <i class="fas fa-hourglass-half fa-2x mr-3 text-warning"></i>
             <div>
-                <h5 class="alert-heading font-weight-bold mb-1">Biodata Sedang Menunggu Verifikasi Tendik</h5>
-                <p class="mb-0">Formulir biodata wisuda Anda telah berhasil dikirim dan sedang dalam proses peninjauan oleh tim akademik/tendik. Anda tetap dapat melihat ringkasan data Anda di bawah ini.</p>
+                <h5 class="alert-heading font-weight-bold mb-1">Biodata Sedang Menunggu Verifikasi Staf</h5>
+                <p class="mb-0">Formulir biodata wisuda Anda telah berhasil dikirim dan sedang dalam proses peninjauan oleh Staf. Anda tetap dapat melihat ringkasan data Anda di bawah ini.</p>
             </div>
         </div>
     </div>
@@ -101,7 +101,7 @@ $formatDate = static function (?string $date): string {
             <i class="fas fa-check-circle fa-2x mr-3 text-success"></i>
             <div>
                 <h5 class="alert-heading font-weight-bold mb-1">Selamat! Biodata Wisuda Anda Telah Disetujui</h5>
-                <p class="mb-0">Seluruh data biodata wisuda Anda telah dinyatakan valid dan disetujui oleh Tendik. Silakan lanjutkan dengan mengajukan <strong>Surat Keterangan Lulus (SKL)</strong>, lalu lengkapi dan kirimkan <strong>Berkas Persyaratan Wisuda</strong> setelah pengajuan SKL disetujui.</p>
+                <p class="mb-0">Seluruh data biodata wisuda Anda telah dinyatakan valid dan disetujui oleh Staf. Silakan lanjutkan dengan mengajukan <strong>Surat Keterangan Lulus (SKL)</strong>, lalu lengkapi dan kirimkan <strong>Berkas Persyaratan Wisuda</strong> setelah pengajuan SKL disetujui.</p>
             </div>
         </div>
     </div>
@@ -425,7 +425,7 @@ $formatDate = static function (?string $date): string {
                 <div class="form-group col-md-6">
                     <label for="tanggalLulus" class="font-weight-bold">Tanggal Yudisium <span class="text-danger">*</span></label>
                     <input type="date" class="form-control bg-light" id="tanggalLulus" name="tanggalLulus" readonly value="<?= esc($prefill['tanggalLulus'] ?? '') ?>" required>
-                    <small class="form-text text-muted"><i class="fas fa-lock mr-1 text-secondary"></i> Tanggal resmi sesuai penetapan SK Yudisium oleh Fakultas/Tendik.</small>
+                    <small class="form-text text-muted"><i class="fas fa-lock mr-1 text-secondary"></i> Tanggal resmi sesuai penetapan SK Yudisium oleh Fakultas/Staf.</small>
                 </div>
 
                 <!-- Pemilihan Jenis Tugas Akhir -->

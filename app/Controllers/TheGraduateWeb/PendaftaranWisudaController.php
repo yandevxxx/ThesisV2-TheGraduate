@@ -151,7 +151,7 @@ class PendaftaranWisudaController extends BaseController
             session()->setFlashdata('message', [
                 'icon'  => 'info',
                 'title' => 'Biodata Sudah Disetujui',
-                'text'  => 'Biodata wisuda Anda telah disetujui oleh Tendik dan terkunci. Silakan hubungi bagian akademik/tendik jika memerlukan perubahan data.',
+                'text'  => 'Biodata wisuda Anda telah disetujui oleh Staf dan terkunci. Silakan hubungi Staf jika memerlukan perubahan data.',
             ]);
             return redirect()->to(base_url('graduate/biodata_wisuda'));
         }
@@ -426,7 +426,7 @@ class PendaftaranWisudaController extends BaseController
             session()->setFlashdata('message', [
                 'icon'  => 'success',
                 'title' => 'Biodata Berhasil Dikirim',
-                'text'  => 'Data formulir biodata wisuda berhasil disimpan dan sedang menunggu verifikasi Tendik.',
+                'text'  => 'Data formulir biodata wisuda berhasil disimpan dan sedang menunggu verifikasi Staf.',
             ]);
         } catch (\Throwable $e) {
             log_message('error', 'Error submit pendaftaran: ' . $e->getMessage());
@@ -548,7 +548,7 @@ class PendaftaranWisudaController extends BaseController
         if ($statusBerkas === 'MENUNGGU') {
             return $this->response->setJSON([
                 'success'    => false,
-                'message'    => 'Berkas persyaratan sedang menunggu verifikasi Tendik dan tidak dapat diubah.',
+                'message'    => 'Berkas persyaratan sedang menunggu verifikasi Staf dan tidak dapat diubah.',
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash(),
             ]);
@@ -735,7 +735,7 @@ class PendaftaranWisudaController extends BaseController
         if ($statusBerkas === 'MENUNGGU') {
             return $this->response->setJSON([
                 'success'    => false,
-                'message'    => 'Berkas persyaratan sedang dalam antrean verifikasi Tendik dan tidak dapat dihapus.',
+                'message'    => 'Berkas persyaratan sedang dalam antrean verifikasi Staf dan tidak dapat dihapus.',
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash(),
             ]);
@@ -772,93 +772,6 @@ class PendaftaranWisudaController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
-    }
-
-    /**
-     * Verifikasi pendaftaran wisuda oleh tendik/admin/fakultas
-     */
-    public function verifikasi()
-    {
-        $userData = session()->get('user_session');
-        if (! $userData) {
-            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
-        }
-
-        $roles = PortalRouter::normalizeRoles($userData);
-        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin'])) {
-            return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
-        }
-
-        $id     = (int) $this->request->getPost('id');
-        $status = strtoupper(trim((string) $this->request->getPost('status')));
-        $catatan = trim((string) $this->request->getPost('catatan_verifikasi'));
-
-        if (! in_array($status, ['DISETUJUI', 'DITOLAK', 'MENUNGGU'], true)) {
-            session()->setFlashdata('message', [
-                'icon'  => 'error',
-                'title' => 'Status Tidak Valid',
-                'text'  => 'Status verifikasi harus DISETUJUI atau DITOLAK.',
-            ]);
-            return redirect()->to(base_url('graduate/biodata_wisuda'));
-        }
-
-        if ($status === 'DITOLAK' && $catatan === '') {
-            session()->setFlashdata('message', [
-                'icon'  => 'warning',
-                'title' => 'Catatan Wajib Diisi',
-                'text'  => 'Harap berikan catatan verifikasi atau alasan perbaikan jika menolak pendaftaran.',
-            ]);
-            return redirect()->to(base_url('graduate/biodata_wisuda'));
-        }
-
-        $pendaftaran = $this->pendaftaranModel->find($id);
-        if ($pendaftaran === null) {
-            session()->setFlashdata('message', [
-                'icon'  => 'warning',
-                'title' => 'Tidak Ditemukan',
-                'text'  => 'Data pendaftaran wisuda tidak ditemukan.',
-            ]);
-            return redirect()->to(base_url('graduate/biodata_wisuda'));
-        }
-
-        if (strtoupper((string) ($pendaftaran['status_verifikasi'] ?? '')) === 'DRAFT') {
-            session()->setFlashdata('message', [
-                'icon'  => 'warning',
-                'title' => 'Pendaftaran Masih Draft',
-                'text'  => 'Pendaftaran wisuda mahasiswa masih berstatus DRAFT dan belum dikirimkan oleh mahasiswa.',
-            ]);
-            return redirect()->to(base_url('graduate/biodata_wisuda'));
-        }
-
-        $updateData = [
-            'status_biodata'     => $status,
-            'status_berkas'      => $status,
-            'status_verifikasi'  => $status,
-            'catatan_verifikasi' => $catatan ?: null,
-            'diverifikasi_oleh'  => (int) ($userData['id'] ?? $userData['akun_id'] ?? 1),
-            'diverifikasi_pada'  => date('Y-m-d H:i:s'),
-        ];
-
-        try {
-            $this->pendaftaranModel->update($id, $updateData);
-            $this->syncOverallStatus($id);
-
-            $statusText = $status === 'DISETUJUI' ? 'disetujui' : ($status === 'DITOLAK' ? 'ditolak' : 'diperbarui');
-            session()->setFlashdata('message', [
-                'icon'  => 'success',
-                'title' => 'Verifikasi Berhasil',
-                'text'  => 'Pendaftaran wisuda mahasiswa ' . $pendaftaran['nama'] . ' berhasil ' . $statusText . '.',
-            ]);
-        } catch (\Throwable $e) {
-            log_message('error', '[PendaftaranWisudaController] ' . $e->getMessage());
-            session()->setFlashdata('message', [
-                'icon'  => 'error',
-                'title' => 'Gagal Memproses',
-                'text'  => 'Terjadi kesalahan sistem saat memproses data. Silakan coba lagi.',
-            ]);
-        }
-
-        return redirect()->to(base_url('graduate/biodata_wisuda'));
     }
 
     /**
@@ -1144,7 +1057,7 @@ class PendaftaranWisudaController extends BaseController
                 'kunci'      => 'terplot',
                 'label'      => 'Terdaftar dalam SK Yudisium',
                 'terpenuhi'  => $terplot,
-                'keterangan' => $terplot ? 'NPM Anda tercatat dalam daftar terplot SK Yudisium.' : 'NPM Anda belum tercatat dalam daftar terplot SK Yudisium. Hubungi Tendik/Akademik.',
+                'keterangan' => $terplot ? 'NPM Anda tercatat dalam daftar terplot SK Yudisium.' : 'NPM Anda belum tercatat dalam daftar terplot SK Yudisium. Hubungi Staf.',
                 'link'       => null,
             ],
             [
@@ -1355,7 +1268,7 @@ class PendaftaranWisudaController extends BaseController
         session()->setFlashdata('message', [
             'icon'  => 'success',
             'title' => 'Berkas Berhasil Dikirim',
-            'text'  => 'Seluruh berkas persyaratan wisuda berhasil dikirimkan dan sedang menunggu verifikasi Tendik.',
+            'text'  => 'Seluruh berkas persyaratan wisuda berhasil dikirimkan dan sedang menunggu verifikasi Staf.',
         ]);
 
         return redirect()->to(base_url('graduate/berkas_wisuda'));
@@ -2011,6 +1924,18 @@ class PendaftaranWisudaController extends BaseController
             return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
         }
 
+        // B-30b: Staf hanya dapat memutuskan berkas yang sudah dikirim mahasiswa.
+        $statusSaatIni = strtoupper((string) ($pendaftaran['status_berkas'] ?? 'DRAFT'));
+        $pesanTolak    = self::alasanVerifikasiBerkasDitolak($statusSaatIni, $status);
+        if ($pesanTolak !== null) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Berkas Belum Dapat Diverifikasi',
+                'text'  => $pesanTolak,
+            ]);
+            return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
+        }
+
         $updateData = [
             'status_berkas'     => $status,
             'catatan_berkas'    => $catatan ?: null,
@@ -2044,6 +1969,29 @@ class PendaftaranWisudaController extends BaseController
         }
 
         return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
+    }
+
+    /**
+     * B-30b: aturan transisi status berkas oleh Staf.
+     * - Berkas DRAFT (belum dikirim mahasiswa) tidak dapat diverifikasi sama sekali.
+     * - Persetujuan hanya untuk berkas yang sedang MENUNGGU verifikasi.
+     *
+     * @return string|null Pesan penolakan, atau null bila transisi diizinkan.
+     */
+    public static function alasanVerifikasiBerkasDitolak(string $statusSaatIni, string $statusBaru): ?string
+    {
+        $statusSaatIni = strtoupper(trim($statusSaatIni));
+        $statusBaru    = strtoupper(trim($statusBaru));
+
+        if ($statusSaatIni === '' || $statusSaatIni === 'DRAFT') {
+            return 'Berkas persyaratan wisuda mahasiswa ini masih berstatus DRAFT dan belum dikirim oleh mahasiswa.';
+        }
+
+        if ($statusBaru === 'DISETUJUI' && $statusSaatIni !== 'MENUNGGU') {
+            return 'Berkas hanya dapat disetujui ketika berstatus MENUNGGU verifikasi (sudah dikirim ulang oleh mahasiswa).';
+        }
+
+        return null;
     }
 
     public function previewBerkas($fileName = null)

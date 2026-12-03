@@ -118,7 +118,6 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->get('pendaftaran_wisuda', 'PendaftaranWisudaController::index');
     $routes->post('pendaftaran_wisuda', 'PendaftaranWisudaController::submit');
     $routes->post('pendaftaranWisudaSubmit', 'PendaftaranWisudaController::submit');
-    $routes->post('pendaftaranWisudaVerifikasi', 'PendaftaranWisudaController::verifikasi');
     $routes->post('pendaftaranWisudaUploadBerkas', 'PendaftaranWisudaController::uploadBerkas');
     $routes->post('pendaftaranWisudaHapusBerkas/(:num)', 'PendaftaranWisudaController::hapusBerkas/$1');
     $routes->post('pendaftaranWisudaHapusBerkas', 'PendaftaranWisudaController::hapusBerkas');

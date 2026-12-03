@@ -118,7 +118,7 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
             <i class="fas fa-cogs fa-2x mr-3 text-info"></i>
             <div>
                 <h5 class="alert-heading font-weight-bold mb-1">Pengajuan SKL Sedang Diproses Bagian Akademik</h5>
-                <p class="mb-0">Seluruh dokumen persyaratan Anda telah diverifikasi oleh tenaga kependidikan. Saat ini Surat Keterangan Lulus (SKL) resmi sedang disiapkan dan disahkan oleh pimpinan fakultas. Dokumen SKL resmi akan dapat langsung diunduh di halaman ini setelah dikirimkan oleh petugas.</p>
+                <p class="mb-0">Seluruh dokumen persyaratan Anda telah diverifikasi oleh Staf. Saat ini Surat Keterangan Lulus (SKL) resmi sedang disiapkan dan disahkan oleh pimpinan fakultas. Dokumen SKL resmi akan dapat langsung diunduh di halaman ini setelah dikirimkan oleh petugas.</p>
             </div>
         </div>
     </div>
@@ -128,7 +128,7 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
             <i class="fas fa-hourglass-half fa-2x mr-3 text-warning"></i>
             <div>
                 <h5 class="alert-heading font-weight-bold mb-1">Pengajuan SKL Sedang Menunggu Verifikasi</h5>
-                <p class="mb-0">Dokumen persyaratan SKL Anda telah berhasil dikirim pada <strong><?= !empty($pengajuan['diajukan_pada']) ? date('d/m/Y H:i', strtotime($pengajuan['diajukan_pada'])) : '-' ?></strong> dan sedang dalam antrean pemeriksaan oleh tenaga kependidikan.</p>
+                <p class="mb-0">Dokumen persyaratan SKL Anda telah berhasil dikirim pada <strong><?= !empty($pengajuan['diajukan_pada']) ? date('d/m/Y H:i', strtotime($pengajuan['diajukan_pada'])) : '-' ?></strong> dan sedang dalam antrean pemeriksaan oleh Staf.</p>
             </div>
         </div>
     </div>
@@ -234,7 +234,7 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
             <i class="fas fa-exclamation-circle fa-fw"></i> Harap lengkapi semua berkas persyaratan wajib terlebih dahulu sebelum mengirim data.
         </div>
         <div class="alert alert-success d-none mt-3 mb-0" id="alertSukses">
-            <i class="fas fa-check-circle fa-fw"></i> Data berhasil dikirim &mdash; menunggu verifikasi tim akademik/tendik.
+            <i class="fas fa-check-circle fa-fw"></i> Data berhasil dikirim &mdash; menunggu verifikasi Staf.
         </div>
 
         <?php if (! $isTerkunci): ?>

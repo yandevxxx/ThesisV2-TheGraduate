@@ -408,10 +408,14 @@ final class PendaftaranWisudaTest extends CIUnitTestCase
         $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudauploadberkas', ['mahasiswa']));
         $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudahapusberkas', ['mahasiswa']));
 
-        $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudaverifikasi', ['tendik']));
-        $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudaverifikasi', ['admin']));
-        $this->assertFalse(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudaverifikasi', ['fakultas']));
-        $this->assertFalse(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudaverifikasi', ['mahasiswa']));
+        $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'berkaswisudaverifikasi', ['tendik']));
+        $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'berkaswisudaverifikasi', ['admin']));
+        $this->assertFalse(\App\Libraries\AccessControl::canAccess('Graduate', 'berkaswisudaverifikasi', ['fakultas']));
+        $this->assertFalse(\App\Libraries\AccessControl::canAccess('Graduate', 'berkaswisudaverifikasi', ['mahasiswa']));
+
+        // B-30b: endpoint lama yang menyetujui biodata + berkas sekaligus sudah dihapus.
+        $this->assertFalse(method_exists(PendaftaranWisudaController::class, 'verifikasi'));
+        $this->assertStringNotContainsString('pendaftaranWisudaVerifikasi', (string) file_get_contents(APPPATH . 'Config/Routes.php'));
     }
 
     public function testDraftPendaftaranStatusWorkflow()

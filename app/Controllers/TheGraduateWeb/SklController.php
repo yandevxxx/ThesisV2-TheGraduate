@@ -118,7 +118,7 @@ class SklController extends BaseController
         if (! $this->isBiodataApproved($npm)) {
             return $this->response->setJSON([
                 'success'    => false,
-                'message'    => 'Layanan SKL belum dapat diakses: Biodata Wisuda Anda belum disetujui oleh Tendik.',
+                'message'    => 'Layanan SKL belum dapat diakses: Biodata Wisuda Anda belum disetujui oleh Staf.',
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash(),
             ]);
@@ -569,7 +569,7 @@ class SklController extends BaseController
             session()->setFlashdata('message', [
                 'icon'  => 'warning',
                 'title' => 'Akses Ditolak',
-                'text'  => 'Layanan SKL belum dapat diakses karena Biodata Wisuda Anda belum disetujui oleh Tendik.',
+                'text'  => 'Layanan SKL belum dapat diakses karena Biodata Wisuda Anda belum disetujui oleh Staf.',
             ]);
             return redirect()->to(base_url('graduate/skl'));
         }
@@ -653,7 +653,7 @@ class SklController extends BaseController
             session()->setFlashdata('message', [
                 'icon'  => 'success',
                 'title' => 'Pengajuan SKL Berhasil',
-                'text'  => 'Pengajuan SKL Anda telah berhasil dikirim dan sedang menunggu verifikasi tim akademik/tendik.',
+                'text'  => 'Pengajuan SKL Anda telah berhasil dikirim dan sedang menunggu verifikasi Staf.',
             ]);
         } catch (\Throwable $e) {
             log_message('error', 'Gagal submit pengajuan SKL: ' . $e->getMessage());

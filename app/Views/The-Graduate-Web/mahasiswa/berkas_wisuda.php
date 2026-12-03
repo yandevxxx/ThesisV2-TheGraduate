@@ -82,7 +82,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
             <i class="fas fa-info-circle fa-2x mr-3 text-info"></i>
             <div>
                 <h5 class="alert-heading font-weight-bold mb-1">Status Berkas: Draft</h5>
-                <p class="mb-0">Anda telah mengunggah <strong id="jumlahBerkasInfo"><?= (int) $jumlahBerkasDiunggah ?></strong> berkas. Silakan unggah seluruh dokumen persyaratan wajib di bawah ini, kemudian klik tombol <strong>Kirim Berkas Persyaratan</strong> agar berkas dapat diverifikasi oleh Tendik / Akademik.</p>
+                <p class="mb-0">Anda telah mengunggah <strong id="jumlahBerkasInfo"><?= (int) $jumlahBerkasDiunggah ?></strong> berkas. Silakan unggah seluruh dokumen persyaratan wajib di bawah ini, kemudian klik tombol <strong>Kirim Berkas Persyaratan</strong> agar berkas dapat diverifikasi oleh Staf.</p>
             </div>
         </div>
     </div>
@@ -91,8 +91,8 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
         <div class="d-flex align-items-center">
             <i class="fas fa-hourglass-half fa-2x mr-3 text-warning"></i>
             <div>
-                <h5 class="alert-heading font-weight-bold mb-1">Berkas Sedang Menunggu Verifikasi Tendik</h5>
-                <p class="mb-0">Seluruh dokumen persyaratan wisuda yang Anda kirimkan sedang dalam proses pemeriksaan dan verifikasi oleh tim akademik/tendik. Anda tetap dapat melihat dokumen yang telah diunggah.</p>
+                <h5 class="alert-heading font-weight-bold mb-1">Berkas Sedang Menunggu Verifikasi Staf</h5>
+                <p class="mb-0">Seluruh dokumen persyaratan wisuda yang Anda kirimkan sedang dalam proses pemeriksaan dan verifikasi oleh Staf. Anda tetap dapat melihat dokumen yang telah diunggah.</p>
             </div>
         </div>
     </div>
@@ -102,7 +102,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
             <i class="fas fa-check-circle fa-2x mr-3 text-success"></i>
             <div>
                 <h5 class="alert-heading font-weight-bold mb-1">Selamat! Berkas Persyaratan Wisuda Telah Disetujui</h5>
-                <p class="mb-0">Seluruh berkas persyaratan wisuda Anda telah dinyatakan lengkap, valid, dan disetujui oleh tim akademik/tendik.</p>
+                <p class="mb-0">Seluruh berkas persyaratan wisuda Anda telah dinyatakan lengkap, valid, dan disetujui oleh Staf.</p>
             </div>
         </div>
     </div>
@@ -227,7 +227,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
             </table>
         </div>
 
-        <!-- Tombol Kirim Berkas Persyaratan ke Tendik -->
+        <!-- Tombol Kirim Berkas Persyaratan ke Staf -->
         <div class="mt-4 pt-3 border-top">
             <div class="d-sm-flex align-items-center justify-content-between">
                 <div>

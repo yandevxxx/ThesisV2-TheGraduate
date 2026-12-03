@@ -268,4 +268,30 @@ final class InputValidationAndXssTest extends CIUnitTestCase
         $this->assertStringContainsString('validateTanggalLahir', $viewSrc);
         $this->assertStringContainsString('data-tahun-semester', $viewSrc);
     }
+
+    public function testValidateUploadedFileSupportsFilesAboveOneMegabyte(): void
+    {
+        $tmpPath = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'grad_test_large_' . uniqid('', true) . '.pdf';
+        // Buat PDF valid berukuran ~1.1 MB (> 1000 KB) agar menguji penghitungan KB tanpa format koma ribuan
+        $payload = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n" . str_repeat('0', 1100 * 1024) . "\n%%EOF\n";
+        file_put_contents($tmpPath, $payload);
+
+        try {
+            $file = new class($tmpPath, 'dokumen_besar.pdf') extends \CodeIgniter\HTTP\Files\UploadedFile {
+                public function isValid(): bool
+                {
+                    return true;
+                }
+            };
+
+            $res = GraduateInputValidator::validateUploadedFile($file, ['pdf'], 2048, 'Berkas');
+            $this->assertTrue($res['valid'], 'PDF > 1 MB di bawah batas 2 MB harus valid: ' . ($res['error'] ?? ''));
+            $this->assertGreaterThan(1000, $res['sizeKb']);
+
+            $resTooLarge = GraduateInputValidator::validateUploadedFile($file, ['pdf'], 1024, 'Berkas');
+            $this->assertFalse($resTooLarge['valid'], 'PDF > 1 MB harus ditolak jika batas 1 MB');
+        } finally {
+            @unlink($tmpPath);
+        }
+    }
 }

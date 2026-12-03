@@ -10,7 +10,7 @@ $daftarCalon      = $daftarCalon ?? [];
 $daftarSemester   = $daftarSemester ?? [];
 $selectedSemester   = $selectedSemester ?? 'SEMUA';
 $kataCari           = $kataCari ?? ($_GET['cari'] ?? '');
-$canManageWisudawan = \App\Libraries\AccessControl::hasAnyRole($role ?? [], ['tendik', 'staf', 'admin']);
+$canManageWisudawan = \App\Libraries\AccessControl::hasAnyRole($role ?? [], ['tendik', 'staf', 'admin', 'prodi', 'kaprodi']);
 
 $formatDate = static function (?string $date): string {
     if (empty($date) || $date === '0000-00-00') {
@@ -153,12 +153,15 @@ $formatDate = static function (?string $date): string {
                                             </button>
                                         </form>
                                     <?php else: ?>
-                                        <form method="post" action="<?= base_url('graduate/calon_wisudawan/approve/' . (int) $m['id']) ?>" class="d-inline form-confirm-wisudawan" data-confirm-action="approve" data-confirm-nama="<?= esc($m['nama'], 'attr') ?>" data-confirm-npm="<?= esc($m['npm'], 'attr') ?>">
-                                            <?= csrf_field() ?>
-                                            <button type="submit" class="btn btn-sm btn-success shadow-sm py-1 px-2">
-                                                <i class="fas fa-user-graduate mr-1"></i> Approve Wisudawan
-                                            </button>
-                                        </form>
+                                        <button type="button"
+                                                class="btn btn-sm btn-success shadow-sm py-1 px-2 btn-open-approve-wisudawan"
+                                                data-id="<?= (int) $m['id'] ?>"
+                                                data-nama="<?= esc($m['nama'], 'attr') ?>"
+                                                data-npm="<?= esc($m['npm'], 'attr') ?>"
+                                                data-prodi="<?= esc($m['prodi'] ?? '-', 'attr') ?>"
+                                                data-action="<?= esc(base_url('graduate/calon_wisudawan/approve/' . (int) $m['id']), 'attr') ?>">
+                                            <i class="fas fa-user-graduate mr-1"></i> Approve Wisudawan
+                                        </button>
                                     <?php endif; ?>
                                 </td>
                             </tr>
@@ -170,22 +173,178 @@ $formatDate = static function (?string $date): string {
     </div>
 </div>
 
+<!-- Modal B-36: Tetapkan Tanggal Wisuda & Approve Wisudawan -->
+<div class="modal fade" id="modalApproveWisudawan" tabindex="-1" role="dialog" aria-labelledby="modalApproveWisudawanLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="post" id="formApproveWisudawan" action="">
+                <?= csrf_field() ?>
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title font-weight-bold" id="modalApproveWisudawanLabel">
+                        <i class="fas fa-user-graduate mr-2"></i> Tetapkan Tanggal Wisuda
+                    </h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="card bg-light border-0 p-2 mb-3">
+                        <div class="small text-muted">Calon Wisudawan:</div>
+                        <div class="font-weight-bold text-gray-900" id="approveModalNama">-</div>
+                        <div class="small text-gray-700" id="approveModalInfo">-</div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="approveTanggalWisuda" class="font-weight-bold text-dark small mb-1">
+                            Tanggal Wisuda <span class="text-danger">*</span>
+                        </label>
+                        <input type="date" class="form-control" id="approveTanggalWisuda" name="tanggal_wisuda" value="<?= date('Y-m-d') ?>" required>
+                        <small class="form-text text-muted">Tanggal wisuda ini akan tersimpan pada data Mahasiswa Wisudawan.</small>
+                    </div>
+
+                    <div class="form-group mb-0">
+                        <label for="approveCatatanWisudawan" class="font-weight-bold text-dark small mb-1">
+                            Catatan (Opsional)
+                        </label>
+                        <textarea class="form-control form-control-sm" id="approveCatatanWisudawan" name="catatan" rows="2" placeholder="Catatan tambahan wisuda (opsional)..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-success btn-sm font-weight-bold">
+                        <i class="fas fa-check-circle mr-1"></i> Tetapkan &amp; Approve Wisudawan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- End of Content -->
 
 <?= $this->endSection(); ?>
 
 <?= $this->section("scripts"); ?>
+<?php $flashMessage = session()->getFlashdata('message'); ?>
 <script>
+$(function () {
+    <?php if (is_array($flashMessage) && ! empty($flashMessage['text'])): ?>
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            icon: <?= json_encode((string) ($flashMessage['icon'] ?? 'info')) ?>,
+            title: <?= json_encode((string) ($flashMessage['title'] ?? 'Informasi')) ?>,
+            text: <?= json_encode((string) ($flashMessage['text'] ?? '')) ?>,
+            confirmButtonColor: '#1C476C'
+        });
+    }
+    <?php endif; ?>
+});
+
+// Buka modal input tanggal wisuda
+$(document).on('click', '.btn-open-approve-wisudawan', function () {
+    var $btn   = $(this);
+    var nama   = String($btn.data('nama') || '-');
+    var npm    = String($btn.data('npm') || '-');
+    var prodi  = String($btn.data('prodi') || '-');
+    var action = String($btn.data('action') || '');
+
+    $('#formApproveWisudawan').attr('action', action).data('confirmed', false);
+    $('#approveModalNama').text(nama);
+    $('#approveModalInfo').text('NPM: ' + npm + ' • ' + prodi);
+    $('#approveTanggalWisuda').val('<?= date('Y-m-d') ?>');
+    $('#approveCatatanWisudawan').val('');
+    $('#modalApproveWisudawan').modal('show');
+});
+
+// Konfirmasi SweetAlert saat submit form Approve Wisudawan
+$(document).on('submit', '#formApproveWisudawan', function (e) {
+    var $form = $(this);
+    if ($form.data('confirmed')) {
+        return true;
+    }
+
+    e.preventDefault();
+
+    var tgl  = $.trim($('#approveTanggalWisuda').val() || '');
+    var nama = $('#approveModalNama').text();
+
+    if (!tgl) {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Tanggal Wisuda Wajib Diisi',
+                text: 'Silakan pilih tanggal wisuda terlebih dahulu sebelum menyetujui calon wisudawan.',
+                confirmButtonColor: '#1C476C'
+            });
+        }
+        return false;
+    }
+
+    var parts = tgl.split('-');
+    var tglFmt = parts.length === 3 ? (parts[2] + '/' + parts[1] + '/' + parts[0]) : tgl;
+    var text = 'Tetapkan ' + nama + ' menjadi Mahasiswa Wisudawan dengan tanggal wisuda ' + tglFmt + '?';
+
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            icon: 'question',
+            title: 'Konfirmasi Penetapan Wisudawan',
+            text: text,
+            showCancelButton: true,
+            confirmButtonColor: '#28a745',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Ya, Tetapkan',
+            cancelButtonText: 'Batal',
+            reverseButtons: true
+        }).then(function (result) {
+            if (result.isConfirmed) {
+                $form.data('confirmed', true);
+                $form[0].submit();
+            }
+        });
+    } else if (window.confirm(text)) {
+        $form.data('confirmed', true);
+        $form[0].submit();
+    }
+});
+
 $(document).on('submit', '.form-confirm-wisudawan', function (e) {
-    var $form  = $(this);
+    var $form = $(this);
+    if ($form.data('confirmed')) {
+        return true;
+    }
+
+    e.preventDefault();
+
     var action = $form.data('confirm-action');
     var nama   = String($form.data('confirm-nama') || '');
     var npm    = String($form.data('confirm-npm') || '');
-    var msg    = action === 'batal'
-        ? 'Batalkan status wisudawan untuk ' + nama + '?'
-        : 'Apakah Anda yakin ingin menyetujui ' + nama + ' (' + npm + ') menjadi Mahasiswa Wisudawan?';
-    if (!window.confirm(msg)) {
-        e.preventDefault();
+    var isBatal = (action === 'batal');
+
+    var title = isBatal ? 'Batalkan Status Wisudawan?' : 'Approve Wisudawan?';
+    var text  = isBatal
+        ? 'Apakah Anda yakin ingin membatalkan status wisudawan untuk ' + nama + '? Status akan dikembalikan menjadi Calon Wisudawan.'
+        : 'Apakah Anda yakin ingin menyetujui ' + nama + (npm ? ' (' + npm + ')' : '') + ' menjadi Mahasiswa Wisudawan?';
+
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            icon: isBatal ? 'warning' : 'question',
+            title: title,
+            text: text,
+            showCancelButton: true,
+            confirmButtonColor: isBatal ? '#dc3545' : '#28a745',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: isBatal ? 'Ya, Batalkan' : 'Ya, Setujui',
+            cancelButtonText: 'Batal',
+            reverseButtons: true
+        }).then(function (result) {
+            if (result.isConfirmed) {
+                $form.data('confirmed', true);
+                $form[0].submit();
+            }
+        });
+    } else if (window.confirm(text)) {
+        $form.data('confirmed', true);
+        $form[0].submit();
     }
 });
 </script>

@@ -56,7 +56,7 @@ class ProfileController extends BaseController
             'tanggal_sk_yudisium' => null,
         ];
 
-        if (in_array($primary, ['mahasiswa', 'wisudawan'], true)) {
+        if (in_array($primary, ['mahasiswa', 'alumni'], true)) {
             $mhsModel = new \App\Models\MahasiswaModel();
             $npm      = ! empty($userData['npm']) ? $userData['npm'] : ($userData['id'] ?? null);
             $mhs      = $npm ? $mhsModel->getMahasiswaInfo($npm) : null;
@@ -185,13 +185,16 @@ class ProfileController extends BaseController
             return redirect()->to(base_url('graduate/profile'));
         }
 
+        $db = \Config\Database::connect();
+        $db->transStart();
+
         // 1. Update tabel akun
         if ($akunData) {
             $akunModel->update($akunId, ['email' => $email]);
         }
 
         // 2. Update tabel profil spesifik role
-        if (in_array($primary, ['mahasiswa', 'wisudawan'], true)) {
+        if (in_array($primary, ['mahasiswa', 'alumni'], true)) {
             $mhsModel = new \App\Models\MahasiswaModel();
             $npm      = ! empty($userData['npm']) ? $userData['npm'] : ($userData['id'] ?? null);
             $mhs      = $npm ? $mhsModel->find($npm) : $mhsModel->where('email', $userEmail)->first();
@@ -229,6 +232,16 @@ class ProfileController extends BaseController
             if ($fak) {
                 $fakultasModel->update($fak['id'], ['nama' => $nama, 'email' => $email]);
             }
+        }
+
+        $db->transComplete();
+        if (! $db->transStatus()) {
+            session()->setFlashdata('message', [
+                'icon'  => 'error',
+                'title' => 'Ubah Data Diri Gagal',
+                'text'  => 'Terjadi kesalahan saat menyimpan perubahan data diri. Silakan coba lagi.',
+            ]);
+            return redirect()->to(base_url('graduate/profile'));
         }
 
         // 3. Update session yang aktif

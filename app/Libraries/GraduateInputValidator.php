@@ -511,7 +511,7 @@ final class GraduateInputValidator
             ];
         }
 
-        $sizeKb = (int) round($file->getSizeByUnit('kb'));
+        $sizeKb = (int) round(((int) $file->getSize()) / 1024);
         if ($maxSizeKb > 0 && $sizeKb > $maxSizeKb) {
             $maxMbFormatted = number_format($maxSizeKb / 1024, 1);
 
@@ -643,5 +643,63 @@ final class GraduateInputValidator
                 @unlink($path);
             }
         }
+    }
+
+    /**
+     * B-38: Validasi URL Google Form resmi (https://forms.gle/... atau https://docs.google.com/forms/...).
+     *
+     * @return array{valid: bool, value: string, error: string|null}
+     */
+    public static function validateGoogleFormUrl(?string $raw, bool $required = true): array
+    {
+        $clean = trim((string) $raw);
+
+        if ($clean === '') {
+            if (! $required) {
+                return ['valid' => true, 'value' => '', 'error' => null];
+            }
+
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form wajib diisi.'];
+        }
+
+        if (preg_match('/[\x00-\x1F\x7F\s]/', $clean)) {
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form tidak boleh mengandung spasi atau karakter kontrol.'];
+        }
+
+        if (mb_strlen($clean, 'UTF-8') > 500) {
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form maksimal 500 karakter.'];
+        }
+
+        if (! preg_match('#^https?://#i', $clean)) {
+            $clean = 'https://' . ltrim($clean, '/');
+        } elseif (stripos($clean, 'http://') === 0) {
+            $clean = 'https://' . substr($clean, 7);
+        }
+
+        if (! filter_var($clean, FILTER_VALIDATE_URL)) {
+            return ['valid' => false, 'value' => '', 'error' => 'Format tautan Google Form tidak valid.'];
+        }
+
+        $parts  = parse_url($clean);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host   = strtolower((string) ($parts['host'] ?? ''));
+        $path   = (string) ($parts['path'] ?? '');
+
+        if ($scheme !== 'https') {
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form harus menggunakan protokol HTTPS.'];
+        }
+
+        $isFormsGle  = ($host === 'forms.gle' && strlen(trim($path, '/')) >= 4);
+        $isDocsForms = ($host === 'docs.google.com' && strpos($path, '/forms/') === 0 && strlen(trim($path, '/')) > 6);
+
+        if (! $isFormsGle && ! $isDocsForms) {
+            return [
+                'valid' => false,
+                'value' => '',
+                'error' => 'Tautan harus berupa URL Google Form resmi (https://forms.gle/... atau https://docs.google.com/forms/...).',
+            ];
+        }
+
+        return ['valid' => true, 'value' => $clean, 'error' => null];
     }
 }

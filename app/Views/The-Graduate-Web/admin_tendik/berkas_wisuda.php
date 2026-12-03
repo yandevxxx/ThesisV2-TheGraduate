@@ -139,13 +139,52 @@ foreach ($daftarBerkasPendaftaran as $p) {
             </form>
         </div>
 
+        <?php
+        $canVerifyBerkas = \App\Libraries\AccessControl::hasAnyRole($role ?? [], ['tendik', 'staf', 'admin']);
+        $hasMenungguRow  = false;
+        foreach ($daftarBerkasPendaftaran as $pRow) {
+            if (strtoupper((string) ($pRow['status_berkas'] ?? 'MENUNGGU')) === 'MENUNGGU') {
+                $hasMenungguRow = true;
+                break;
+            }
+        }
+        ?>
+
+        <?php if ($canVerifyBerkas && $hasMenungguRow): ?>
+        <!-- B-34b: Toolbar Verifikasi Massal -->
+        <div id="bulkBerkasToolbar" class="alert alert-primary border-left-primary d-none align-items-center justify-content-between flex-wrap py-2 px-3 mb-3 shadow-sm">
+            <div class="font-weight-bold text-primary mb-2 mb-md-0">
+                <i class="fas fa-check-square mr-1"></i>
+                <span id="bulkBerkasCount">0</span> pendaftaran dipilih
+            </div>
+            <div class="d-flex flex-wrap align-items-center">
+                <button type="button" class="btn btn-sm btn-success shadow-sm mr-2" id="btnBulkSetujuiBerkas">
+                    <i class="fas fa-check-circle mr-1"></i> Setujui Massal
+                </button>
+                <button type="button" class="btn btn-sm btn-danger shadow-sm mr-2" id="btnBulkTolakBerkas">
+                    <i class="fas fa-times-circle mr-1"></i> Tolak Massal
+                </button>
+                <button type="button" class="btn btn-sm btn-light border" id="btnBulkBerkasClear">
+                    Batal Pilih
+                </button>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <div class="table-responsive">
             <table class="table table-bordered table-hover" width="100%" cellspacing="0">
                 <thead class="thead-light">
                     <tr class="text-center">
-                        <th style="width: 5%;">No</th>
+                        <?php if ($canVerifyBerkas): ?>
+                        <th style="width: 3%;">
+                            <?php if ($hasMenungguRow): ?>
+                                <input type="checkbox" id="checkAllBerkasMenunggu" title="Pilih Semua Berstatus Menunggu" aria-label="Pilih Semua Berstatus Menunggu">
+                            <?php endif; ?>
+                        </th>
+                        <?php endif; ?>
+                        <th style="width: 4%;">No</th>
                         <th style="width: 12%;">NPM</th>
-                        <th style="width: 26%;">Nama Mahasiswa</th>
+                        <th style="width: 24%;">Nama Mahasiswa</th>
                         <th style="width: 16%;">Prodi</th>
                         <th style="width: 12%;">Tanggal Yudisium</th>
                         <th style="width: 13%;">Jumlah Berkas</th>
@@ -156,7 +195,7 @@ foreach ($daftarBerkasPendaftaran as $p) {
                 <tbody>
                     <?php if (empty($daftarBerkasPendaftaran)): ?>
                     <tr class="text-center">
-                        <td colspan="8" class="text-gray-500 py-4">
+                        <td colspan="<?= $canVerifyBerkas ? 9 : 8 ?>" class="text-gray-500 py-4">
                             <i class="fas fa-folder-open fa-2x mb-2 text-gray-300 d-block"></i>
                             Tidak ada data berkas persyaratan wisuda yang sesuai filter.
                         </td>
@@ -166,8 +205,18 @@ foreach ($daftarBerkasPendaftaran as $p) {
                     <?php $no = 1; foreach ($daftarBerkasPendaftaran as $p): 
                         $files = $berkasPerPendaftaran[$p['id']] ?? [];
                         $totalFiles = count($files);
+                        $stRow = strtoupper((string) ($p['status_berkas'] ?? 'MENUNGGU'));
                     ?>
                     <tr class="text-center align-middle">
+                        <?php if ($canVerifyBerkas): ?>
+                        <td>
+                            <?php if ($stRow === 'MENUNGGU'): ?>
+                                <input type="checkbox" class="check-berkas-item" value="<?= (int) $p['id'] ?>" data-nama="<?= esc($p['nama'], 'attr') ?>" aria-label="Pilih <?= esc($p['nama'], 'attr') ?>">
+                            <?php else: ?>
+                                <span class="text-muted small">&mdash;</span>
+                            <?php endif; ?>
+                        </td>
+                        <?php endif; ?>
                         <td><?= $no++ ?></td>
                         <td class="font-weight-bold"><?= esc($p['npm']) ?></td>
                         <td class="text-left font-weight-bold text-gray-900"><?= esc($p['nama']) ?></td>
@@ -276,6 +325,50 @@ foreach ($daftarBerkasPendaftaran as $p) {
 </div>
 
 <!-- End of Content -->
+
+<?php if ($canVerifyBerkas): ?>
+<!-- Form Tersembunyi Verifikasi Massal (B-34b) -->
+<form method="post" action="<?= base_url('graduate/berkasWisudaVerifikasiMassal') ?>" id="formBulkVerifikasiBerkas" class="d-none">
+    <?= csrf_field() ?>
+    <input type="hidden" name="status" id="bulkBerkasStatusInput" value="">
+    <input type="hidden" name="catatan_berkas" id="bulkBerkasCatatanInput" value="">
+    <div id="bulkBerkasIdsContainer"></div>
+</form>
+
+<!-- Modal Tolak Massal (B-34b) -->
+<div class="modal fade" id="modalBulkTolakBerkas" tabindex="-1" role="dialog" aria-labelledby="modalBulkTolakBerkasLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title font-weight-bold" id="modalBulkTolakBerkasLabel">
+                    <i class="fas fa-times-circle mr-2"></i> Tolak Pendaftaran Wisuda Secara Massal
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-light border small text-gray-700 mb-3">
+                    <i class="fas fa-exclamation-triangle text-danger mr-1"></i>
+                    Anda akan menolak <strong id="modalBulkTolakCount">0</strong> pendaftaran wisuda sekaligus. Alasan/keterangan kekurangan di bawah ini akan tersimpan pada setiap pendaftaran terpilih.
+                </div>
+                <div class="form-group mb-0">
+                    <label for="modalBulkTolakCatatan" class="font-weight-bold text-dark small mb-1">
+                        Alasan / Keterangan Kekurangan <span class="text-danger">*</span>
+                    </label>
+                    <textarea class="form-control form-control-sm" id="modalBulkTolakCatatan" rows="3" placeholder="Tuliskan alasan penolakan atau berkas yang perlu diperbaiki..." required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-danger btn-sm font-weight-bold" id="btnConfirmBulkTolakBerkas">
+                    <i class="fas fa-times-circle mr-1"></i> Tolak Semua Terpilih
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
 
 <?= $this->endSection(); ?>
 
@@ -398,6 +491,133 @@ foreach ($daftarBerkasPendaftaran as $p) {
                         $('#formVerifikasiBerkas').submit();
                     }
                 });
+            });
+
+            // B-34b: Bulk select & verifikasi massal (Setujui / Tolak)
+            function getSelectedBerkasIds() {
+                var ids = [];
+                $('.check-berkas-item:checked').each(function () {
+                    ids.push($(this).val());
+                });
+                return ids;
+            }
+
+            function refreshBulkBerkasToolbar() {
+                var $items   = $('.check-berkas-item');
+                var $checked = $('.check-berkas-item:checked');
+                var count    = $checked.length;
+
+                $('#bulkBerkasCount').text(count);
+                if (count > 0) {
+                    $('#bulkBerkasToolbar').removeClass('d-none').addClass('d-flex');
+                } else {
+                    $('#bulkBerkasToolbar').removeClass('d-flex').addClass('d-none');
+                }
+
+                var allChecked = ($items.length > 0 && count === $items.length);
+                $('#checkAllBerkasMenunggu').prop('checked', allChecked);
+                $('#checkAllBerkasMenunggu').prop('indeterminate', count > 0 && count < $items.length);
+            }
+
+            function submitBulkVerifikasiBerkas(status, catatan) {
+                var ids = getSelectedBerkasIds();
+                if (ids.length === 0) return;
+
+                var $container = $('#bulkBerkasIdsContainer').empty();
+                ids.forEach(function (id) {
+                    $container.append($('<input>', { type: 'hidden', name: 'ids[]', value: id }));
+                });
+                $('#bulkBerkasStatusInput').val(status);
+                $('#bulkBerkasCatatanInput').val(catatan || '');
+                $('#formBulkVerifikasiBerkas')[0].submit();
+            }
+
+            $('#checkAllBerkasMenunggu').on('change', function () {
+                $('.check-berkas-item').prop('checked', $(this).is(':checked'));
+                refreshBulkBerkasToolbar();
+            });
+
+            $(document).on('change', '.check-berkas-item', refreshBulkBerkasToolbar);
+
+            $('#btnBulkBerkasClear').on('click', function () {
+                $('.check-berkas-item, #checkAllBerkasMenunggu').prop('checked', false);
+                refreshBulkBerkasToolbar();
+            });
+
+            $('#btnBulkSetujuiBerkas').on('click', function () {
+                var ids = getSelectedBerkasIds();
+                if (ids.length === 0) return;
+
+                var text = 'Apakah Anda yakin ingin menyetujui ' + ids.length + ' pendaftaran wisuda terpilih sekaligus?';
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'question',
+                        title: 'Setujui Massal?',
+                        text: text,
+                        showCancelButton: true,
+                        confirmButtonColor: '#28a745',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Ya, Setujui Semua',
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true
+                    }).then(function (result) {
+                        if (result.isConfirmed) {
+                            submitBulkVerifikasiBerkas('DISETUJUI', '');
+                        }
+                    });
+                } else if (window.confirm(text)) {
+                    submitBulkVerifikasiBerkas('DISETUJUI', '');
+                }
+            });
+
+            $('#btnBulkTolakBerkas').on('click', function () {
+                var ids = getSelectedBerkasIds();
+                if (ids.length === 0) return;
+                $('#modalBulkTolakCount').text(ids.length);
+                $('#modalBulkTolakCatatan').val('');
+                $('#modalBulkTolakBerkas').modal('show');
+            });
+
+            $('#btnConfirmBulkTolakBerkas').on('click', function () {
+                var ids     = getSelectedBerkasIds();
+                var catatan = $.trim($('#modalBulkTolakCatatan').val() || '');
+                if (ids.length === 0) return;
+
+                if (catatan === '') {
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Alasan Penolakan Wajib Diisi',
+                            text: 'Harap tuliskan alasan atau keterangan kekurangan sebelum menolak pendaftaran secara massal.',
+                            confirmButtonColor: '#1C476C'
+                        });
+                    }
+                    $('#modalBulkTolakCatatan').focus();
+                    return;
+                }
+
+                var text = 'Tolak ' + ids.length + ' pendaftaran wisuda terpilih dengan alasan yang telah diisi?';
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Konfirmasi Penolakan Massal',
+                        text: text,
+                        showCancelButton: true,
+                        confirmButtonColor: '#dc3545',
+                        cancelButtonColor: '#6c757d',
+                        confirmButtonText: 'Ya, Tolak Semua',
+                        cancelButtonText: 'Batal',
+                        reverseButtons: true
+                    }).then(function (result) {
+                        if (result.isConfirmed) {
+                            $('#modalBulkTolakBerkas').modal('hide');
+                            submitBulkVerifikasiBerkas('DITOLAK', catatan);
+                        }
+                    });
+                } else if (window.confirm(text)) {
+                    $('#modalBulkTolakBerkas').modal('hide');
+                    submitBulkVerifikasiBerkas('DITOLAK', catatan);
+                }
             });
         });
     </script>

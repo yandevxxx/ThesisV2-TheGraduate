@@ -106,6 +106,9 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('calon_wisudawan/approve/(:num)', 'PendaftaranWisudaController::approveWisudawan/$1');
     $routes->post('calon_wisudawan/batal/(:num)', 'PendaftaranWisudaController::batalWisudawan/$1');
     $routes->get('mahasiswa_wisudawan', 'Graduate::mahasiswa_wisudawan');
+    $routes->post('mahasiswa_wisudawan/bulk_action', 'PendaftaranWisudaController::bulkActionWisudawan');
+    $routes->post('mahasiswaWisudawanBulkAction', 'PendaftaranWisudaController::bulkActionWisudawan');
+    $routes->post('mahasiswa_wisudawan/tautan_tracer', 'PendaftaranWisudaController::simpanTautanTracerLanjutan');
     $routes->get('dosen_pembimbing', 'Graduate::dosen_pembimbing');
     $routes->get('persyaratan', 'PersyaratanWisudaController::index');
     $routes->post('persyaratanStore', 'PersyaratanWisudaController::store');
@@ -141,6 +144,8 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('berkasWisudaSubmit', 'PendaftaranWisudaController::submitBerkas');
     $routes->get('berkas_wisuda_verifikasi', 'PendaftaranWisudaController::indexBerkasTendik');
     $routes->post('berkasWisudaVerifikasi', 'PendaftaranWisudaController::verifikasiBerkas');
+    $routes->post('berkasWisudaVerifikasiMassal', 'PendaftaranWisudaController::verifikasiBerkasMassal');
+    $routes->post('berkas_wisuda_verifikasi/massal', 'PendaftaranWisudaController::verifikasiBerkasMassal');
     $routes->get('belum_mendaftar', 'Graduate::belum_mendaftar');
     $routes->get('tracer_studi', 'TracerStudiController::formMahasiswa');
     $routes->post('tracer_studi', 'TracerStudiController::submitMahasiswa');

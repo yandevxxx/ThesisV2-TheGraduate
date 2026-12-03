@@ -115,7 +115,7 @@ class Graduate extends BaseController
             $jumlahPengajuanSkl = 0;
         }
 
-        // Ambil jumlah calon wisudawan (mahasiswa yang biodata & berkas pendaftaran wisudanya sudah DISETUJUI)
+        // Ambil jumlah calon wisudawan (biodata & berkas DISETUJUI, namun belum di-approve menjadi wisudawan)
         $jumlahCalonWisudawan = 0;
         try {
             $calonQuery = (new \App\Models\PendaftaranWisudaModel())
@@ -125,6 +125,10 @@ class Graduate extends BaseController
                         ->where('status_berkas', 'DISETUJUI')
                     ->groupEnd()
                     ->orWhere('status_verifikasi', 'DISETUJUI')
+                ->groupEnd()
+                ->groupStart()
+                    ->where('status_wisudawan IS NULL', null, false)
+                    ->orWhere('status_wisudawan !=', 'DISETUJUI')
                 ->groupEnd();
             if ($filterSemester) {
                 $calonQuery->where('kode_semester', $selectedSemester);
@@ -463,6 +467,10 @@ class Graduate extends BaseController
                 ->where('status_biodata', 'DISETUJUI')
                 ->where('status_berkas', 'DISETUJUI')
             ->groupEnd()
+        ->groupEnd()
+        ->groupStart()
+            ->where('status_wisudawan IS NULL', null, false)
+            ->orWhere('status_wisudawan !=', 'DISETUJUI')
         ->groupEnd();
 
         if ($selectedSemester !== 'SEMUA') {
@@ -553,14 +561,16 @@ class Graduate extends BaseController
         }
 
         return view("The-Graduate-Web/{$folder}/mahasiswa_wisudawan", [
-            'title'            => 'Mahasiswa Wisudawan',
-            'user'             => $userData,
-            'role'             => $roles,
-            'daftarWisudawan'  => $daftarWisudawan,
-            'dataTambahanMap'  => (new \App\Models\DataTambahanMahasiswaModel())->mapByNpm(array_column($daftarWisudawan, 'npm')),
-            'daftarSemester'   => $daftarSemester,
-            'selectedSemester' => $selectedSemester,
-            'kataCari'         => $q,
+            'title'                => 'Mahasiswa Wisudawan',
+            'user'                 => $userData,
+            'role'                 => $roles,
+            'daftarWisudawan'      => $daftarWisudawan,
+            'dataTambahanMap'      => (new \App\Models\DataTambahanMahasiswaModel())->mapByNpm(array_column($daftarWisudawan, 'npm')),
+            'daftarSemester'       => $daftarSemester,
+            'selectedSemester'     => $selectedSemester,
+            'kataCari'             => $q,
+            'tautanTracerLanjutan' => (new \App\Models\PengaturanGraduateModel())->getTautanTracerLanjutan(),
+            'tanggalSkMap'         => \App\Libraries\TracerLanjutanNotifier::mapTanggalSkYudisiumByNpm(array_column($daftarWisudawan, 'npm')),
         ]);
     }
 

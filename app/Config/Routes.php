@@ -51,12 +51,15 @@ $routes->get('admin/dashboard', 'Admin::dashboard');
 $routes->get('admin/users', 'Admin::manageUsers');
 $routes->post('admin/changeRole', 'Admin::changeRole');
 
-// ROUTE KHUSUS FAKULTAS (
+// ROUTE KHUSUS FAKULTAS
 $routes->group('fakultas', function ($routes) {
     $routes->get('/', 'Fakultas::dashboard');
     $routes->get('dashboard', 'Fakultas::dashboard');
     $routes->get('repository', 'Fakultas::dashboard');
     $routes->get('hasil-sempro', 'Fakultas::hasilSempro');
+
+    // Rekapitulasi Hasil Sidang Skripsi (US-45 dan US-46)
+    $routes->get('hasil-sidang-skripsi', 'Fakultas::hasilSidangSkripsiList');
 });
 
 // JALUR UNTUK RESET PASSWORD PAKSA

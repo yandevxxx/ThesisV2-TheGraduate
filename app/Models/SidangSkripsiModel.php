@@ -602,6 +602,48 @@ public function getDetailSidangSkripsiById($idSidang)
 
     }
 
+
+public function getAllSidangSkripsiByFakultasAndKodeSemester($id_fakultas, $kode_semester)
+{
+    $db = \Config\Database::connect();
+
+    $sql = "SELECT
+        mhs.nama AS nama_mahasiswa,
+        mhs.npm AS npm,
+        prodi.inisial AS inisial_prodi,
+        prodi.nama AS nama_prodi,
+        skri.judul AS judul,
+        skri.id AS id_skripsi,
+        ss.tanggal,
+        ss.ruangan,
+        ss.total_nilai,
+        ss.grade,
+        ss.status,
+        penguji.inisial AS inisial_penguji,
+        penguji.nama AS nama_penguji,
+        ketua.inisial AS inisial_ketua,
+        ketua.nama AS nama_ketua
+    FROM sidang_skripsi AS ss
+    INNER JOIN skripsi AS skri
+        ON skri.id = ss.id_skripsi
+    INNER JOIN mahasiswa AS mhs
+        ON mhs.npm = skri.npm
+    INNER JOIN program_studi AS prodi
+        ON prodi.id = mhs.id_prodi
+    INNER JOIN dosen AS penguji
+        ON penguji.id = ss.dosen_penguji
+    LEFT JOIN dosen AS ketua
+        ON ketua.id = ss.ketua_sidang
+    WHERE prodi.id_fakultas = ?
+        AND skri.kode_semester = ?
+    ORDER BY ss.tanggal DESC";
+
+    $result = $db->query($sql, [$id_fakultas, $kode_semester]);
+
+    return $result->getResultArray();
+}
+
+
     /**
      * Cek apakah jadwal bentrok dengan jadwal lain yang sudah ada.
      * Mengembalikan true jika bentrok, false jika aman.

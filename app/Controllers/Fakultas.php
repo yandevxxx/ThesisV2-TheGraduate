@@ -525,6 +525,63 @@ private $emailTesting = 'khansanabilah541@gmail.com';
             return view("fakultas/hasil_sempro", $data);
         }
 
+        public function hasilSidangSkripsiList()
+{
+    // Memastikan hanya Fakultas yang dapat mengakses.
+    if (!$this->authenticate(["fakultas"])) {
+        return redirect()->to(base_url("unauthorized.php"));
+    }
+
+    // Mengambil data Fakultas dari sesi login.
+    $userSession = session()->get("user_session");
+    $dataFakultas = $this->fakultasModel->find($userSession['id'] ?? null);
+
+    if (!$dataFakultas) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
+
+    // Mengambil semester yang dipilih atau semester aktif.
+    $kodeSemester = $this->request->getGet("semester");
+
+    $currentSemester = $this->semesterModel->getActiveSemester();
+
+    if ($kodeSemester !== null && $kodeSemester !== '') {
+        $currentSemester = $this->semesterModel->find($kodeSemester);
+
+        if (!$currentSemester) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+    }
+
+    // Mengambil hasil Sidang Skripsi berdasarkan semester.
+    $hasilSidangSkripsi = [];
+
+if ($currentSemester !== null) {
+    $hasilSidangSkripsi = $this->sidangSkripsiModel
+        ->getAllSidangSkripsiByFakultasAndKodeSemester(
+            $dataFakultas['id'],
+            $currentSemester['kode']
+        );
+}
+
+    // Mengambil daftar semester untuk filter.
+    $allSemester = $this->semesterModel
+        ->orderBy("status", "ASC")
+        ->orderBy("kode", "DESC")
+        ->get()
+        ->getResultArray();
+
+    $data = [
+        "title" => "Hasil Sidang Skripsi",
+        "hasilSidangSkripsi" => $hasilSidangSkripsi,
+        "semesterList" => $allSemester,
+        "currentSemester" => $currentSemester,
+        "dataFakultas" => $dataFakultas
+    ];
+
+    return view("fakultas/hasil_sidang_skripsi_list", $data);
+}
+
         
         public function proposal()
     {
@@ -673,6 +730,20 @@ private $emailTesting = 'khansanabilah541@gmail.com';
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
+        $returnUrl = $this->request->getGet('return');
+
+            $defaultReturnUrl = base_url('fakultas/skripsi');
+
+            // Hanya izinkan kembali ke halaman rekapitulasi yang ditentukan
+            $allowedReturnUrl = base_url('fakultas/hasil-sidang-skripsi');
+
+            if (
+                !is_string($returnUrl) ||
+                strpos($returnUrl, $allowedReturnUrl) !== 0
+            ) {
+                $returnUrl = $defaultReturnUrl;
+            }
+
 
         $mahasiswa = $this->mahasiswaModel->find($lastSkripsi['npm']);
         $prodi = $this->prodiModel->find($mahasiswa['id_prodi']);
@@ -688,13 +759,13 @@ private $emailTesting = 'khansanabilah541@gmail.com';
         $semester = explode("-", $lastSkripsi['kode_semester'])[1];
 
         if ($tahunAkademik <= BATAS_TAHUN_AKADEMIK_LAMA && $semester <= BATAS_SEMESTER_LAMA) {
-            return $this->hasilSidangSkripsiOld($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi);
+            return $this->hasilSidangSkripsiOld($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi, $returnUrl);
         } else {
-            return $this->hasilSidangSkripsiNew($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi);
+            return $this->hasilSidangSkripsiNew($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi, $returnUrl);
         }
     }
 
-    private function hasilSidangSkripsiOld($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi)
+    private function hasilSidangSkripsiOld($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi, $returnUrl)
     {
         $idSidangSkripsi = $sidangSkripsi['id'];
 
@@ -724,12 +795,13 @@ private $emailTesting = 'khansanabilah541@gmail.com';
             'nilaiPembimbing2' => $nilaiPembimbing2,
             'nilaiPembimbingAgama' => $nilaiPembimbingAgama,
             'nilaiPenguji' => $nilaiPenguji,
+            'returnUrl' => $returnUrl,
         ];
 
         return view("fakultas/hasil_sidang_skripsi", $data);
     }
 
-    private function hasilSidangSkripsiNew($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi)
+    private function hasilSidangSkripsiNew($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi, $returnUrl)
     {
         $idSidangSkripsi = $sidangSkripsi['id'];
         $detailSidangSkripsi = $this->sidangSkripsiModel->getDetailSidangSkripsiById($idSidangSkripsi);
@@ -739,13 +811,29 @@ private $emailTesting = 'khansanabilah541@gmail.com';
         }
 
         if ($lastSkripsi['jenis'] == JENIS_SKRIPSI_REGULER) {
-            return $this->hasilSidangSkripsiNonProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi);
-        } else {
-            return $this->hasilSidangSkripsiProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi);
-        }
+    return $this->hasilSidangSkripsiNonProyek(
+        $idSidangSkripsi,
+        $sidangSkripsi,
+        $lastSkripsi,
+        $detailSidangSkripsi,
+        $mahasiswa,
+        $prodi,
+        $returnUrl
+    );
+} else {
+    return $this->hasilSidangSkripsiProyek(
+        $idSidangSkripsi,
+        $sidangSkripsi,
+        $lastSkripsi,
+        $detailSidangSkripsi,
+        $mahasiswa,
+        $prodi,
+        $returnUrl
+    );
+}
     }
 
-    private function hasilSidangSkripsiNonProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi)
+    private function hasilSidangSkripsiNonProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi, $returnUrl)
     {
         $nilaiPenguji = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['dosen_penguji'], 'Dosen Penguji', $sidangSkripsi["id"]);
         $nilaiPembimbing1 = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['id_pembimbing1'], 'Pembimbing Ilmu 1', $sidangSkripsi["id"]);
@@ -776,12 +864,13 @@ private $emailTesting = 'khansanabilah541@gmail.com';
             'nilaiPenguji' => $nilaiPenguji,
             'rubrikNilai' => $rubrikNilai,
             'avgNilai' => $rataRataNilai,
+            'returnUrl' => $returnUrl,
         ];
 
         return view("fakultas/hasil_sidang_skripsi_non_proyek", $data);
     }
 
-    private function hasilSidangSkripsiProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi)
+    private function hasilSidangSkripsiProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi, $returnUrl)
     {
         $nilaiPenguji = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['dosen_penguji'], 'Penguji', $sidangSkripsi["id"]);
         $nilaiPembimbing = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['id_pembimbing1'], 'Pembimbing Ilmu', $sidangSkripsi["id"]);
@@ -813,6 +902,7 @@ private $emailTesting = 'khansanabilah541@gmail.com';
             'rubrikKlien' => $rubrikKlien,
             'totalBobot' => $totalBobot,
             'totalNilai' => $totalNilai,
+            'returnUrl' => $returnUrl,
         ];
 
         return view("fakultas/hasil_sidang_skripsi_proyek", $data);

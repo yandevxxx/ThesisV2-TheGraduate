@@ -89,6 +89,7 @@ foreach ($daftarBiodata as $p) {
         'hp'               => $p['no_hp'] ?? '-',
         'telepon'          => $p['no_telepon'] ?? '-',
         'email'            => $p['email'] ?? '-',
+        'linkedin'         => $p['linkedin'] ?? '',
         'prodi'            => $p['prodi'] ?? '-',
         'totalSks'         => $p['total_sks'] ?? '-',
         'ipk'              => $p['ipk'] ?? '-',
@@ -301,6 +302,10 @@ foreach ($daftarBiodata as $p) {
                                         <tr>
                                             <td class="font-weight-bold">E-mail</td>
                                             <td>: <span id="detailEmail">-</span></td>
+                                        </tr>
+                                        <tr>
+                                            <td class="font-weight-bold">LinkedIn</td>
+                                            <td>: <span id="detailLinkedin">-</span></td>
                                         </tr>
                                         <tr>
                                             <td class="font-weight-bold">Alamat Lengkap</td>
@@ -564,6 +569,12 @@ foreach ($daftarBiodata as $p) {
                 $('#detailHp').text(d.hp);
                 $('#detailTelepon').text(d.telepon || '-');
                 $('#detailEmail').text(d.email);
+                // LinkedIn selalu tersimpan dalam bentuk https://www.linkedin.com/in/<nama> (tervalidasi server)
+                if (d.linkedin && d.linkedin.indexOf('https://www.linkedin.com/in/') === 0) {
+                    $('#detailLinkedin').empty().append($('<a>', { href: d.linkedin, target: '_blank', rel: 'noopener noreferrer', text: d.linkedin }));
+                } else {
+                    $('#detailLinkedin').text('-');
+                }
                 $('#detailAlamat').text(d.alamat);
 
                 $('#detailJenisTa').text(d.jenisTugasAkhir || 'Skripsi');

@@ -25,6 +25,7 @@ class PendaftaranWisudaModel extends Model
         'no_hp',
         'no_telepon',
         'email',
+        'linkedin',
         'prodi',
         'total_sks',
         'ipk',

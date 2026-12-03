@@ -224,14 +224,14 @@ class SklController extends BaseController
         // Ambil peta berkas yang sudah diunggah oleh mahasiswa
         $berkasMap = $this->berkasModel->getBerkasMapByNpm($npm);
 
-        // Gmail tujuan notifikasi: isian pengajuan sebelumnya, atau diisi otomatis dari biodata wisuda.
-        $emailNotifikasi = trim((string) ($pengajuan['email'] ?? ''));
-        if ($emailNotifikasi === '') {
-            $emailNotifikasi = trim((string) ($pendaftaran['email'] ?? ''));
-        }
+        // B-32: data tambahan (HP baru, LinkedIn, Gmail) diisi bersama pengajuan SKL dan dapat diperbarui kapan saja.
+        $dataTambahan        = (new \App\Models\DataTambahanMahasiswaModel())->getByNpm($npm);
+        $prefillDataTambahan = DataTambahanController::prefill($dataTambahan, $pengajuan, $pendaftaran, $userData);
 
         return view('The-Graduate-Web/mahasiswa/skl', [
-            'emailNotifikasi'   => $emailNotifikasi,
+            'dataTambahan'        => $dataTambahan,
+            'prefillDataTambahan' => $prefillDataTambahan,
+            'emailNotifikasi'     => $prefillDataTambahan['email'],
             'title'             => 'SKL',
             'user'              => $userData,
             'role'              => $roles,
@@ -574,16 +574,21 @@ class SklController extends BaseController
             return redirect()->to(base_url('graduate/skl'));
         }
 
-        // Gmail tujuan notifikasi "SKL siap diunduh" (B-52 / B-21b)
-        $emailCheck = GraduateInputValidator::validateEmail((string) $this->request->getPost('email_notifikasi'), true);
-        if (! $emailCheck['valid']) {
+        // B-32 / B-21b: data tambahan (HP baru, Gmail tujuan notifikasi, LinkedIn) diisi bersama pengajuan SKL
+        $dataTambahanCheck = DataTambahanController::validasi(
+            $this->request->getPost('no_hp'),
+            $this->request->getPost('email_notifikasi'),
+            $this->request->getPost('linkedin')
+        );
+        if (! $dataTambahanCheck['valid']) {
             session()->setFlashdata('message', [
                 'icon'  => 'warning',
-                'title' => 'Email Tidak Valid',
-                'text'  => 'Email untuk notifikasi SKL: ' . $emailCheck['error'],
+                'title' => $dataTambahanCheck['judul'],
+                'text'  => $dataTambahanCheck['pesan'],
             ]);
             return redirect()->to(base_url('graduate/skl'))->withInput();
         }
+        $emailCheck = ['value' => $dataTambahanCheck['data']['email']];
 
         // Validasi kelengkapan semua persyaratan dinamis yang bersifat wajib (is_wajib = 1)
         $persyaratanAktif = $this->persyaratanModel->getPersyaratanAktif();
@@ -649,6 +654,9 @@ class SklController extends BaseController
 
             // Hubungkan semua berkas mahasiswa ke pengajuan_id ini
             $this->berkasModel->where('npm', $npm)->set(['pengajuan_id' => $pengajuanId])->update();
+
+            // B-32: simpan data tambahan (sekaligus menyamakan Gmail pengajuan SKL)
+            DataTambahanController::simpanData($npm, $dataTambahanCheck['data']);
 
             session()->setFlashdata('message', [
                 'icon'  => 'success',
@@ -1071,7 +1079,20 @@ class SklController extends BaseController
      */
     private function cariEmailMahasiswa(string $npm, ?array $pengajuan = null): ?string
     {
-        // 0. Prioritas utama: Gmail yang diisi mahasiswa pada pengajuan SKL (B-21b)
+        // B-32: Gmail terbaru dari Data Tambahan menjadi tujuan utama notifikasi.
+        if ($npm !== '') {
+            try {
+                $dataTambahan = (new \App\Models\DataTambahanMahasiswaModel())->getByNpm($npm);
+                $emailTambahan = trim((string) ($dataTambahan['email'] ?? ''));
+                if ($emailTambahan !== '' && filter_var($emailTambahan, FILTER_VALIDATE_EMAIL)) {
+                    return $emailTambahan;
+                }
+            } catch (\Throwable $e) {
+                log_message('error', 'Gagal cek email data tambahan: ' . $e->getMessage());
+            }
+        }
+
+        // 0. Gmail yang diisi mahasiswa pada pengajuan SKL (B-21b)
         $emailPengajuan = trim((string) ($pengajuan['email'] ?? ''));
         if ($emailPengajuan !== '' && filter_var($emailPengajuan, FILTER_VALIDATE_EMAIL)) {
             return $emailPengajuan;

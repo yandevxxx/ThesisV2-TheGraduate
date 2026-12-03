@@ -200,6 +200,10 @@ $formatDate = static function (?string $date): string {
                                         <td>: <?= esc($pendaftaran['email'] ?? $prefill['email'] ?? '-') ?></td>
                                     </tr>
                                     <tr>
+                                        <td class="font-weight-bold">LinkedIn</td>
+                                        <td>: <?= esc(! empty($pendaftaran['linkedin']) ? $pendaftaran['linkedin'] : '-') ?></td>
+                                    </tr>
+                                    <tr>
                                         <td class="font-weight-bold">Alamat Rumah</td>
                                         <td>: <?= esc($pendaftaran['alamat'] ?? $prefill['alamat'] ?? '-') ?></td>
                                     </tr>
@@ -366,6 +370,12 @@ $formatDate = static function (?string $date): string {
                 <div class="form-group col-md-6">
                     <label for="email" class="font-weight-bold">E-mail Aktif <span class="text-danger">*</span></label>
                     <input type="email" class="form-control" id="email" name="email" value="<?= esc(old('email', $prefill['email'] ?? '')) ?>" required>
+                </div>
+
+                <!-- LinkedIn (B-32) -->
+                <div class="form-group col-md-6">
+                    <label for="linkedin" class="font-weight-bold">LinkedIn <small class="text-muted">(opsional)</small></label>
+                    <input type="text" class="form-control" id="linkedin" name="linkedin" maxlength="255" value="<?= esc(old('linkedin', $prefill['linkedin'] ?? '')) ?>" placeholder="https://www.linkedin.com/in/nama-anda">
                 </div>
 
                 <!-- Alamat -->

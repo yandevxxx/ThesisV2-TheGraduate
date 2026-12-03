@@ -240,17 +240,10 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
         <?php if (! $isTerkunci): ?>
             <form id="formSubmitSkl" method="post" action="<?= base_url('graduate/sklSubmit') ?>">
                 <?= csrf_field() ?>
-                <div class="form-group mt-4 mb-0">
-                    <label for="email_notifikasi" class="font-weight-bold text-gray-800 mb-1">
-                        Gmail untuk Notifikasi SKL <span class="text-danger">*</span>
-                    </label>
-                    <input type="email" class="form-control" id="email_notifikasi" name="email_notifikasi"
-                        maxlength="150" required placeholder="contoh: namaanda@gmail.com"
-                        value="<?= esc(old('email_notifikasi') ?? ($emailNotifikasi ?? ''), 'attr') ?>">
-                    <small class="form-text text-muted">
-                        <i class="fas fa-info-circle mr-1"></i>Pemberitahuan otomatis akan dikirim ke alamat ini saat SKL resmi Anda siap diunduh.
-                        Diisi otomatis dari Biodata Wisuda, silakan ubah bila perlu.
-                    </small>
+                <div class="mt-4 border-top pt-3" id="sectionDataTambahan">
+                    <h6 class="font-weight-bold text-primary mb-1"><i class="fas fa-address-book mr-1"></i> Data Tambahan</h6>
+                    <p class="small text-muted mb-3">Kontak terbaru Anda untuk notifikasi sistem. Diisi otomatis dari Biodata Wisuda, silakan ubah bila perlu. Data ini dapat diperbarui kapan saja di halaman ini.</p>
+                    <?= view('The-Graduate-Web/mahasiswa/_data_tambahan_fields', ['prefill' => $prefillDataTambahan ?? ['no_hp' => '', 'email' => $emailNotifikasi ?? '', 'linkedin' => '']]) ?>
                 </div>
                 <div class="text-right mt-3">
                     <button type="submit" class="btn btn-success" id="btnKirim">
@@ -259,12 +252,6 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
                 </div>
             </form>
         <?php else: ?>
-            <?php if (! empty($pengajuan['email'])) : ?>
-                <p class="mt-4 mb-0 text-gray-700">
-                    <i class="fas fa-envelope text-primary mr-1"></i>
-                    Notifikasi SKL dikirim ke: <strong><?= esc($pengajuan['email']) ?></strong>
-                </p>
-            <?php endif; ?>
             <div class="text-right mt-3">
                 <button type="button" class="btn btn-secondary" disabled>
                     <i class="fas fa-lock fa-fw mr-1"></i> <?= $isDisetujui ? 'Dokumen Terkunci (Disetujui)' : 'Dokumen Terkunci (Sedang Diproses)' ?>
@@ -273,6 +260,30 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
         <?php endif; ?>
     </div>
 </div>
+
+<?php if ($isTerkunci): ?>
+    <!-- B-32: Data Tambahan tetap dapat diperbarui setelah pengajuan SKL terkunci -->
+    <div class="card shadow mb-4" id="cardDataTambahan">
+        <div class="card-header py-3 d-flex align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-address-book mr-1"></i> Data Tambahan</h6>
+            <?php if (! empty($dataTambahan['updated_at'])): ?>
+                <small class="text-muted">Terakhir diperbarui: <?= esc(date('d/m/Y H:i', strtotime((string) $dataTambahan['updated_at']))) ?></small>
+            <?php endif; ?>
+        </div>
+        <div class="card-body">
+            <form id="formDataTambahan" method="post" action="<?= base_url('graduate/data_tambahan') ?>">
+                <?= csrf_field() ?>
+                <p class="small text-muted mb-3">Perbarui nomor HP, Gmail, dan LinkedIn Anda bila berubah. Gmail ini dipakai sebagai tujuan notifikasi sistem, termasuk saat SKL resmi siap diunduh.</p>
+                <?= view('The-Graduate-Web/mahasiswa/_data_tambahan_fields', ['prefill' => $prefillDataTambahan ?? ['no_hp' => '', 'email' => $emailNotifikasi ?? '', 'linkedin' => '']]) ?>
+                <div class="text-right mt-3">
+                    <button type="submit" class="btn btn-primary" id="btnSimpanDataTambahan">
+                        <i class="fas fa-save fa-fw"></i> Simpan Data Tambahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+<?php endif; ?>
 
 <!-- Modal Upload Berkas SKL -->
 <div class="modal fade" id="modalUploadBerkas" tabindex="-1" role="dialog" aria-labelledby="modalUploadBerkasLabel" aria-hidden="true">
@@ -513,6 +524,43 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
                     return false;
                 }
                 $('#alertKirim').addClass('d-none');
+
+                if (!validasiDataTambahan($(this))) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+
+            // B-32: validasi Data Tambahan (HP Indonesia, format email, LinkedIn opsional) sebelum dikirim.
+            function validasiDataTambahan($form) {
+                var hp       = $.trim($form.find('[name="no_hp"]').val() || '').replace(/[\s.\-()]/g, '');
+                var email    = $.trim($form.find('[name="email_notifikasi"]').val() || '');
+                var linkedin = $.trim($form.find('[name="linkedin"]').val() || '');
+                var pesan    = '';
+
+                if (hp.indexOf('+62') === 0) { hp = '0' + hp.substring(3); } else if (hp.indexOf('62') === 0) { hp = '0' + hp.substring(2); }
+
+                if (!/^08[1-9]\d{7,12}$/.test(hp)) {
+                    pesan = 'Nomor HP harus nomor seluler Indonesia yang diawali 08 atau +628 (10-15 digit).';
+                } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    pesan = 'Format Gmail tidak valid.';
+                } else if (linkedin !== '' && !/^(https?:\/\/)?([a-z]{2,3}\.|www\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%]{3,100}\/?([?#].*)?$/i.test(linkedin)) {
+                    pesan = 'URL LinkedIn harus berupa tautan profil, contoh: https://www.linkedin.com/in/nama-anda';
+                }
+
+                if (pesan !== '') {
+                    Swal.fire({ icon: 'warning', title: 'Data Tambahan Belum Valid', text: pesan, confirmButtonColor: '#1C476C' });
+                    return false;
+                }
+
+                return true;
+            }
+
+            $('#formDataTambahan').on('submit', function (e) {
+                if (!validasiDataTambahan($(this))) {
+                    e.preventDefault();
+                    return false;
+                }
             });
         });
     </script>

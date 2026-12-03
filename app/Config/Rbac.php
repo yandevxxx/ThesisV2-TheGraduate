@@ -249,6 +249,10 @@ class Rbac extends BaseConfig
             'togglestatus' => ['admin', 'tendik', 'staf'],
             'reorder'      => ['admin', 'tendik', 'staf'],
         ],
+        // B-32: data tambahan kontak (HP baru, LinkedIn, Gmail) untuk mahasiswa & alumni.
+        'datatambahancontroller' => [
+            'simpan' => ['mahasiswa', 'alumni'],
+        ],
         'pendaftaranwisudacontroller' => [
             '*'                           => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'index'                       => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],

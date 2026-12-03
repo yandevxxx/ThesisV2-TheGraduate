@@ -154,6 +154,73 @@ final class GraduateInputValidator
     }
 
     /**
+     * B-32: validasi nomor HP seluler Indonesia. Menerima 08..., +628..., atau 628...
+     * (spasi, titik, tanda hubung, dan kurung diabaikan) lalu dinormalisasi menjadi 08...
+     * Panjang hasil 10-15 digit.
+     *
+     * @return array{valid: bool, value: string, error: string|null}
+     */
+    public static function validateNoHpIndonesia(?string $raw, bool $required = true, string $label = 'Nomor HP'): array
+    {
+        $clean = trim((string) $raw);
+
+        if ($clean === '') {
+            if (! $required) {
+                return ['valid' => true, 'value' => '', 'error' => null];
+            }
+
+            return ['valid' => false, 'value' => '', 'error' => "{$label} wajib diisi."];
+        }
+
+        $digits = preg_replace('/[\s.\-()]/', '', $clean);
+        if (strpos($digits, '+62') === 0) {
+            $digits = '0' . substr($digits, 3);
+        } elseif (strpos($digits, '62') === 0) {
+            $digits = '0' . substr($digits, 2);
+        }
+
+        if (! preg_match('/^08[1-9]\d{7,12}$/', $digits)) {
+            return [
+                'valid' => false,
+                'value' => $clean,
+                'error' => "{$label} harus nomor seluler Indonesia yang diawali 08 atau +628 (10-15 digit).",
+            ];
+        }
+
+        return ['valid' => true, 'value' => $digits, 'error' => null];
+    }
+
+    /**
+     * B-32: validasi URL profil LinkedIn (opsional). Menerima dengan/tanpa https:// dan www.,
+     * lalu dinormalisasi menjadi https://www.linkedin.com/in/<nama>.
+     *
+     * @return array{valid: bool, value: string, error: string|null}
+     */
+    public static function validateLinkedin(?string $raw, bool $required = false): array
+    {
+        $clean = trim((string) $raw);
+
+        if ($clean === '') {
+            if (! $required) {
+                return ['valid' => true, 'value' => '', 'error' => null];
+            }
+
+            return ['valid' => false, 'value' => '', 'error' => 'URL LinkedIn wajib diisi.'];
+        }
+
+        if (strlen($clean) > 255
+            || ! preg_match('~^(?:https?://)?(?:[a-z]{2,3}\.|www\.)?linkedin\.com/in/([A-Za-z0-9\-_%]{3,100})/?(?:[?#].*)?$~i', $clean, $m)) {
+            return [
+                'valid' => false,
+                'value' => $clean,
+                'error' => 'URL LinkedIn harus berupa tautan profil, contoh: https://www.linkedin.com/in/nama-anda',
+            ];
+        }
+
+        return ['valid' => true, 'value' => 'https://www.linkedin.com/in/' . $m[1], 'error' => null];
+    }
+
+    /**
      * Validate IPK: decimal 0.00 - 4.00.
      *
      * @return array{valid: bool, value: float|null, error: string|null}

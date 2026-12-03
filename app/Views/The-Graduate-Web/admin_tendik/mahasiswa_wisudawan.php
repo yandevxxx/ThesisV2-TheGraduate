@@ -118,7 +118,10 @@ $formatDate = static function (?string $date): string {
                                     <?php endif; ?>
                                 </td>
                                 <td class="align-middle font-weight-bold text-gray-900"><?= esc($m['npm']) ?></td>
-                                <td class="align-middle font-weight-bold text-gray-800"><?= esc($m['nama']) ?></td>
+                                <td class="align-middle font-weight-bold text-gray-800">
+                                    <?= esc($m['nama']) ?>
+                                    <?= view('The-Graduate-Web/admin_tendik/_kontak_data_tambahan', ['m' => $m, 'dataTambahan' => ($dataTambahanMap ?? [])[(string) $m['npm']] ?? null]) ?>
+                                </td>
                                 <td class="align-middle"><?= esc($m['prodi'] ?? '-') ?></td>
                                 <td class="text-center align-middle">
                                     <span class="badge badge-light border text-dark px-2 py-1"><?= esc($m['kode_semester'] ?? '-') ?></span>

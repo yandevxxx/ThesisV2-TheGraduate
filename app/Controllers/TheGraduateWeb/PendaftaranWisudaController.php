@@ -222,6 +222,13 @@ class PendaftaranWisudaController extends BaseController
         }
         $email = $emailCheck['value'];
 
+        // B-32: LinkedIn opsional, dinormalisasi menjadi https://www.linkedin.com/in/<nama>
+        $linkedinCheck = GraduateInputValidator::validateLinkedin((string) $this->request->getPost('linkedin'), false);
+        if (! $linkedinCheck['valid']) {
+            return $this->rejectBiodataInput('LinkedIn Tidak Valid', (string) $linkedinCheck['error'], $redirectUrl);
+        }
+        $linkedin = $linkedinCheck['value'];
+
         // Program studi resmi mengikuti data master mahasiswa / plottingan SK Yudisium
         $prodi = trim((string) $this->request->getPost('prodi'));
         try {
@@ -387,6 +394,10 @@ class PendaftaranWisudaController extends BaseController
             $db = \Config\Database::connect();
             if ($db->fieldExists('jenis_tugas_akhir', 'pendaftaran_wisuda')) {
                 $dataSimpan['jenis_tugas_akhir'] = $jenisTugasAkhir;
+            }
+            // B-32: LinkedIn hanya disimpan bila migrasi kolomnya sudah dijalankan
+            if ($db->fieldExists('linkedin', 'pendaftaran_wisuda')) {
+                $dataSimpan['linkedin'] = $linkedin !== '' ? $linkedin : null;
             }
         } catch (\Throwable $e) {
             $dataSimpan['jenis_tugas_akhir'] = $jenisTugasAkhir;
@@ -874,6 +885,7 @@ class PendaftaranWisudaController extends BaseController
             'noHp'             => $pendaftaran['no_hp'] ?? '',
             'noTelepon'        => $pendaftaran['no_telepon'] ?? '',
             'email'            => $email,
+            'linkedin'         => $pendaftaran['linkedin'] ?? '',
             'prodi'            => $prodi ?: 'Teknik Informatika',
             'totalSks'         => $sks,
             'ipk'              => $ipk,
@@ -1489,6 +1501,12 @@ class PendaftaranWisudaController extends BaseController
                 'group'   => 'Data Diri',
                 'type'    => 'string',
                 'default' => true,
+            ],
+            'linkedin' => [
+                'label'   => 'LinkedIn',
+                'group'   => 'Data Diri',
+                'type'    => 'string',
+                'default' => false,
             ],
             'alamat' => [
                 'label'   => 'Alamat Lengkap',

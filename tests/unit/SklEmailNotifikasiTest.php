@@ -23,7 +23,7 @@ final class SklEmailNotifikasiTest extends CIUnitTestCase
 
     private const TABLES = [
         'pengajuan_skl', 'mahasiswa_terplot_sk_yudisium', 'jawaban_tracer_studi_awal',
-        'pendaftaran_wisuda', 'persyaratan_skl', 'berkas_pengajuan_skl',
+        'pendaftaran_wisuda', 'persyaratan_skl', 'berkas_pengajuan_skl', 'data_tambahan_mahasiswa',
     ];
 
     protected function setUp(): void
@@ -31,6 +31,7 @@ final class SklEmailNotifikasiTest extends CIUnitTestCase
         parent::setUp();
 
         require_once APPPATH . 'Database/Migrations/2026-12-03-090000_AddEmailToPengajuanSkl.php';
+        require_once APPPATH . 'Database/Migrations/2026-12-03-120000_CreateDataTambahanMahasiswaTable.php';
 
         $forge = \Config\Database::forge();
         foreach (self::TABLES as $table) {
@@ -53,6 +54,7 @@ final class SklEmailNotifikasiTest extends CIUnitTestCase
             'created_at' => $dt, 'updated_at' => $dt,
         ]);
         (new AddEmailToPengajuanSkl(\Config\Database::forge()))->up();
+        (new \App\Database\Migrations\CreateDataTambahanMahasiswaTable(\Config\Database::forge()))->up();
 
         $this->buatTabel('mahasiswa_terplot_sk_yudisium', [
             'id' => $id, 'npm' => $vc(20), 'nama' => $vc(), 'id_prodi' => ['type' => 'INT', 'null' => true],
@@ -120,7 +122,7 @@ final class SklEmailNotifikasiTest extends CIUnitTestCase
      */
     public function testPengajuanDitolakBilaEmailKosongAtauTidakValid(string $email): void
     {
-        $response = $this->controller('post', ['email_notifikasi' => $email])->submit();
+        $response = $this->controller('post', ['email_notifikasi' => $email, 'no_hp' => '081234567890'])->submit();
 
         $this->assertStringContainsString('graduate/skl', $response->getHeaderLine('Location'));
         $flash = session()->getFlashdata('message');
@@ -140,12 +142,61 @@ final class SklEmailNotifikasiTest extends CIUnitTestCase
 
     public function testEmailPengajuanTersimpan(): void
     {
-        $this->controller('post', ['email_notifikasi' => '  budi.notif@gmail.com '])->submit();
+        $this->controller('post', ['email_notifikasi' => '  budi.notif@gmail.com ', 'no_hp' => '081234567890'])->submit();
 
         $row = \Config\Database::connect()->table('pengajuan_skl')->where('npm', self::NPM)->get()->getRowArray();
         $this->assertIsArray($row, 'Pengajuan harus tersimpan');
         $this->assertSame('budi.notif@gmail.com', $row['email']);
         $this->assertSame('menunggu', $row['status']);
+    }
+
+    /**
+     * B-32: isian Gmail SKL diganti bagian Data Tambahan (HP baru, Gmail, LinkedIn).
+     */
+    public function testFormSklMenampilkanBagianDataTambahan(): void
+    {
+        $html = $this->controller('get', [])->index();
+
+        $this->assertIsString($html);
+        $this->assertStringContainsString('id="sectionDataTambahan"', $html);
+        $this->assertStringContainsString('name="no_hp"', $html);
+        $this->assertStringContainsString('name="linkedin"', $html);
+        $this->assertStringNotContainsString('id="cardDataTambahan"', $html, 'Form pembaruan terpisah hanya muncul setelah SKL terkunci');
+    }
+
+    public function testPengajuanSklDitolakBilaNomorHpTidakValid(): void
+    {
+        $this->controller('post', ['email_notifikasi' => 'budi@gmail.com', 'no_hp' => '021555123'])->submit();
+
+        $this->assertSame('Nomor HP Tidak Valid', session()->getFlashdata('message')['title'] ?? null);
+        $this->assertSame(0, \Config\Database::connect()->table('pengajuan_skl')->countAllResults());
+    }
+
+    public function testPengajuanSklMenyimpanDataTambahan(): void
+    {
+        $this->controller('post', [
+            'email_notifikasi' => 'budi.notif@gmail.com', 'no_hp' => '+62 812 3456 7890', 'linkedin' => 'linkedin.com/in/budi-santoso',
+        ])->submit();
+
+        $row = \Config\Database::connect()->table('data_tambahan_mahasiswa')->where('npm', self::NPM)->get()->getRowArray();
+        $this->assertIsArray($row);
+        $this->assertSame('081234567890', $row['no_hp']);
+        $this->assertSame('budi.notif@gmail.com', $row['email']);
+        $this->assertSame('https://www.linkedin.com/in/budi-santoso', $row['linkedin']);
+    }
+
+    public function testSetelahSklTerkunciDataTambahanTetapBisaDiperbarui(): void
+    {
+        \Config\Database::connect()->table('pengajuan_skl')->insert([
+            'npm' => self::NPM, 'nama' => 'Budi Santoso', 'email' => 'budi.lama@gmail.com', 'status' => 'proses',
+        ]);
+
+        $html = $this->controller('get', [])->index();
+
+        $this->assertIsString($html);
+        $this->assertStringContainsString('id="cardDataTambahan"', $html);
+        $this->assertStringContainsString('graduate/data_tambahan', $html);
+        $this->assertStringContainsString('value="budi.lama@gmail.com"', html_entity_decode($html, ENT_QUOTES | ENT_HTML5));
     }
 
     public function testNotifikasiMemprioritaskanEmailPengajuanLaluBiodata(): void

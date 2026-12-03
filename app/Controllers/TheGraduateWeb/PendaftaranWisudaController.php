@@ -523,12 +523,24 @@ class PendaftaranWisudaController extends BaseController
             $pendaftaran = $this->pendaftaranModel->find($draftId);
         }
 
-        $persyaratanId   = (int) $this->request->getPost('persyaratan_id');
-        $namaPersyaratan = trim((string) $this->request->getPost('nama_persyaratan'));
-        if ($namaPersyaratan === '') {
+        // B-31: aturan tipe/ukuran & nama dokumen selalu diambil dari master persyaratan yang AKTIF,
+        // bukan dari isian browser (mencegah bypass validasi per dokumen).
+        $persyaratanId = (int) $this->request->getPost('persyaratan_id');
+        $syarat        = $persyaratanId > 0 ? (new PersyaratanWisudaModel())->find($persyaratanId) : null;
+        if (! is_array($syarat) || strtoupper((string) ($syarat['status'] ?? '')) !== 'AKTIF') {
             return $this->response->setJSON([
                 'success'    => false,
-                'message'    => 'Nama dokumen persyaratan tidak valid',
+                'message'    => 'Dokumen persyaratan tidak valid atau sudah tidak aktif.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+        $namaPersyaratan = (string) $syarat['nama'];
+
+        if (self::isPersyaratanSkl($syarat)) {
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => 'Dokumen SKL diisi otomatis dari SKL resmi yang diterbitkan Staf dan tidak perlu diunggah manual.',
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash(),
             ]);
@@ -554,23 +566,9 @@ class PendaftaranWisudaController extends BaseController
             ]);
         }
 
-        $maxAllowedKb = 5120;
-        $allowedExts  = ['pdf', 'jpg', 'jpeg', 'png'];
-
-        if ($persyaratanId > 0) {
-            $syarat = (new PersyaratanWisudaModel())->find($persyaratanId);
-            if ($syarat) {
-                if (! empty($syarat['tipe_file'])) {
-                    $customExts = array_filter(array_map('trim', explode(',', strtolower($syarat['tipe_file']))));
-                    if (! empty($customExts)) {
-                        $allowedExts = $customExts;
-                    }
-                }
-                if (! empty($syarat['max_size_kb']) && (int) $syarat['max_size_kb'] > 0) {
-                    $maxAllowedKb = (int) $syarat['max_size_kb'];
-                }
-            }
-        }
+        $aturan       = self::aturanUnggahPersyaratan($syarat);
+        $allowedExts  = $aturan['exts'];
+        $maxAllowedKb = $aturan['maxKb'];
 
         $file      = $this->request->getFile('file_berkas') ?? $this->request->getFile('file');
         $fileCheck = GraduateInputValidator::validateUploadedFile($file, $allowedExts, $maxAllowedKb, 'Berkas');
@@ -736,6 +734,15 @@ class PendaftaranWisudaController extends BaseController
             return $this->response->setJSON([
                 'success'    => false,
                 'message'    => 'Berkas persyaratan sedang dalam antrean verifikasi Staf dan tidak dapat dihapus.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        if (self::isBerkasSklOtomatis((string) ($berkas['nama_file'] ?? ''))) {
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => 'Dokumen SKL diisi otomatis dari SKL resmi dan tidak dapat dihapus.',
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash(),
             ]);
@@ -1139,6 +1146,16 @@ class PendaftaranWisudaController extends BaseController
             $persyaratanModel = new PersyaratanWisudaModel();
             $persyaratanAktif = $persyaratanModel->getPersyaratanAktif();
 
+            // B-31: dokumen SKL diisi otomatis dari SKL resmi yang sudah terbit.
+            $this->sinkronkanBerkasSklOtomatis($npm, $pendaftaran, $pengajuanSkl, $persyaratanAktif);
+
+            $sklOtomatisIds = [];
+            foreach ($persyaratanAktif as $syarat) {
+                if (self::isPersyaratanSkl($syarat)) {
+                    $sklOtomatisIds[] = (int) $syarat['id'];
+                }
+            }
+
             $berkasMap            = [];
             $jumlahBerkasDiunggah = 0;
             if ($pendaftaran !== null) {
@@ -1159,6 +1176,7 @@ class PendaftaranWisudaController extends BaseController
                 'statusSkl'            => $statusSkl,
                 'isSklApproved'        => $isSklApproved,
                 'syaratPendaftaran'    => $syaratPendaftaran,
+                'sklOtomatisIds'       => $sklOtomatisIds,
             ]);
         }
 
@@ -1217,6 +1235,11 @@ class PendaftaranWisudaController extends BaseController
             return redirect()->to(base_url('graduate/berkas_wisuda'));
         }
 
+        // B-31: pastikan dokumen SKL sudah terisi otomatis dari SKL resmi sebelum cek kelengkapan.
+        $persyaratanModel = new PersyaratanWisudaModel();
+        $persyaratanAktif = $persyaratanModel->getPersyaratanAktif();
+        $this->sinkronkanBerkasSklOtomatis($npm, $pendaftaran, $this->getPengajuanSklByNpm($npm), $persyaratanAktif);
+
         $berkasRows = $this->berkasModel->getByPendaftaranId((int) $pendaftaran['id']);
         if (empty($berkasRows)) {
             session()->setFlashdata('message', [
@@ -1228,9 +1251,7 @@ class PendaftaranWisudaController extends BaseController
         }
 
         // Cek persyaratan wajib
-        $persyaratanModel = new PersyaratanWisudaModel();
-        $persyaratanAktif = $persyaratanModel->getPersyaratanAktif();
-        $berkasMap        = $this->berkasModel->getBerkasMapByPendaftaranId((int) $pendaftaran['id']);
+        $berkasMap       = $this->berkasModel->getBerkasMapByPendaftaranId((int) $pendaftaran['id']);
 
         $missingWajib = [];
         foreach ($persyaratanAktif as $syarat) {
@@ -1992,6 +2013,120 @@ class PendaftaranWisudaController extends BaseController
         }
 
         return null;
+    }
+
+    /**
+     * B-31: aturan unggah (ekstensi & ukuran maksimal) sebuah persyaratan wisuda.
+     *
+     * @return array{exts: string[], maxKb: int}
+     */
+    public static function aturanUnggahPersyaratan(array $syarat): array
+    {
+        $exts = [];
+        foreach (explode(',', strtolower((string) ($syarat['tipe_file'] ?? ''))) as $ext) {
+            $ext = trim($ext, " .\t\n\r\0\x0B");
+            if ($ext !== '') {
+                $exts[] = $ext;
+            }
+        }
+
+        $maxKb = (int) ($syarat['max_size_kb'] ?? 0);
+
+        return [
+            'exts'  => $exts !== [] ? array_values(array_unique($exts)) : ['pdf', 'jpg', 'jpeg', 'png'],
+            'maxKb' => $maxKb > 0 ? $maxKb : 5120,
+        ];
+    }
+
+    /**
+     * B-31: persyaratan SKL tidak diunggah manual, melainkan diisi otomatis dari SKL resmi.
+     */
+    public static function isPersyaratanSkl(array $syarat): bool
+    {
+        $nama = (string) ($syarat['nama'] ?? '');
+
+        return (bool) preg_match('/\bSKL\b|surat\s+keterangan\s+(kelulusan|lulus)\b/i', $nama);
+    }
+
+    /**
+     * Penanda nama berkas salinan SKL resmi (dibuat oleh sistem, bukan unggahan mahasiswa).
+     */
+    public static function isBerkasSklOtomatis(string $namaFile): bool
+    {
+        return (bool) preg_match('/^berkas_[A-Za-z0-9]+_skl_resmi_[a-f0-9]{12}\.[a-z0-9]+$/', $namaFile);
+    }
+
+    public static function namaBerkasSklOtomatis(string $npm, string $fileSkl): string
+    {
+        $ext = strtolower(pathinfo($fileSkl, PATHINFO_EXTENSION)) ?: 'pdf';
+
+        return 'berkas_' . $npm . '_skl_resmi_' . substr(sha1($fileSkl), 0, 12) . '.' . $ext;
+    }
+
+    /**
+     * B-31: isi dokumen persyaratan SKL secara otomatis dengan salinan SKL resmi yang sudah terbit.
+     * Hanya berjalan saat berkas masih dapat diubah (DRAFT / DITOLAK). Idempoten.
+     */
+    protected function sinkronkanBerkasSklOtomatis(string $npm, ?array $pendaftaran, ?array $pengajuanSkl, array $persyaratanAktif): void
+    {
+        if ($pendaftaran === null || ! self::isSklTerbit($pengajuanSkl)) {
+            return;
+        }
+
+        $statusBerkas = strtoupper((string) ($pendaftaran['status_berkas'] ?? 'DRAFT'));
+        if (! in_array($statusBerkas, ['', 'DRAFT', 'DITOLAK'], true)) {
+            return;
+        }
+
+        $fileSkl = basename((string) $pengajuanSkl['file_skl']);
+        $sumber  = GraduateInputValidator::resolveGraduateUploadPath('skl_resmi', $fileSkl);
+        if ($sumber === null) {
+            log_message('warning', '[PendaftaranWisuda] SKL resmi ' . $fileSkl . ' tidak ditemukan untuk NPM ' . $npm);
+            return;
+        }
+
+        $pendaftaranId = (int) $pendaftaran['id'];
+        $namaBaru      = self::namaBerkasSklOtomatis($npm, $fileSkl);
+        $targetDir     = GraduateInputValidator::graduateUploadDir('berkas');
+
+        foreach ($persyaratanAktif as $syarat) {
+            if (! self::isPersyaratanSkl($syarat)) {
+                continue;
+            }
+
+            $existing = $this->berkasModel->getByPendaftaranAndPersyaratan($pendaftaranId, (int) $syarat['id'])
+                ?? $this->berkasModel->getByPendaftaranAndNama($pendaftaranId, (string) $syarat['nama']);
+
+            $targetPath = rtrim($targetDir, '\\/') . DIRECTORY_SEPARATOR . $namaBaru;
+            if ($existing !== null && ($existing['nama_file'] ?? '') === $namaBaru && is_file($targetPath)) {
+                continue; // sudah sinkron
+            }
+
+            if (! is_dir($targetDir)) {
+                @mkdir($targetDir, 0755, true);
+            }
+            if (! is_file($targetPath) && ! @copy($sumber, $targetPath)) {
+                log_message('error', '[PendaftaranWisuda] Gagal menyalin SKL resmi ke berkas wisuda NPM ' . $npm);
+                continue;
+            }
+
+            $data = [
+                'persyaratan_id'   => (int) $syarat['id'],
+                'nama_persyaratan' => (string) $syarat['nama'],
+                'nama_file'        => $namaBaru,
+                'ukuran_kb'        => (int) round(((int) @filesize($targetPath)) / 1024),
+                'status_berkas'    => 'MENUNGGU',
+            ];
+
+            if ($existing !== null) {
+                if (($existing['nama_file'] ?? '') !== $namaBaru) {
+                    GraduateInputValidator::deleteGraduateUploadFiles('berkas', (string) ($existing['nama_file'] ?? ''));
+                }
+                $this->berkasModel->update((int) $existing['id'], $data);
+            } else {
+                $this->berkasModel->insert($data + ['pendaftaran_id' => $pendaftaranId]);
+            }
+        }
     }
 
     public function previewBerkas($fileName = null)

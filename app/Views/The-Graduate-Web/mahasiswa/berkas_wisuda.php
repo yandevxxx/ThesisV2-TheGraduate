@@ -123,7 +123,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
 <div class="card shadow mb-4">
     <div class="card-header py-3 d-sm-flex align-items-center justify-content-between">
         <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-file-alt mr-1"></i> Daftar Dokumen Persyaratan Wisuda</h6>
-        <span class="small text-muted">Format: PDF / JPG / PNG (Maksimal 5 MB per berkas)</span>
+        <span class="small text-muted">Format &amp; ukuran maksimal mengikuti ketentuan tiap dokumen</span>
     </div>
     <div class="card-body">
         <div class="table-responsive">
@@ -156,6 +156,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                             $tipeFileStr = strtolower((string) ($syarat['tipe_file'] ?? 'pdf,jpg,jpeg,png'));
                             $maxSizeKb   = (int) ($syarat['max_size_kb'] ?? 5120);
                             $maxSizeMb   = round($maxSizeKb / 1024, 1);
+                            $isSklOtomatis = in_array((int) $idSyarat, array_map('intval', $sklOtomatisIds ?? []), true);
                         ?>
                         <tr class="dokumen-row text-center align-middle" 
                             data-persyaratan-id="<?= esc($idSyarat) ?>" 
@@ -166,6 +167,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                             data-tipe="<?= esc($tipeFileStr) ?>"
                             data-max-kb="<?= $maxSizeKb ?>"
                             data-max-mb="<?= $maxSizeMb ?>"
+                            data-skl-otomatis="<?= $isSklOtomatis ? '1' : '0' ?>"
                             data-can-modify="<?= $canModify ? '1' : '0' ?>">
                             <td><?= $no++ ?></td>
                             <td class="text-left">
@@ -173,9 +175,15 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                                 <?php if (!empty($syarat['keterangan'])): ?>
                                     <small class="d-block text-muted"><?= esc($syarat['keterangan']) ?></small>
                                 <?php endif; ?>
-                                <small class="d-block text-muted mt-1">
-                                    <i class="fas fa-file-alt mr-1"></i>Format: <span class="text-uppercase"><?= esc(str_replace(',', ', ', $tipeFileStr)) ?></span> (Maks. <?= $maxSizeMb ?> MB)
-                                </small>
+                                <?php if ($isSklOtomatis): ?>
+                                    <small class="d-block text-info mt-1 skl-otomatis-info">
+                                        <i class="fas fa-magic mr-1"></i>Diisi otomatis dari SKL resmi setelah SKL terbit. Tidak perlu diunggah manual.
+                                    </small>
+                                <?php else: ?>
+                                    <small class="d-block text-muted mt-1">
+                                        <i class="fas fa-file-alt mr-1"></i>Format: <span class="text-uppercase"><?= esc(str_replace(',', ', ', $tipeFileStr)) ?></span> (Maks. <?= $maxSizeMb ?> MB)
+                                    </small>
+                                <?php endif; ?>
                             </td>
                             <td>
                                 <?php if (!empty($syarat['is_wajib'])): ?>
@@ -192,7 +200,20 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                                 <?php endif; ?>
                             </td>
                             <td class="aksi-cell">
-                                <?php if ($sudahUpload): ?>
+                                <?php if ($isSklOtomatis): ?>
+                                    <?php if ($sudahUpload): ?>
+                                        <a href="<?= base_url('graduate/berkas/view/' . $berkasRow['nama_file']) ?>" target="_blank" class="btn btn-sm btn-info py-1 px-2" title="Lihat SKL">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <span class="badge badge-light border text-info ml-1 py-1 px-2" title="Diisi otomatis dari SKL resmi">
+                                            <i class="fas fa-magic fa-xs mr-1"></i>Otomatis
+                                        </span>
+                                    <?php else: ?>
+                                        <button type="button" class="btn btn-sm btn-secondary py-1 px-3" disabled title="Terisi otomatis setelah SKL resmi terbit">
+                                            <i class="fas fa-hourglass-half mr-1"></i> Menunggu SKL
+                                        </button>
+                                    <?php endif; ?>
+                                <?php elseif ($sudahUpload): ?>
                                     <a href="<?= base_url('graduate/berkas/view/' . $berkasRow['nama_file']) ?>" target="_blank" class="btn btn-sm btn-info py-1 px-2" title="Lihat Berkas">
                                         <i class="fas fa-eye"></i>
                                     </a>
@@ -401,6 +422,37 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                         icon: 'warning',
                         title: 'File Belum Dipilih',
                         text: 'Silakan pilih file berkas terlebih dahulu.',
+                        confirmButtonColor: '#1C476C'
+                    });
+                    return;
+                }
+
+                // B-31: cek format & ukuran per dokumen di browser sebelum diunggah (server tetap memvalidasi ulang).
+                var fileDipilih = fileInput.files[0];
+                var tipeDok     = activeTargetRow ? (activeTargetRow.attr('data-tipe') || 'pdf,jpg,jpeg,png') : 'pdf,jpg,jpeg,png';
+                var maxKbDok    = activeTargetRow ? parseInt(activeTargetRow.attr('data-max-kb') || '5120', 10) : 5120;
+                var maxMbDok    = activeTargetRow ? (activeTargetRow.attr('data-max-mb') || '5') : '5';
+                var extDiizinkan = tipeDok.toLowerCase().split(',').map(function (ext) {
+                    return $.trim(ext).replace(/^\./, '');
+                }).filter(function (ext) { return ext !== ''; });
+                var namaDipilih = (fileDipilih.name || '').toLowerCase();
+                var extDipilih  = namaDipilih.lastIndexOf('.') > -1 ? namaDipilih.substring(namaDipilih.lastIndexOf('.') + 1) : '';
+
+                if (extDiizinkan.indexOf(extDipilih) === -1) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Format File Tidak Sesuai',
+                        text: 'Format yang diperbolehkan untuk dokumen ini: ' + extDiizinkan.join(', ').toUpperCase() + '.',
+                        confirmButtonColor: '#1C476C'
+                    });
+                    return;
+                }
+
+                if (maxKbDok > 0 && fileDipilih.size > maxKbDok * 1024) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Ukuran File Terlalu Besar',
+                        text: 'Ukuran file ' + (fileDipilih.size / 1048576).toFixed(1) + ' MB melebihi batas maksimal ' + maxMbDok + ' MB untuk dokumen ini.',
                         confirmButtonColor: '#1C476C'
                     });
                     return;

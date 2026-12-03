@@ -24,7 +24,8 @@ final class PendaftaranWisudaKirimVerifikasiTest extends CIUnitTestCase
         'mahasiswa_terplot_sk_yudisium', 'jawaban_tracer_studi_awal', 'pengajuan_skl',
     ];
 
-    private int $pendaftaranId;
+    /** @var int */
+    private $pendaftaranId;
 
     protected function setUp(): void
     {

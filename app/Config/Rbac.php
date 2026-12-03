@@ -149,7 +149,8 @@ class Rbac extends BaseConfig
             'previewberkas'                 => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'previewfoto'                   => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'belum_mendaftar'          => ['admin', 'tendik', 'staf', 'fakultas'],
-            'pengambilan_ijazah'       => ['mahasiswa'],
+            'pengambilan_ijazah'       => ['mahasiswa', 'alumni'],
+            'pengambilanijazahsubmit'  => ['mahasiswa', 'alumni'],
             'tracer_studi'             => ['mahasiswa'],
             'tracerstudi'              => ['mahasiswa'],
             'tracerstudisubmit'        => ['mahasiswa'],
@@ -253,6 +254,12 @@ class Rbac extends BaseConfig
         // B-32: data tambahan kontak (HP baru, LinkedIn, Gmail) untuk mahasiswa & alumni.
         'datatambahancontroller' => [
             'simpan' => ['mahasiswa', 'alumni'],
+        ],
+        // B-42: form pengambilan ijazah khusus mahasiswa/alumni berstatus wisudawan.
+        'pengambilanijazahcontroller' => [
+            'index'         => ['mahasiswa', 'alumni'],
+            'submit'        => ['mahasiswa', 'alumni'],
+            'previewberkas' => ['mahasiswa', 'alumni', 'admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi'],
         ],
         'pendaftaranwisudacontroller' => [
             '*'                           => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],

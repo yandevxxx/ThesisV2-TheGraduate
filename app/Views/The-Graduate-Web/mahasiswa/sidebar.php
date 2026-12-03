@@ -4,8 +4,9 @@ $sidebarUser = session()->get('user_session') ?: [];
 $sidebarNpm  = $sidebarUser['npm'] ?? $sidebarUser['id'] ?? null;
 $isPlottedStudent = false;
 $hasCompletedTracerAwal = false;
-$isBiodataApproved = false;
-$isBerkasApproved = false;
+$isBiodataApproved   = false;
+$isBerkasApproved    = false;
+$isWisudawanApproved = false;
 if ($sidebarNpm) {
     $db = \Config\Database::connect();
     if ($db->tableExists('mahasiswa_terplot_sk_yudisium')) {
@@ -24,8 +25,9 @@ if ($sidebarNpm) {
             ->orderBy('id', 'DESC')
             ->get()
             ->getRowArray();
-        $isBiodataApproved = (strtoupper((string) ($rowPendaftaran['status_biodata'] ?? '')) === 'DISETUJUI');
-        $isBerkasApproved  = (strtoupper((string) ($rowPendaftaran['status_berkas'] ?? '')) === 'DISETUJUI');
+        $isBiodataApproved   = (strtoupper((string) ($rowPendaftaran['status_biodata'] ?? '')) === 'DISETUJUI');
+        $isBerkasApproved    = (strtoupper((string) ($rowPendaftaran['status_berkas'] ?? '')) === 'DISETUJUI');
+        $isWisudawanApproved = (strtoupper((string) ($rowPendaftaran['status_wisudawan'] ?? '')) === 'DISETUJUI');
     }
 }
 ?>
@@ -91,10 +93,10 @@ if ($sidebarNpm) {
     $sklLockTitle = $tracerDependentLocked
         ? $tracerDependentLockTitle
         : (! $isBiodataApproved ? 'Biodata belum disetujui (Terkunci)' : '');
-    $ijazahLocked = ($tracerDependentLocked || ! $isBerkasApproved);
+    $ijazahLocked = ($tracerDependentLocked || ! $isWisudawanApproved);
     $ijazahLockTitle = $tracerDependentLocked
         ? $tracerDependentLockTitle
-        : (! $isBerkasApproved ? 'Berkas wisuda belum dikumpulkan dan disetujui (Terkunci)' : '');
+        : (! $isWisudawanApproved ? 'Hanya dapat dibuka setelah berstatus Wisudawan (Terkunci)' : '');
     ?>
     <li class="nav-item <?= (uri_string() === 'graduate/biodata_wisuda' || uri_string() === 'graduate/pendaftaran_wisuda') ? 'active' : '' ?>">
         <a class="nav-link py-2 d-flex align-items-center justify-content-between" href="<?= base_url("graduate/biodata_wisuda") ?>" <?= $tracerDependentLocked ? 'title="' . esc($tracerDependentLockTitle) . '"' : '' ?>>

@@ -203,7 +203,7 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             $sidebarAfter = view('The-Graduate-Web/mahasiswa/sidebar');
             $this->assertStringNotContainsString('Isi Tracer Study Awal terlebih dahulu (Terkunci)', $sidebarAfter);
             $this->assertStringContainsString('Biodata belum disetujui (Terkunci)', $sidebarAfter);
-            $this->assertStringContainsString('Berkas wisuda belum dikumpulkan dan disetujui (Terkunci)', $sidebarAfter);
+            $this->assertStringContainsString('Hanya dapat dibuka setelah berstatus Wisudawan (Terkunci)', $sidebarAfter);
 
             // Urutan menu mengikuti alur: Biodata -> SKL -> Berkas Wisuda -> Pengambilan Ijazah
             $posBiodata = strpos($sidebarAfter, 'graduate/biodata_wisuda');
@@ -218,13 +218,14 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             $this->assertLessThan($posBerkas, $posSkl);
             $this->assertLessThan($posIjazah, $posBerkas);
 
-            // 5. Setelah berkas wisuda dikumpulkan dan disetujui (ACC), Pengambilan Ijazah terbuka
+            // 5. Setelah ditetapkan berstatus Wisudawan (B-36), Pengambilan Ijazah terbuka (B-42)
             $db->table('pendaftaran_wisuda')->insert([
                 'npm'               => $npm,
                 'nama'              => 'Mahasiswa Uji Tracer',
                 'status_biodata'    => 'DRAFT',
                 'status_berkas'     => 'DISETUJUI',
-                'status_verifikasi' => 'DRAFT',
+                'status_verifikasi' => 'DISETUJUI',
+                'status_wisudawan'  => 'DISETUJUI',
             ]);
 
             $ijazahHtmlApproved = $graduateController->pengambilan_ijazah();
@@ -232,7 +233,7 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             $this->assertStringContainsString('Formulir Pengambilan Ijazah', $ijazahHtmlApproved);
 
             $sidebarApproved = view('The-Graduate-Web/mahasiswa/sidebar');
-            $this->assertStringNotContainsString('Berkas wisuda belum dikumpulkan dan disetujui (Terkunci)', $sidebarApproved);
+            $this->assertStringNotContainsString('Hanya dapat dibuka setelah berstatus Wisudawan (Terkunci)', $sidebarApproved);
         } finally {
             $db->table('pendaftaran_wisuda')->where('npm', $npm)->delete();
             $db->table('jawaban_tracer_studi_awal')->where('npm', $npm)->delete();

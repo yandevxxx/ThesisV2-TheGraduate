@@ -152,7 +152,25 @@
 
                                 <td><?= $p['status'] ?></td>
 
-                                <td><?= ($p['komentar'] == null) ? "-": $p['komentar'] ?></td>
+                                <td style="min-width: 180px; max-width: 250px;">
+                                <?php if (empty($p['komentar'])) : ?>
+        
+                                <?php else : ?>
+                                <div class="komentar-expandable"
+                                onclick="toggleKomentar(this)"
+                                title="Klik untuk melihat komentar lengkap"
+                                style="cursor: pointer;">
+
+            <div class="komentar-text text-truncate-multiline">
+                <?= esc($p['komentar']) ?>
+            </div>
+
+            <small class="text-primary font-weight-bold komentar-toggle">
+                Lihat selengkapnya
+            </small>
+        </div>
+    <?php endif; ?>
+</td>
 
                                 <td>
 
@@ -189,6 +207,40 @@
 
 
 <?= $this->section("scripts"); ?>
+    
+    <style>
+    .komentar-text {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .komentar-expandable.expanded .komentar-text {
+        display: block;
+        -webkit-line-clamp: unset;
+        overflow: visible;
+    }
+
+    .komentar-toggle {
+        display: inline-block;
+        margin-top: 4px;
+    }
+</style>
+
+<script>
+    function toggleKomentar(element) {
+        element.classList.toggle('expanded');
+
+        const label = element.querySelector('.komentar-toggle');
+
+        label.textContent = element.classList.contains('expanded')
+            ? 'Tutup komentar'
+            : 'Lihat selengkapnya';
+    }
+</script>
 
     <script src="<?= base_url("assets/js/kaprodi/proposal.js");?>"></script>
 

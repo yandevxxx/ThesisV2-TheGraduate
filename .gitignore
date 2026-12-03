@@ -193,3 +193,6 @@ package.json
 package-lock.json
 playwright.config.js
 /e2e/
+
+# Berkas uji manual lokal (tidak di-commit)
+uji-b83/

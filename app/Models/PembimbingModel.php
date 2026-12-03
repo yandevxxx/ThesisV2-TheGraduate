@@ -70,25 +70,26 @@ class PembimbingModel extends Model
 
     }
 
-    public function getAllPembimbingByIdSkripsiAndKodeSemester($idSkripsi, $kode_semester) {
+    public function getAllPembimbingByIdSkripsiAndKodeSemester($idSkripsi, $kode_semester)
+{
+    $db = \Config\Database::connect();
 
-        $db = \Config\Database::connect();
-
-        $sql = "SELECT d.id as id_dosen, d.nama as nama_dosen, d.inisial as inisial_dosen, p.role, p.id as id_pembimbing
-
+    $sql = "SELECT
+        d.id as id_dosen,
+        d.nama as nama_dosen,
+        d.inisial as inisial_dosen,
+        d.email as email_dosen,
+        p.role,
+        p.id as id_pembimbing
         from pembimbing as p
-
         inner join skripsi as s on s.id = p.id_skripsi
-
         inner join dosen as d on d.id = p.id_dosen
-
         where s.id = ? and s.kode_semester = ?";
 
-        $result = $db->query($sql, [$idSkripsi, $kode_semester]);
+    $result = $db->query($sql, [$idSkripsi, $kode_semester]);
 
-        return $result->getResultArray();
-
-    }
+    return $result->getResultArray();
+}
 
 
 

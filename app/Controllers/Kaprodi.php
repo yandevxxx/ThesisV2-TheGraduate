@@ -1420,8 +1420,82 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
     // 2. AMBIL ID YANG BARU SAJA DISIMPAN
     $idBaru = $this->semproModel->getInsertID();
 
+    // Notifikasi untuk Kaprodi
+    $mahasiswa = $this->mahasiswaModel->find($npm);
+
+    if ($mahasiswa && $idBaru) {
+        $db = \Config\Database::connect();
+
+        $db->table('notifikasi_kaprodi')->insert([
+            'id_prodi'        => $mahasiswa['id_prodi'],
+            'kategori'        => 'Tugas Akhir',
+            'jenis_event'     => 'Jadwal Seminar Proposal Baru',
+            'jenis_referensi' => 'seminar_proposal',
+            'referensi_id'    => $idBaru,
+            'pesan'           => 'Jadwal Seminar Proposal mahasiswa '
+                                . $mahasiswa['nama']
+                                . ' telah ditambahkan.',
+            'link'            => base_url('Kaprodi/detailSeminarProposal/' . $idBaru),
+            'is_read'         => 0,
+            'created_at'      => date('Y-m-d H:i:s')
+        ]);
+    }
+    // Kirim email notifikasi jadwal Seminar Proposal kepada Kaprodi TI/PdSI
+        if ($mahasiswa && $idBaru) {
+            $this->kirimEmailNotifikasiKaprodi(
+                $mahasiswa['id_prodi'],
+                'Jadwal Seminar Proposal Baru',
+                'Jadwal Seminar Proposal mahasiswa ' . $mahasiswa['nama'] . ' telah ditambahkan.',
+                base_url('Kaprodi/detailseminarProposal/' . $idBaru)
+            );
+        }
+
+        // Notifikasi kategori Dosen untuk penetapan penguji Seminar Proposal
+    if ($mahasiswa && $idBaru) {
+        $idPenguji1 = $this->request->getPost("dosen_penguji1");
+        $idPenguji2 = $this->request->getPost("dosen_penguji2");
+
+        $penguji1 = $this->dosenModel->find($idPenguji1);
+        $penguji2 = !empty($idPenguji2)
+            ? $this->dosenModel->find($idPenguji2)
+            : null;
+
+        $namaPenguji = [];
+
+        if ($penguji1) {
+            $namaPenguji[] = $penguji1['nama'];
+        }
+
+        if ($penguji2) {
+            $namaPenguji[] = $penguji2['nama'];
+        }
+
+        $db->table('notifikasi_kaprodi')->insert([
+            'id_prodi'        => $mahasiswa['id_prodi'],
+            'kategori'        => 'Dosen',
+            'jenis_event'     => 'Penetapan Dosen Penguji Seminar Proposal',
+            'jenis_referensi' => 'seminar_proposal',
+            'referensi_id'    => $idBaru,
+            'pesan'           => 'Dosen '
+                                . implode(' dan ', $namaPenguji)
+                                . ' ditetapkan sebagai penguji Seminar Proposal mahasiswa '
+                                . $mahasiswa['nama'] . '.',
+            'link'            => base_url('Kaprodi/detailSeminarProposal/' . $idBaru),
+            'is_read'         => 0,
+            'created_at'      => date('Y-m-d H:i:s')
+        ]);
+        // Kirim email notifikasi penetapan dosen penguji Seminar Proposal
+        $this->kirimEmailNotifikasiKaprodi(
+            $mahasiswa['id_prodi'],
+            'Penetapan Dosen Penguji Seminar Proposal',
+            'Dosen ' . implode(' dan ', $namaPenguji)
+                . ' ditetapkan sebagai penguji Seminar Proposal mahasiswa '
+                . $mahasiswa['nama'] . '.',
+            base_url('Kaprodi/detailSeminarProposal/' . $idBaru)
+);
+    }
+
     // 3. PANGGIL FUNGSI KIRIM EMAIL (PENTING!)
-    // Ini yang tadi hilang di kode Anda
     $this->kirimEmailReviewer($idBaru);
 
     session()->setFlashdata("message", ["icon" => "success", "title" => "Jadwal Seminar Proposal Berhasil dibuat", "text" => "Jadwal seminar telah dibuat & Email terkirim ke Reviewer"]);
@@ -1448,7 +1522,8 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
 
 
 
-        $npm = $this->request->getPost("mahasiswa", FILTER_SANITIZE_SPECIAL_CHARS);
+       $mahasiswaInput = $this->request->getPost("mahasiswa", FILTER_SANITIZE_SPECIAL_CHARS);
+        $npm = trim(explode('|', $mahasiswaInput)[0]);
 
         $proposal = $this->proposalModel->getMahasiswaLastProposal($npm);
 
@@ -1461,6 +1536,9 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
 
 
         $mode_sempro = $this->request->getPost("mode_sempro", FILTER_SANITIZE_SPECIAL_CHARS);
+
+        // Ambil data jadwal sebelum diperbarui
+        $jadwalLama = $this->semproModel->find($idSempro);
 
         if ($mode_sempro == 'Sinkronus Daring') {
 
@@ -1492,6 +1570,88 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
            $this->kirimEmailReviewer($idSempro);
 
         }
+
+        // Notifikasi Kaprodi saat jadwal Seminar Proposal diperbarui
+        $mahasiswa = $this->mahasiswaModel->find($npm);
+       
+        if ($mahasiswa) {
+            $db = \Config\Database::connect();
+
+            $db->table('notifikasi_kaprodi')->insert([
+                'id_prodi' => $mahasiswa['id_prodi'],
+                'kategori'        => 'Tugas Akhir',
+                'jenis_event'     => 'Jadwal Seminar Proposal Diperbarui',
+                'jenis_referensi' => 'seminar_proposal',
+                'referensi_id'    => $idSempro,
+                'pesan'           => 'Jadwal Seminar Proposal mahasiswa '
+                                    . $mahasiswa['nama']
+                                    . ' telah diperbarui.',
+                'link'            => base_url('Kaprodi/detailSeminarProposal/' . $idSempro),
+                'is_read'         => 0,
+                'created_at'      => date('Y-m-d H:i:s')
+            ]);
+            // Kirim email notifikasi pembaruan jadwal Seminar Proposal
+$this->kirimEmailNotifikasiKaprodi(
+    $mahasiswa['id_prodi'],
+    'Jadwal Seminar Proposal Diperbarui',
+    'Jadwal Seminar Proposal mahasiswa ' . $mahasiswa['nama'] . ' telah diperbarui.',
+    base_url('Kaprodi/detailSeminarProposal/' . $idSempro)
+);
+
+            // Notifikasi Dosen jika penguji mengalami perubahan
+$idPenguji1 = $this->request->getPost("dosen_penguji1");
+$idPenguji2 = $this->request->getPost("dosen_penguji2");
+
+$pengujiBerubah =
+    ($jadwalLama['dosen_penguji1'] ?? null) != $idPenguji1 ||
+    ($jadwalLama['dosen_penguji2'] ?? null) != $idPenguji2;
+
+if ($pengujiBerubah) {
+    $penguji1 = !empty($idPenguji1)
+        ? $this->dosenModel->find($idPenguji1)
+        : null;
+
+    $penguji2 = !empty($idPenguji2)
+        ? $this->dosenModel->find($idPenguji2)
+        : null;
+
+    $namaPenguji = [];
+
+    if ($penguji1) {
+        $namaPenguji[] = $penguji1['nama'];
+    }
+
+    if ($penguji2) {
+        $namaPenguji[] = $penguji2['nama'];
+    }
+
+    $db->table('notifikasi_kaprodi')->insert([
+        'id_prodi'        => $mahasiswa['id_prodi'],
+        'kategori'        => 'Dosen',
+        'jenis_event'     => 'Perubahan Dosen Penguji Seminar Proposal',
+        'jenis_referensi' => 'seminar_proposal',
+        'referensi_id'    => $idSempro,
+        'pesan'           => 'Dosen penguji Seminar Proposal mahasiswa '
+                            . $mahasiswa['nama']
+                            . ' diperbarui menjadi '
+                            . implode(' dan ', $namaPenguji) . '.',
+        'link'            => base_url('Kaprodi/detailSeminarProposal/' . $idSempro),
+        'is_read'         => 0,
+        'created_at'      => date('Y-m-d H:i:s')
+    ]);
+    $this->kirimEmailNotifikasiKaprodi(
+    $mahasiswa['id_prodi'],
+    'Perubahan Dosen Penguji Seminar Proposal',
+    'Dosen penguji Seminar Proposal mahasiswa '
+        . $mahasiswa['nama']
+        . ' diperbarui menjadi '
+        . implode(' dan ', $namaPenguji) . '.',
+    base_url('Kaprodi/detailSeminarProposal/' . $idSempro)
+);
+}
+        }
+
+        
 
 
 
@@ -1860,6 +2020,74 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
         'dosen_reviewer' => $this->request->getPost("dosen_reviewer"),
     ]);
 
+    $idSeminarPrasidang = $this->seminarPrasidangModel->getInsertID();
+    // Email notifikasi jadwal baru kepada mahasiswa dan reviewer
+$this->kirimEmailNotifikasiJadwalTA(
+    $npm,
+    [$this->request->getPost("dosen_reviewer")],
+    'Seminar Prasidang',
+    $tanggal_seminar . ' ' . $jam_seminar,
+    $ruangan,
+    'Jadwal Baru'
+);
+
+    if ($mahasiswa && $idSeminarPrasidang) {
+        $db = \Config\Database::connect();
+
+        $db->table('notifikasi_kaprodi')->insert([
+            'id_prodi'        => $mahasiswa['id_prodi'],
+            'kategori'        => 'Tugas Akhir',
+            'jenis_event'     => 'Jadwal Seminar Prasidang Baru',
+            'jenis_referensi' => 'seminar_prasidang',
+            'referensi_id'    => $idSeminarPrasidang,
+            'pesan'           => 'Jadwal Seminar Prasidang mahasiswa '
+                                . $mahasiswa['nama']
+                                . ' telah ditambahkan.',
+            'link'            => base_url('Kaprodi/seminarPrasidang'),
+            'is_read'         => 0,
+            'created_at'      => date('Y-m-d H:i:s')
+        ]);
+
+        // Email notifikasi jadwal Seminar Prasidang baru
+        $this->kirimEmailNotifikasiKaprodi(
+            $mahasiswa['id_prodi'],
+            'Jadwal Seminar Prasidang Baru',
+            'Jadwal Seminar Prasidang mahasiswa '
+                . $mahasiswa['nama'] . ' telah ditambahkan.',
+            base_url('Kaprodi/seminarPrasidang')
+        );
+
+        // Notifikasi Dosen sebagai reviewer Seminar Prasidang
+        $idReviewer = $this->request->getPost("dosen_reviewer");
+        $reviewer = $this->dosenModel->find($idReviewer);
+
+        if ($reviewer) {
+            $db->table('notifikasi_kaprodi')->insert([
+                'id_prodi'        => $mahasiswa['id_prodi'],
+                'kategori'        => 'Dosen',
+                'jenis_event'     => 'Penugasan Reviewer Seminar Prasidang',
+                'jenis_referensi' => 'seminar_prasidang',
+                'referensi_id'    => $idSeminarPrasidang,
+                'pesan'           => 'Dosen '
+                                    . $reviewer['nama']
+                                    . ' ditugaskan sebagai reviewer Seminar Prasidang mahasiswa '
+                                    . $mahasiswa['nama'] . '.',
+                'link'            => base_url('Kaprodi/seminarPrasidang'),
+                'is_read'         => 0,
+                'created_at'      => date('Y-m-d H:i:s')
+            ]);
+            // Email notifikasi penugasan reviewer
+        $this->kirimEmailNotifikasiKaprodi(
+            $mahasiswa['id_prodi'],
+            'Penugasan Reviewer Seminar Prasidang',
+            'Dosen ' . $reviewer['nama']
+                . ' ditugaskan sebagai reviewer Seminar Prasidang mahasiswa '
+                . $mahasiswa['nama'] . '.',
+            base_url('Kaprodi/seminarPrasidang')
+        );
+        }
+    }
+
     // Baru Kirim Email
     $this->sendEmail(null, $reviewer['email'], "Undangan Prasidang", view("undangan_email", $undangan));
 
@@ -1888,11 +2116,18 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
 
         $skripsi = $this->skripsiModel->getMahasiswaLastSkripsi($npm);
 
+        $mahasiswa = $this->mahasiswaModel->where('npm', $npm)->first();
+
+        // Ambil data jadwal lama sebelum diperbarui
+        $jadwalLama = $this->seminarPrasidangModel->find($idSeminarPrasidang);
+        $idReviewerLama = $jadwalLama['dosen_reviewer'] ?? null;
 
 
         $tanggal_seminar = date_format(date_create($this->request->getPost("tanggal")), 'Y-m-d');
 
         $jam_seminar = $this->request->getPost("jam", FILTER_SANITIZE_SPECIAL_CHARS);
+
+        $idReviewerBaru = $this->request->getPost("dosen_reviewer");
 
 
 
@@ -1905,8 +2140,96 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
             'dosen_reviewer' => $this->request->getPost("dosen_reviewer")
 
         ]);
+        // Email perubahan jadwal kepada mahasiswa dan reviewer
+$this->kirimEmailNotifikasiJadwalTA(
+    $npm,
+    [$idReviewerBaru],
+    'Seminar Prasidang',
+    $tanggal_seminar . ' ' . $jam_seminar,
+    $this->request->getPost("ruangan", FILTER_SANITIZE_SPECIAL_CHARS),
+    'Perubahan Jadwal'
+);
 
+        if ($mahasiswa) {
+    $db = \Config\Database::connect();
 
+    $builderNotif = $db->table('notifikasi_kaprodi');
+
+    // Cari notifikasi berdasarkan jadwal Seminar Prasidang
+    $notifikasiLama = $builderNotif
+        ->where('id_prodi', $mahasiswa['id_prodi'])
+        ->where('kategori', 'Tugas Akhir')
+        ->where('jenis_referensi', 'seminar_prasidang')
+        ->where('referensi_id', $idSeminarPrasidang)
+        ->get()
+        ->getRowArray();
+
+    $dataNotifikasi = [
+        'id_prodi'        => $mahasiswa['id_prodi'],
+        'kategori'        => 'Tugas Akhir',
+        'jenis_event'     => 'Perubahan Jadwal Seminar Prasidang',
+        'jenis_referensi' => 'seminar_prasidang',
+        'referensi_id'    => $idSeminarPrasidang,
+        'pesan'           => 'Jadwal Seminar Prasidang mahasiswa '
+                            . $mahasiswa['nama']
+                            . ' telah diperbarui.',
+        'link'            => base_url('Kaprodi/seminarPrasidang'),
+        'is_read'         => 0,
+        'created_at'      => date('Y-m-d H:i:s')
+    ];
+
+    if ($notifikasiLama) {
+        // Perbarui notifikasi jadwal yang sudah ada
+        $db->table('notifikasi_kaprodi')
+            ->where('id', $notifikasiLama['id'])
+            ->update($dataNotifikasi);
+    } else {
+        // Buat notifikasi jika belum tersedia
+        $db->table('notifikasi_kaprodi')
+            ->insert($dataNotifikasi);
+    }
+
+    // Email notifikasi pembaruan jadwal Seminar Prasidang
+$this->kirimEmailNotifikasiKaprodi(
+    $mahasiswa['id_prodi'],
+    'Jadwal Seminar Prasidang Diperbarui',
+    'Jadwal Seminar Prasidang mahasiswa '
+        . $mahasiswa['nama'] . ' telah diperbarui.',
+    base_url('Kaprodi/seminarPrasidang')
+);
+    // Notifikasi Dosen jika reviewer Seminar Prasidang berubah
+if ($idReviewerLama != $idReviewerBaru && !empty($idReviewerBaru)) {
+
+    $reviewerBaru = $this->dosenModel->find($idReviewerBaru);
+
+    if ($reviewerBaru) {
+        $db->table('notifikasi_kaprodi')->insert([
+            'id_prodi'        => $mahasiswa['id_prodi'],
+            'kategori'        => 'Dosen',
+            'jenis_event'     => 'Perubahan Reviewer Seminar Prasidang',
+            'jenis_referensi' => 'seminar_prasidang',
+            'referensi_id'    => $idSeminarPrasidang,
+            'pesan'           => 'Dosen '
+                                . $reviewerBaru['nama']
+                                . ' ditetapkan sebagai reviewer Seminar Prasidang mahasiswa '
+                                . $mahasiswa['nama'] . '.',
+            'link'            => base_url('Kaprodi/seminarPrasidang'),
+            'is_read'         => 0,
+            'created_at'      => date('Y-m-d H:i:s')
+        ]);
+
+        // Email notifikasi perubahan reviewer
+$this->kirimEmailNotifikasiKaprodi(
+    $mahasiswa['id_prodi'],
+    'Perubahan Reviewer Seminar Prasidang',
+    'Dosen ' . $reviewerBaru['nama']
+        . ' ditetapkan sebagai reviewer Seminar Prasidang mahasiswa '
+        . $mahasiswa['nama'] . '.',
+    base_url('Kaprodi/seminarPrasidang')
+);
+    }
+}
+}
 
         session()->setFlashdata("message", ["icon" => "success", "title" => "Jadwal Seminar Prasidang Berhasil diperbarui", "text" => "Jadwal seminar prasidang telah diperbarui"]);
 
@@ -2315,17 +2638,82 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
             $this->sendEmail("", $dataKetua['email'], "Undangan Ketua Sidang - " . $emailData['nama_mhs'], view("undangan", $emailKetua));
         }
 
-        // 6. Insert ke Database
-        $this->sidangSkripsiModel->insert([
-            'id_skripsi'    => $skripsi['id'],
-            'tanggal'       => $waktu_lengkap,
-            'ruangan'       => $ruangan,
-            'dosen_penguji' => $dosen_penguji,
-            'ketua_sidang'  => $ketua_sidang,
-            'klien'         => empty($klien) ? null : $klien, // Cek kosong biar aman
-            'status'        => 'DAFTAR', // Default status
-            'total_nilai'   => 0
-        ]);
+        // 1. Simpan jadwal Sidang Skripsi
+$this->sidangSkripsiModel->insert([
+    'id_skripsi'    => $skripsi['id'],
+    'tanggal'       => $waktu_lengkap,
+    'ruangan'       => $ruangan,
+    'dosen_penguji' => $dosen_penguji,
+    'ketua_sidang'  => $ketua_sidang,
+    'klien'         => empty($klien) ? null : $klien,
+    'status'        => 'DAFTAR',
+    'total_nilai'   => 0
+]);
+
+// 2. Ambil ID jadwal yang baru dibuat
+$idSidangBaru = $this->sidangSkripsiModel->getInsertID();
+
+// Email notifikasi jadwal baru kepada mahasiswa, penguji, dan ketua sidang
+$this->kirimEmailNotifikasiJadwalTA(
+    $npm,
+    [$dosen_penguji, $ketua_sidang],
+    'Sidang Skripsi',
+    $waktu_lengkap,
+    $ruangan,
+    'Jadwal Baru'
+);
+
+$db = \Config\Database::connect();
+
+// 3. Simpan notifikasi ke database
+$db->table('notifikasi_kaprodi')->insert([
+    'id_prodi'        => $mahasiswa['id_prodi'],
+    'kategori'        => 'Tugas Akhir',
+    'jenis_event'     => 'Jadwal Sidang Skripsi Baru',
+    'jenis_referensi' => 'sidang_skripsi',
+    'referensi_id'    => $idSidangBaru,
+    'pesan'           => 'Jadwal Sidang Skripsi mahasiswa '
+                        . ($mahasiswa['nama'] ?? $npm)
+                        . ' telah ditambahkan.',
+    'link'            => base_url('Kaprodi/sidangSkripsi'),
+    'is_read'         => 0,
+    'created_at'      => date('Y-m-d H:i:s')
+]);
+
+// 4. Baru kirim email notifikasi Kaprodi
+$this->kirimEmailNotifikasiKaprodi(
+    $mahasiswa['id_prodi'],
+    'Jadwal Sidang Skripsi Baru',
+    'Jadwal Sidang Skripsi mahasiswa '
+        . ($mahasiswa['nama'] ?? $npm)
+        . ' telah ditambahkan.',
+    base_url('Kaprodi/sidangSkripsi')
+);
+
+// Notifikasi Ketua Sidang Skripsi
+if ($dataKetua) {
+    $db->table('notifikasi_kaprodi')->insert([
+        'id_prodi'        => $mahasiswa['id_prodi'],
+        'kategori'        => 'Dosen',
+        'jenis_event'     => 'Penugasan Ketua Sidang Skripsi',
+        'jenis_referensi' => 'sidang_skripsi',
+        'referensi_id'    => $idSidangBaru,
+        'pesan'           => 'Dosen ' . $dataKetua['nama']
+                            . ' ditugaskan sebagai ketua sidang mahasiswa '
+                            . ($mahasiswa['nama'] ?? $npm) . '.',
+        'link'            => base_url('Kaprodi/sidangSkripsi'),
+        'is_read'         => 0,
+        'created_at'      => date('Y-m-d H:i:s')
+    ]);
+    $this->kirimEmailNotifikasiKaprodi(
+    $mahasiswa['id_prodi'],
+    'Penugasan Ketua Sidang Skripsi',
+    'Dosen ' . $dataKetua['nama']
+        . ' ditugaskan sebagai ketua sidang mahasiswa '
+        . ($mahasiswa['nama'] ?? $npm) . '.',
+    base_url('Kaprodi/sidangSkripsi')
+);
+}
 
         session()->setFlashdata("message", ["icon" => "success", "title" => "Berhasil", "text" => "Jadwal sidang berhasil dibuat dan undangan telah dikirim."]);
         return redirect()->to(base_url("Kaprodi/sidangSkripsi"));
@@ -2353,6 +2741,10 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
         }
 
         $id_skripsi = $jadwalExisting['id_skripsi']; // Ambil ID Skripsi dari data yang sudah ada
+
+        // Simpan ID dosen sebelum jadwal diperbarui
+        $idPengujiLama = $jadwalExisting['dosen_penguji'] ?? null;
+        $idKetuaLama = $jadwalExisting['ketua_sidang'] ?? null;
 
         // 3. Ambil Data Inputan Baru
         $tanggal_input = $this->request->getPost("tanggal");
@@ -2386,6 +2778,124 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
             'ketua_sidang' => $ketua_sidang,
             'klien' => $this->request->getPost("klien")
         ]);
+
+        // Notifikasi Kaprodi saat jadwal Sidang Skripsi diperbarui
+$db = \Config\Database::connect();
+
+$skripsi = $this->skripsiModel->find($id_skripsi);
+$mahasiswa = $skripsi
+    ? $this->mahasiswaModel->find($skripsi['npm'])
+    : null;
+    // Email perubahan jadwal kepada mahasiswa, penguji, dan ketua sidang
+$this->kirimEmailNotifikasiJadwalTA(
+    $mahasiswa['npm'],
+    [$dosen_penguji, $ketua_sidang],
+    'Sidang Skripsi',
+    $waktu_lengkap,
+    $ruangan,
+    'Perubahan Jadwal'
+);
+
+if ($mahasiswa) {
+    $dataNotifikasi = [
+        'id_prodi'        => $mahasiswa['id_prodi'],
+        'kategori'        => 'Tugas Akhir',
+        'jenis_event'     => 'Jadwal Sidang Skripsi Diperbarui',
+        'jenis_referensi' => 'sidang_skripsi',
+        'referensi_id'    => $idSidangSkripsi,
+        'pesan'           => 'Jadwal Sidang Skripsi mahasiswa '
+                            . $mahasiswa['nama']
+                            . ' telah diperbarui.',
+        'link'            => base_url('Kaprodi/sidangSkripsi'),
+        'is_read'         => 0,
+        'created_at'      => date('Y-m-d H:i:s')
+    ];
+
+    $builderNotifikasi = $db->table('notifikasi_kaprodi');
+
+    $notifikasiLama = $builderNotifikasi
+        ->where('id_prodi', $mahasiswa['id_prodi'])
+        ->where('kategori', 'Tugas Akhir')
+        ->where('jenis_referensi', 'sidang_skripsi')
+        ->where('referensi_id', $idSidangSkripsi)
+        ->get()
+        ->getRowArray();
+
+    if ($notifikasiLama) {
+        $builderNotifikasi
+            ->where('id', $notifikasiLama['id'])
+            ->update($dataNotifikasi);
+    } else {
+        $builderNotifikasi->insert($dataNotifikasi);
+    }
+
+        // Email notifikasi pembaruan jadwal Sidang Skripsi
+    $this->kirimEmailNotifikasiKaprodi(
+        $mahasiswa['id_prodi'],
+        'Jadwal Sidang Skripsi Diperbarui',
+        'Jadwal Sidang Skripsi mahasiswa '
+            . $mahasiswa['nama'] . ' telah diperbarui.',
+        base_url('Kaprodi/sidangSkripsi')
+    );
+
+    // Notifikasi jika Dosen Penguji berubah
+if ($idPengujiLama != $dosen_penguji && !empty($dosen_penguji)) {
+    $pengujiBaru = $this->dosenModel->find($dosen_penguji);
+
+    if ($pengujiBaru) {
+        $db->table('notifikasi_kaprodi')->insert([
+            'id_prodi'        => $mahasiswa['id_prodi'],
+            'kategori'        => 'Dosen',
+            'jenis_event'     => 'Perubahan Dosen Penguji Sidang Skripsi',
+            'jenis_referensi' => 'sidang_skripsi',
+            'referensi_id'    => $idSidangSkripsi,
+            'pesan'           => 'Dosen ' . $pengujiBaru['nama']
+                                . ' ditetapkan sebagai penguji Sidang Skripsi mahasiswa '
+                                . $mahasiswa['nama'] . '.',
+            'link'            => base_url('Kaprodi/sidangSkripsi'),
+            'is_read'         => 0,
+            'created_at'      => date('Y-m-d H:i:s')
+        ]);
+        $this->kirimEmailNotifikasiKaprodi(
+    $mahasiswa['id_prodi'],
+    'Perubahan Dosen Penguji Sidang Skripsi',
+    'Dosen ' . $pengujiBaru['nama']
+        . ' ditetapkan sebagai penguji Sidang Skripsi mahasiswa '
+        . $mahasiswa['nama'] . '.',
+    base_url('Kaprodi/sidangSkripsi')
+);
+    }
+}
+
+// Notifikasi jika Ketua Sidang berubah
+if ($idKetuaLama != $ketua_sidang && !empty($ketua_sidang)) {
+    $ketuaBaru = $this->dosenModel->find($ketua_sidang);
+
+    if ($ketuaBaru) {
+        $db->table('notifikasi_kaprodi')->insert([
+            'id_prodi'        => $mahasiswa['id_prodi'],
+            'kategori'        => 'Dosen',
+            'jenis_event'     => 'Perubahan Ketua Sidang Skripsi',
+            'jenis_referensi' => 'sidang_skripsi',
+            'referensi_id'    => $idSidangSkripsi,
+            'pesan'           => 'Dosen ' . $ketuaBaru['nama']
+                                . ' ditetapkan sebagai ketua sidang Skripsi mahasiswa '
+                                . $mahasiswa['nama'] . '.',
+            'link'            => base_url('Kaprodi/sidangSkripsi'),
+            'is_read'         => 0,
+            'created_at'      => date('Y-m-d H:i:s')
+        ]);
+        $this->kirimEmailNotifikasiKaprodi(
+    $mahasiswa['id_prodi'],
+    'Perubahan Ketua Sidang Skripsi',
+    'Dosen ' . $ketuaBaru['nama']
+        . ' ditetapkan sebagai ketua sidang mahasiswa '
+        . $mahasiswa['nama'] . '.',
+    base_url('Kaprodi/sidangSkripsi')
+);
+    }
+}
+}
 
         session()->setFlashdata("message", ["icon" => "success", "title" => "Berhasil", "text" => "Jadwal sidang berhasil diperbarui"]);
         return redirect()->to(base_url("Kaprodi/sidangSkripsi"));
@@ -2830,6 +3340,45 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
 }
 
 
+/**
+ * Mengirim email notifikasi kepada Kaprodi TI dan PdSI.
+ */
+private function kirimEmailNotifikasiKaprodi($idProdi, $judul, $pesan, $link)
+{
+    $prodi = $this->prodiModel->find($idProdi);
+
+    if (!$prodi || empty($prodi['email'])) {
+        return false;
+    }
+
+    // Email hanya dikirim kepada Kaprodi TI dan PdSI.
+    $inisialProdi = strtolower(trim($prodi['inisial'] ?? ''));
+
+    if (!in_array($inisialProdi, ['ti', 'pdsi'], true)) {
+        return false;
+    }
+
+    $isiEmail = '
+        <h3>Notifikasi Thesis-NG</h3>
+        <p>Program Studi: ' . esc($prodi['nama']) . '</p>
+        <p>' . esc($pesan) . '</p>
+        <p>
+            <a href="' . esc($link) . '">
+                Buka Sistem Thesis-NG
+            </a>
+        </p>
+    ';
+
+    return $this->sendEmail(
+        null,
+        $prodi['email'],
+        '[Thesis-NG] ' . $judul,
+        $isiEmail
+    );
+}
+
+
+
     private function authenticate($roles)
     {
         $userSession = session("user_session");
@@ -2846,66 +3395,165 @@ $persentase_belum_lulus = $total_mahasiswa_ta > 0
 
         return AccessControl::hasAnyRole($userRoles, (array) $roles);
     }
- private function kirimEmailReviewer($idSempro)
+
+
+private function kirimEmailNotifikasiJadwalTA(
+    $npm,
+    $idDosen,
+    $namaKegiatan,
+    $tanggalWaktu,
+    $ruangan,
+    $status
+) {
+    $mahasiswa = $this->mahasiswaModel->where('npm', $npm)->first();
+    $skripsi = $this->skripsiModel->getMahasiswaLastSkripsi($npm);
+
+    if (!$mahasiswa) {
+        log_message('error', 'Mahasiswa tidak ditemukan untuk email jadwal ' . $namaKegiatan);
+        return false;
+    }
+
+    $tanggal = date('d-m-Y', strtotime($tanggalWaktu));
+    $jam = date('H:i', strtotime($tanggalWaktu));
+    $judul = $skripsi['judul'] ?? '-';
+
+    $penerima = [];
+
+    // Email mahasiswa
+    if (!empty($mahasiswa['email'])) {
+        $penerima[$mahasiswa['email']] = $mahasiswa['nama'];
+    }
+
+    // Email dosen yang terlibat
+    foreach ((array) $idDosen as $id) {
+        if (empty($id)) {
+            continue;
+        }
+
+        $dosen = $this->dosenModel->find($id);
+
+        if ($dosen && !empty($dosen['email'])) {
+            $penerima[$dosen['email']] = $dosen['nama'];
+        }
+    }
+
+    $semuaBerhasil = true;
+
+    foreach ($penerima as $alamat => $nama) {
+        $isiEmail = '
+            <h3>' . esc($status) . ' ' . esc($namaKegiatan) . '</h3>
+            <p>Yth. ' . esc($nama) . ',</p>
+            <p>Berikut informasi ' . esc($status) . ' jadwal ' . esc($namaKegiatan) . ':</p>
+            <p><strong>Nama Mahasiswa:</strong> ' . esc($mahasiswa['nama']) . '</p>
+            <p><strong>NPM:</strong> ' . esc($npm) . '</p>
+            <p><strong>Judul Skripsi:</strong> ' . esc($judul) . '</p>
+            <p><strong>Tanggal:</strong> ' . esc($tanggal) . '</p>
+            <p><strong>Jam:</strong> ' . esc($jam) . '</p>
+            <p><strong>Ruangan:</strong> ' . esc($ruangan ?: '-') . '</p>
+            <p>Silakan login ke sistem Thesis-NG untuk melihat informasi selengkapnya.</p>
+        ';
+
+        $berhasil = $this->sendEmail(
+            null,
+            $alamat,
+            '[Thesis-NG] ' . $status . ' ' . $namaKegiatan,
+            $isiEmail
+        );
+
+        if (!$berhasil) {
+            $semuaBerhasil = false;
+            log_message('error', 'Gagal mengirim email jadwal ' . $namaKegiatan . ' ke ' . $alamat);
+        }
+    }
+
+    return $semuaBerhasil;
+}
+
+ 
+private function kirimEmailReviewer($idSempro)
 {
-    $email = \Config\Services::email();
     $db = \Config\Database::connect();
 
     $data = $db->table('seminar_proposal sp')
-        ->select('sp.*, p.judul, m.nama as nama_mhs, m.npm, d.nama as nama_dosen, d.email as email_dosen')
+        ->select('
+            sp.*,
+            p.judul,
+            m.nama as nama_mhs,
+            m.npm,
+            m.email as email_mhs,
+            d1.nama as nama_penguji1,
+            d1.email as email_penguji1,
+            d2.nama as nama_penguji2,
+            d2.email as email_penguji2
+        ')
         ->join('proposal p', 'sp.id_proposal = p.id')
         ->join('mahasiswa m', 'p.npm = m.npm')
-        ->join('dosen d', 'sp.dosen_penguji1 = d.id')
+        ->join('dosen d1', 'sp.dosen_penguji1 = d1.id')
+        ->join('dosen d2', 'sp.dosen_penguji2 = d2.id', 'left')
         ->where('sp.id', $idSempro)
-        ->get()->getRowArray();
+        ->get()
+        ->getRowArray();
 
-    if ($data && !empty($data['email_dosen'])) {
-        $email->setTo($data['email_dosen']);
-        $email->setFrom('noreply@uai.ac.id', 'Sistem Informasi Tugas Akhir');
-        $email->setSubject('UNDANGAN REVIEWER: ' . $data['nama_mhs']);
-        
-        // --- TAMPILAN HTML YANG RAPI ---
-        $message = "
-        <div style='font-family: Arial, sans-serif; line-height: 1.6; color: #333; max-width: 600px; border: 1px solid #ddd; padding: 20px;'>
-            <h2 style='color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px;'>Undangan Reviewer Seminar Proposal</h2>
-            <p>Yth. <strong>" . $data['nama_dosen'] . "</strong>,</p>
-            <p>Anda telah dijadwalkan sebagai <strong>Reviewer 1</strong> untuk mahasiswa berikut ini:</p>
-            
-            <table style='width: 100%; border-collapse: collapse; margin-top: 20px;'>
-                <tr>
-                    <td style='width: 35%; padding: 8px; background: #f9f9f9; font-weight: bold; border: 1px solid #eee;'>Nama Mahasiswa</td>
-                    <td style='padding: 8px; border: 1px solid #eee;'>" . $data['nama_mhs'] . "</td>
-                </tr>
-                <tr>
-                    <td style='padding: 8px; background: #f9f9f9; font-weight: bold; border: 1px solid #eee;'>NPM</td>
-                    <td style='padding: 8px; border: 1px solid #eee;'>" . $data['npm'] . "</td>
-                </tr>
-                <tr>
-                    <td style='padding: 8px; background: #f9f9f9; font-weight: bold; border: 1px solid #eee;'>Judul Proposal</td>
-                    <td style='padding: 8px; border: 1px solid #eee;'><em>\"" . $data['judul'] . "\"</em></td>
-                </tr>
-                <tr>
-                    <td style='padding: 8px; background: #f9f9f9; font-weight: bold; border: 1px solid #eee;'>Waktu Pelaksanaan</td>
-                    <td style='padding: 8px; border: 1px solid #eee;'>" . date('d F Y', strtotime($data['tanggal'])) . " pukul " . date('H:i', strtotime($data['tanggal'])) . " WIB</td>
-                </tr>
-                <tr>
-                    <td style='padding: 8px; background: #f9f9f9; font-weight: bold; border: 1px solid #eee;'>" . (!empty($data['link_konferensi']) ? 'Link Online' : 'Ruangan') . "</td>
-                    <td style='padding: 8px; border: 1px solid #eee; color: #e67e22; font-weight: bold;'>" . (!empty($data['link_konferensi']) ? $data['link_konferensi'] : $data['ruangan']) . "</td>
-                </tr>
-            </table>
-
-            <p style='margin-top: 25px;'>Mohon kesediaan Bapak/Ibu untuk hadir tepat waktu. Informasi lebih lengkap dapat diakses melalui portal dosen.</p>
-            <hr style='border: 0; border-top: 1px solid #eee; margin: 20px 0;'>
-            <p style='font-size: 12px; color: #888;'>Ini adalah email otomatis dari Sistem Informasi Tugas Akhir. Harap tidak membalas email ini.</p>
-        </div>
-        ";
-
-        $email->setMessage($message);
-        
-        return $email->send();
+    if (!$data) {
+        log_message('error', 'Data Seminar Proposal tidak ditemukan: ' . $idSempro);
+        return false;
     }
-    return false;
+
+    $tanggal = date('d-m-Y', strtotime($data['tanggal']));
+    $jam = date('H:i', strtotime($data['tanggal']));
+
+    $penerima = [];
+
+    if (!empty($data['email_mhs'])) {
+        $penerima[$data['email_mhs']] = [
+            'nama' => $data['nama_mhs'],
+            'peran' => 'Mahasiswa'
+        ];
+    }
+
+    if (!empty($data['email_penguji1'])) {
+        $penerima[$data['email_penguji1']] = [
+            'nama' => $data['nama_penguji1'],
+            'peran' => 'Dosen Penguji 1'
+        ];
+    }
+
+    if (!empty($data['email_penguji2'])) {
+        $penerima[$data['email_penguji2']] = [
+            'nama' => $data['nama_penguji2'],
+            'peran' => 'Dosen Penguji 2'
+        ];
+    }
+
+    foreach ($penerima as $alamatEmail => $orang) {
+        $isiEmail = '
+            <h3>Informasi Jadwal Seminar Proposal</h3>
+            <p>Yth. ' . esc($orang['nama']) . '</p>
+            <p>Anda menerima pemberitahuan jadwal Seminar Proposal.</p>
+            <p><strong>Nama Mahasiswa:</strong> ' . esc($data['nama_mhs']) . '</p>
+            <p><strong>NPM:</strong> ' . esc($data['npm']) . '</p>
+            <p><strong>Judul Proposal:</strong> ' . esc($data['judul']) . '</p>
+            <p><strong>Tanggal:</strong> ' . esc($tanggal) . '</p>
+            <p><strong>Jam:</strong> ' . esc($jam) . '</p>
+            <p>Silakan login ke sistem Thesis-NG untuk melihat informasi selengkapnya.</p>
+        ';
+
+        $berhasil = $this->sendEmail(
+            null,
+            $alamatEmail,
+            '[Thesis-NG] Jadwal Seminar Proposal',
+            $isiEmail
+        );
+
+        if (!$berhasil) {
+            log_message('error', 'Email Seminar Proposal gagal dikirim ke: ' . $alamatEmail);
+        }
+    }
+
+    return true;
 }
+
+
 private function sendEmailSidang($to, $title, $message)
 {
     $email = \Config\Services::email();
@@ -4501,6 +5149,130 @@ public function apiHapusMataKuliah($kode)
                 'message' => 'Mata kuliah gagal dihapus.',
             ]);
     }
+}
+
+
+/**
+ * Mengambil notifikasi khusus Kaprodi berdasarkan program studi.
+ */
+public function fetchNotif()
+{
+
+if (!$this->authenticate(['kaprodi'])) {
+        return $this->response
+            ->setStatusCode(401)
+            ->setJSON([
+                'unread' => 0,
+                'list' => [],
+                'message' => 'Silakan login sebagai Kaprodi.'
+            ]);
+    }
+
+    $userData = session()->get('user_session');
+
+    if (!$userData) {
+        return $this->response
+            ->setStatusCode(401)
+            ->setJSON(['unread' => 0, 'list' => []]);
+    }
+
+    // Ambil ID prodi dari session Kaprodi.
+    $idProdi = $userData['id'];
+
+    $db = \Config\Database::connect();
+
+    $notifikasi = $db->table('notifikasi_kaprodi')
+        ->where('id_prodi', $idProdi)
+        ->orderBy('created_at', 'DESC')
+        ->limit(20)
+        ->get()
+        ->getResultArray();
+
+    $unread = $db->table('notifikasi_kaprodi')
+        ->where('id_prodi', $idProdi)
+        ->where('is_read', 0)
+        ->countAllResults();
+
+    return $this->response->setJSON([
+        'unread' => $unread,
+        'list'   => array_map(function ($item) {
+            return [
+                'id'            => $item['id'],
+                'pesan'         => $item['pesan'],
+                'kategori'      => $item['kategori'],
+                'jenis_event'   => $item['jenis_event'],
+                'link'          => $item['link'],
+                'is_read_admin' => (int) $item['is_read'],
+                'created_at'    => $item['created_at'],
+            ];
+        }, $notifikasi),
+    ]);
+}
+
+public function markAsRead()
+{
+
+    if (!$this->authenticate(['kaprodi'])) {
+            return $this->response
+                ->setStatusCode(401)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'Silakan login sebagai Kaprodi.'
+                ]);
+        }
+    $userData = session()->get('user_session');
+
+    if (!$userData) {
+        return $this->response
+            ->setStatusCode(401)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Sesi pengguna tidak ditemukan.'
+            ]);
+    }
+
+    $idProdi = $userData['id'];
+
+    $db = \Config\Database::connect();
+
+    $db->table('notifikasi_kaprodi')
+        ->where('id_prodi', $idProdi)
+        ->where('is_read', 0)
+        ->update([
+            'is_read' => 1
+        ]);
+
+    return $this->response->setJSON([
+        'status' => 'success',
+        'message' => 'Semua notifikasi berhasil ditandai sudah dibaca.'
+    ]);
+}
+
+public function semua_notifikasi()
+{
+    if (!$this->authenticate(['kaprodi'])) {
+        return redirect()->to(base_url('login'));
+    }
+
+    $userData = session()->get('user_session');
+    $idProdi = $userData['id'] ?? null;
+
+    if (!$idProdi) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
+
+    $db = \Config\Database::connect();
+
+    $notifikasi = $db->table('notifikasi_kaprodi')
+        ->where('id_prodi', $idProdi)
+        ->orderBy('created_at', 'DESC')
+        ->get()
+        ->getResultArray();
+
+    return view('kaprodi/semua_notifikasi', [
+        'title' => 'Semua Notifikasi',
+        'notifikasi' => $notifikasi
+    ]);
 }
 
 

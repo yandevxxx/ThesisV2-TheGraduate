@@ -252,6 +252,13 @@ $routes->get(
     'Kaprodi::detailSeminarProposal/$1'
 );
 
+// ==========================================
+// ROUTE NOTIFIKASI KHUSUS KAPRODI
+// ==========================================
+$routes->get('Kaprodi/fetchNotif', 'Kaprodi::fetchNotif');
+$routes->post('Kaprodi/markAsRead', 'Kaprodi::markAsRead');
+$routes->get('Kaprodi/semua_notifikasi', 'Kaprodi::semua_notifikasi');
+
 // Detail Seminar Prasidang
 $routes->get(
     'Kaprodi/detailSeminarPrasidang/(:num)',

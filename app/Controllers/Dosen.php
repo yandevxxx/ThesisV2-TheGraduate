@@ -435,116 +435,424 @@ class Dosen extends BaseController
 
 
 
-    public function setujuiBimbingan($idCatatan)
-    {
+    
+public function setujuiBimbingan($idCatatan)
+{
+    if ($this->request->getMethod() != 'post') {
+        return redirect()->back();
+    }
 
-        //autentikasi
+    // Ambil catatan bimbingan
+    $catatan = $this->catatanBimbinganModel->find($idCatatan);
 
+    if (!$catatan) {
+        return redirect()->back();
+    }
 
+    // Ambil data pembimbing
+    $pembimbing = $this->pembimbingModel->find($catatan['id_pembimbing']);
 
+    if (!$pembimbing) {
+        return redirect()->back();
+    }
 
+    // Pastikan catatan milik dosen yang sedang login
+    $idDosen = session()->get("user_session")['id'];
 
-        //buat mencegah access langsung dari link
+    if ((int) $pembimbing['id_dosen'] !== (int) $idDosen) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
 
-        if ($this->request->getMethod() != 'post') {
+    // Ambil data mahasiswa dan dosen
+    $skripsi = $this->skripsiModel->find($pembimbing['id_skripsi']);
 
-            return redirect()->back();
+    $mahasiswa = $skripsi
+        ? $this->mahasiswaModel->find($skripsi['npm'])
+        : null;
 
-        }
+    $dosen = $this->dosenModel->find($idDosen);
 
+    // Ubah status menjadi DISETUJUI
+    $berhasil = $this->catatanBimbinganModel->update($idCatatan, [
+        'status' => 'DISETUJUI',
+    ]);
 
-
-        $this->catatanBimbinganModel->update($idCatatan, [
-
-            'status' => 'DISETUJUI',
-
+    if (!$berhasil) {
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Gagal",
+            "text" => "Catatan bimbingan gagal disetujui."
         ]);
 
-
-
-        session()->setFlashdata("message", ["icon" => "success", "title" => "Catatan Bimbingan Disetujui", "text" => "Catatan Bimbingan berhasil disetujui!"]);
-
-        return redirect()->back();
-
-    }
-
-    public function setujuiSemua($idPembimbing)
-    {
-        //autentikasi
-
-       
-
-        //buat mencegah access langsung dari link
-
-        if ($this->request->getMethod() != 'post') {
-
-            return redirect()->back();
-
-        }
-
-        $this->catatanBimbinganModel->updateAllToDisetujui($idPembimbing);
-
-        session()->setFlashdata("message", ["icon" => "success", "title" => "Catatan Bimbingan Disetujui", "text" => "Semua Catatan Bimbingan berhasil disetujui!"]);
-
         return redirect()->back();
     }
 
+    // Kirim email kepada mahasiswa
+    if ($mahasiswa && !empty($mahasiswa['email'])) {
+        try {
+            $email = \Config\Services::email();
+            $email->clear(true);
 
+            $email->setFrom(
+                env('email.fromEmail'),
+                env('email.fromName', 'Thesis-NG')
+            );
 
-    public function tolakBimbingan($idCatatan)
-    {
+            $email->setTo($mahasiswa['email']);
+            $email->setSubject('Catatan Hasil Bimbingan Disetujui');
 
-        //autentikasi
+            $email->setMessage("
+                <h3>Catatan Hasil Bimbingan Disetujui</h3>
+                <p>Yth. <strong>" . esc($mahasiswa['nama']) . "</strong>,</p>
+                <p>Catatan hasil bimbingan Anda telah
+                <strong>DISETUJUI</strong> oleh dosen pembimbing.</p>
+                <p><strong>Dosen Pembimbing:</strong> "
+                . esc($dosen['nama'] ?? 'Dosen Pembimbing') .
+                "</p>
+                <p><strong>Tanggal Bimbingan:</strong> "
+                . esc(date_format(
+                    date_create($catatan['tanggal_bimbingan']),
+                    'd-m-Y'
+                )) .
+                "</p>
+                <p><strong>Materi Bimbingan:</strong><br>"
+                . nl2br(esc($catatan['hasil_bimbingan'])) .
+                "</p>
+                <p>Silakan login ke sistem Thesis-NG untuk melihat
+                status catatan bimbingan Anda.</p>
+            ");
 
-  
-
-
-
-        //buat mencegah access langsung dari link
-
-        if ($this->request->getMethod() != 'post') {
-
-            return redirect()->back();
-
+            if (!$email->send()) {
+                log_message(
+                    'error',
+                    'Email persetujuan bimbingan gagal dikirim: '
+                    . $email->printDebugger(['headers'])
+                );
+            }
+        } catch (\Throwable $e) {
+            log_message(
+                'error',
+                'Kesalahan email persetujuan bimbingan: '
+                . $e->getMessage()
+            );
         }
+    } else {
+        log_message(
+            'warning',
+            'Email mahasiswa tidak ditemukan untuk catatan ID: '
+            . $idCatatan
+        );
+    }
+
+    session()->setFlashdata("message", [
+        "icon" => "success",
+        "title" => "Catatan Bimbingan Disetujui",
+        "text" => "Catatan Bimbingan berhasil disetujui!"
+    ]);
+
+    return redirect()->back();
+}
 
 
+    
+public function setujuiSemua($idPembimbing)
+{
+    if ($this->request->getMethod() != 'post') {
+        return redirect()->back();
+    }
 
-        $this->catatanBimbinganModel->update($idCatatan, [
+    $pembimbing = $this->pembimbingModel->find($idPembimbing);
 
-            'status' => 'DITOLAK',
+    if (!$pembimbing) {
+        return redirect()->back();
+    }
 
+    $idDosen = session()->get("user_session")['id'];
+
+    if ((int) $pembimbing['id_dosen'] !== (int) $idDosen) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
+
+    $skripsi = $this->skripsiModel->find($pembimbing['id_skripsi']);
+    $mahasiswa = $skripsi
+        ? $this->mahasiswaModel->find($skripsi['npm'])
+        : null;
+
+    $dosen = $this->dosenModel->find($idDosen);
+
+    // Ambil catatan sebelum status diperbarui
+    $catatanList = $this->catatanBimbinganModel
+        ->where('id_pembimbing', $idPembimbing)
+        ->findAll();
+
+    $this->catatanBimbinganModel->updateAllToDisetujui($idPembimbing);
+
+    // Kirim satu email berisi seluruh catatan
+    if ($mahasiswa && !empty($mahasiswa['email']) && !empty($catatanList)) {
+        try {
+            $isiCatatan = '';
+
+            foreach ($catatanList as $catatan) {
+                $isiCatatan .= "
+                    <li>
+                        <strong>Tanggal:</strong> "
+                        . esc(date('d-m-Y', strtotime($catatan['tanggal_bimbingan']))) . "
+                        <br><strong>Materi:</strong> "
+                        . nl2br(esc($catatan['hasil_bimbingan'])) . "
+                    </li>
+                ";
+            }
+
+            $email = \Config\Services::email();
+            $email->clear(true);
+
+            $email->setFrom(
+                env('email.fromEmail'),
+                env('email.fromName', 'Thesis-NG')
+            );
+
+            $email->setTo($mahasiswa['email']);
+            $email->setSubject('Semua Catatan Hasil Bimbingan Disetujui');
+
+            $email->setMessage("
+                <h3>Semua Catatan Hasil Bimbingan Disetujui</h3>
+                <p>Yth. <strong>" . esc($mahasiswa['nama']) . "</strong>,</p>
+                <p>Seluruh catatan hasil bimbingan Anda telah
+                <strong>DISETUJUI</strong> oleh dosen pembimbing.</p>
+                <p><strong>Dosen Pembimbing:</strong> "
+                . esc($dosen['nama'] ?? 'Dosen Pembimbing') . "</p>
+                <p><strong>Daftar Catatan:</strong></p>
+                <ol>" . $isiCatatan . "</ol>
+                <p>Silakan login ke sistem Thesis-NG untuk melihat status catatan Anda.</p>
+            ");
+
+            if (!$email->send()) {
+                log_message('error', 'Email persetujuan semua bimbingan gagal: ' . $email->printDebugger(['headers']));
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'Kesalahan email persetujuan semua bimbingan: ' . $e->getMessage());
+        }
+    }
+
+    session()->setFlashdata("message", [
+        "icon" => "success",
+        "title" => "Catatan Bimbingan Disetujui",
+        "text" => "Semua Catatan Bimbingan berhasil disetujui!"
+    ]);
+
+    return redirect()->back();
+}
+
+
+    
+public function tolakBimbingan($idCatatan)
+{
+    if ($this->request->getMethod() != 'post') {
+        return redirect()->back();
+    }
+
+    // Ambil catatan bimbingan
+    $catatan = $this->catatanBimbinganModel->find($idCatatan);
+
+    if (!$catatan) {
+        return redirect()->back();
+    }
+
+    // Ambil data pembimbing
+    $pembimbing = $this->pembimbingModel->find($catatan['id_pembimbing']);
+
+    if (!$pembimbing) {
+        return redirect()->back();
+    }
+
+    // Pastikan catatan milik dosen yang sedang login
+    $idDosen = session()->get("user_session")['id'];
+
+    if ((int) $pembimbing['id_dosen'] !== (int) $idDosen) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
+
+    // Ambil data skripsi dan mahasiswa
+    $skripsi = $this->skripsiModel->find($pembimbing['id_skripsi']);
+    $mahasiswa = $skripsi
+        ? $this->mahasiswaModel->find($skripsi['npm'])
+        : null;
+
+    // Ambil data dosen
+    $dosen = $this->dosenModel->find($idDosen);
+
+    // Ubah status catatan menjadi DITOLAK
+    $berhasil = $this->catatanBimbinganModel->update($idCatatan, [
+        'status' => 'DITOLAK',
+    ]);
+
+    if (!$berhasil) {
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Gagal",
+            "text" => "Catatan bimbingan gagal ditolak."
         ]);
 
-
-
-        session()->setFlashdata("message", ["icon" => "success", "title" => "Catatan Bimbingan Ditolak", "text" => "Catatan Bimbingan berhasil ditolak!"]);
-
         return redirect()->back();
-
     }
 
+    // Kirim email pemberitahuan kepada mahasiswa
+    if ($mahasiswa && !empty($mahasiswa['email'])) {
+        try {
+            $email = \Config\Services::email();
+            $email->clear(true);
 
-    public function tolakSemua($idPembimbing)
-    {
-        //autentikasi
+            $email->setFrom(
+                env('email.fromEmail'),
+                env('email.fromName', 'Thesis-NG')
+            );
 
+            $email->setTo($mahasiswa['email']);
+            $email->setSubject('Catatan Hasil Bimbingan Ditolak');
 
+            $email->setMessage("
+                <h3>Catatan Hasil Bimbingan Ditolak</h3>
+                <p>Yth. <strong>" . esc($mahasiswa['nama']) . "</strong>,</p>
+                <p>Catatan hasil bimbingan Anda telah
+                <strong>DITOLAK</strong> oleh dosen pembimbing.</p>
+                <p><strong>Dosen Pembimbing:</strong> "
+                . esc($dosen['nama'] ?? 'Dosen Pembimbing') .
+                "</p>
+                <p><strong>Tanggal Bimbingan:</strong> "
+                . esc(date_format(
+                    date_create($catatan['tanggal_bimbingan']),
+                    'd-m-Y'
+                )) .
+                "</p>
+                <p><strong>Materi Bimbingan:</strong><br>"
+                . nl2br(esc($catatan['hasil_bimbingan'])) .
+                "</p>
+                <p>Silakan login ke sistem Thesis-NG untuk memeriksa
+                status catatan bimbingan Anda.</p>
+            ");
 
-        //buat mencegah access langsung dari link
-
-        if ($this->request->getMethod() != 'post') {
-
-            return redirect()->back();
-
+            if (!$email->send()) {
+                log_message(
+                    'error',
+                    'Email penolakan bimbingan gagal dikirim: '
+                    . $email->printDebugger(['headers'])
+                );
+            }
+        } catch (\Throwable $e) {
+            log_message(
+                'error',
+                'Kesalahan email penolakan bimbingan: '
+                . $e->getMessage()
+            );
         }
+    } else {
+        log_message(
+            'warning',
+            'Email mahasiswa tidak ditemukan untuk catatan ID: '
+            . $idCatatan
+        );
+    }
 
-        $this->catatanBimbinganModel->updateAllToDitolak($idPembimbing);
+    session()->setFlashdata("message", [
+        "icon" => "success",
+        "title" => "Catatan Bimbingan Ditolak",
+        "text" => "Catatan Bimbingan berhasil ditolak!"
+    ]);
 
-        session()->setFlashdata("message", ["icon" => "success", "title" => "Catatan Bimbingan Ditolak", "text" => "Semua Catatan Bimbingan berhasil ditolak!"]);
+    return redirect()->back();
+}
 
+
+
+    
+public function tolakSemua($idPembimbing)
+{
+    if ($this->request->getMethod() != 'post') {
         return redirect()->back();
     }
+
+    $pembimbing = $this->pembimbingModel->find($idPembimbing);
+
+    if (!$pembimbing) {
+        return redirect()->back();
+    }
+
+    $idDosen = session()->get("user_session")['id'];
+
+    if ((int) $pembimbing['id_dosen'] !== (int) $idDosen) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
+
+    $skripsi = $this->skripsiModel->find($pembimbing['id_skripsi']);
+    $mahasiswa = $skripsi
+        ? $this->mahasiswaModel->find($skripsi['npm'])
+        : null;
+
+    $dosen = $this->dosenModel->find($idDosen);
+
+    // Ambil catatan sebelum status diperbarui
+    $catatanList = $this->catatanBimbinganModel
+        ->where('id_pembimbing', $idPembimbing)
+        ->findAll();
+
+    $this->catatanBimbinganModel->updateAllToDitolak($idPembimbing);
+
+    // Kirim satu email berisi seluruh catatan
+    if ($mahasiswa && !empty($mahasiswa['email']) && !empty($catatanList)) {
+        try {
+            $isiCatatan = '';
+
+            foreach ($catatanList as $catatan) {
+                $isiCatatan .= "
+                    <li>
+                        <strong>Tanggal:</strong> "
+                        . esc(date('d-m-Y', strtotime($catatan['tanggal_bimbingan']))) . "
+                        <br><strong>Materi:</strong> "
+                        . nl2br(esc($catatan['hasil_bimbingan'])) . "
+                    </li>
+                ";
+            }
+
+            $email = \Config\Services::email();
+            $email->clear(true);
+
+            $email->setFrom(
+                env('email.fromEmail'),
+                env('email.fromName', 'Thesis-NG')
+            );
+
+            $email->setTo($mahasiswa['email']);
+            $email->setSubject('Semua Catatan Hasil Bimbingan Ditolak');
+
+            $email->setMessage("
+                <h3>Semua Catatan Hasil Bimbingan Ditolak</h3>
+                <p>Yth. <strong>" . esc($mahasiswa['nama']) . "</strong>,</p>
+                <p>Seluruh catatan hasil bimbingan Anda telah
+                <strong>DITOLAK</strong> oleh dosen pembimbing.</p>
+                <p><strong>Dosen Pembimbing:</strong> "
+                . esc($dosen['nama'] ?? 'Dosen Pembimbing') . "</p>
+                <p><strong>Daftar Catatan:</strong></p>
+                <ol>" . $isiCatatan . "</ol>
+                <p>Silakan login ke sistem Thesis-NG untuk melihat status catatan Anda.</p>
+            ");
+
+            if (!$email->send()) {
+                log_message('error', 'Email penolakan semua bimbingan gagal: ' . $email->printDebugger(['headers']));
+            }
+        } catch (\Throwable $e) {
+            log_message('error', 'Kesalahan email penolakan semua bimbingan: ' . $e->getMessage());
+        }
+    }
+
+    session()->setFlashdata("message", [
+        "icon" => "success",
+        "title" => "Catatan Bimbingan Ditolak",
+        "text" => "Semua Catatan Bimbingan berhasil ditolak!"
+    ]);
+
+    return redirect()->back();
+}
+
 
 
 

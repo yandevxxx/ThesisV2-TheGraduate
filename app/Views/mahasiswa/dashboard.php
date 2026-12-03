@@ -61,7 +61,7 @@
 
         // Tahapan utama selesai apabila current_step
         // sudah melewati nomor tahapan terakhir.
-        if ($currentStep > $tahap['akhir']) {
+        if ($currentStep >= $tahap['akhir']) {
             $tahapUtama[$index]['status'] = 'completed';
             $tahapUtama[$index]['status_text'] = 'Selesai';
             $tahapUtama[$index]['status_icon'] = 'fa-check';

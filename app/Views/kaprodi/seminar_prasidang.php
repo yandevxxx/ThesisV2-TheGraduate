@@ -489,7 +489,13 @@
 
                                     <label for="mahasiswa">Mahasiswa</label>
 
-                                    <input class="form-control" id="mahasiswa" name="mahasiswa" type="text" disabled>
+                                    <input type="hidden" id="mahasiswa" name="mahasiswa">
+
+                                    <input class="form-control"
+                                        id="mahasiswa_display"
+                                        name="mahasiswa_display"
+                                        type="text"
+                                        disabled>
 
                                 </div>
 
@@ -639,7 +645,8 @@
                 var modal = $('#ubahJadwal'); 
 
                 // C. Isi Data Visual
-                modal.find('input[name="mahasiswa"]').val(npm + ' | ' + nama);
+                modal.find('input[name="mahasiswa"]').val(npm);
+                modal.find('input[name="mahasiswa_display"]').val(npm + ' | ' + nama);
                 modal.find('input[name="bidang"]').val(bidang);
 
                 // D. Isi Form

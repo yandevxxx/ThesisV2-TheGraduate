@@ -267,288 +267,207 @@
 
 
 
-<!-- modal tambah proposal -->
 
-<div class="modal fade" id="pengajuanPraSidang" tabindex="-1" role="dialog" aria-labelledby="pengajuanPraSidangLabel"
-    aria-hidden="true">
+<!-- modal tambah proposal -->
+<div class="modal fade" id="pengajuanPraSidang" tabindex="-1" role="dialog"
+    aria-labelledby="pengajuanPraSidangLabel" aria-hidden="true">
 
     <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
-
         <div class="modal-content">
 
             <div class="modal-header">
-
-                <h5 class="modal-title" id="pengajuanPraSidangLabel">Tambahkan Pengajuan Seminar Pra Sidang</h5>
-
+                <h5 class="modal-title" id="pengajuanPraSidangLabel">
+                    Tambahkan Pengajuan Seminar Pra Sidang
+                </h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-
                     <span aria-hidden="true">&times;</span>
-
                 </button>
-
             </div>
 
-            <form action="<?= base_url("mahasiswa/insertPengajuanPraSidang") ?>" method="post"
-                id="formPengajuanPraSidang" enctype="multipart/form-data">
+            <form action="<?= base_url("mahasiswa/insertPengajuanPraSidang") ?>"
+                method="post" id="formPengajuanPraSidang" enctype="multipart/form-data">
 
                 <div class="modal-body" style="max-height: calc(100vh - 180px); overflow-y: auto;">
 
                     <div class="row">
 
                         <?php if ($lastSkripsi != null): ?>
-
-                            <input type="hidden" id="id_skripsi" name="id_skripsi" value="<?= $lastSkripsi['id'] ?>">
-
+                            <input type="hidden" id="id_skripsi" name="id_skripsi"
+                                value="<?= $lastSkripsi['id'] ?>">
                         <?php endif; ?>
 
-                        <input type="hidden" id="npm" name="npm" value="<?= $mahasiswa['npm'] ?>">
+                        <input type="hidden" id="npm" name="npm"
+                            value="<?= $mahasiswa['npm'] ?>">
 
                         <div class="col-lg-12">
-
                             <div class="form-group">
-
                                 <label for="judul">Judul</label>
-
                                 <?php if ($lastSkripsi != null): ?>
-
-                                    <textarea class="form-control" id="judul" name="judul" rows="2"
-                                        disabled><?= $lastSkripsi['judul'] ?></textarea>
-
+                                    <textarea class="form-control" id="judul" name="judul"
+                                        rows="2" disabled><?= $lastSkripsi['judul'] ?></textarea>
                                 <?php endif; ?>
-
                             </div>
-
                         </div>
 
                         <div class="col-lg-12">
-
                             <div class="form-group">
-
                                 <label for="bidang">Bidang</label>
-
                                 <?php if ($lastSkripsi != null): ?>
-
-                                    <input type="text" class="form-control" id="bidang" name="bidang"
-                                        value="<?= $lastSkripsi['nama_bidang'] ?>" disabled>
-
+                                    <input type="text" class="form-control" id="bidang"
+                                        name="bidang" value="<?= $lastSkripsi['nama_bidang'] ?>" disabled>
                                 <?php endif; ?>
-
                             </div>
-
                         </div>
 
                         <div class="col-lg-6">
-
                             <div class="form-group">
-
                                 <label for="sifat">Sifat</label>
-
                                 <?php if ($lastSkripsi != null): ?>
-
-                                    <input type="text" class="form-control" id="sifat" name="sifat"
-                                        value="<?= $lastSkripsi['sifat'] ?>" disabled>
-
+                                    <input type="text" class="form-control" id="sifat"
+                                        name="sifat" value="<?= $lastSkripsi['sifat'] ?>" disabled>
                                 <?php endif; ?>
-
                             </div>
-
                         </div>
 
                         <div class="col-lg-6">
-
                             <div class="form-group">
-
                                 <label for="sumber">Sumber</label>
-
                                 <?php if ($lastSkripsi != null): ?>
-
-                                    <input type="text" class="form-control" id="sumber" name="sumber"
-                                        value="<?= $lastSkripsi['sumber'] ?>" disabled>
-
+                                    <input type="text" class="form-control" id="sumber"
+                                        name="sumber" value="<?= $lastSkripsi['sumber'] ?>" disabled>
                                 <?php endif; ?>
-
                             </div>
-
                         </div>
 
                         <div class="col-lg-12">
-
                             <label class="mb-0">File Draft Skripsi</label>
-
-                            <small class="text-muted d-block">Unggah Draft Skripsi dalam format PDF dengan ukuran
-                                maksimal 10 MB</small>
-
+                            <small class="text-muted d-block">
+                                Unggah Draft Skripsi dalam format PDF dengan ukuran maksimal 10 MB
+                            </small>
                             <div class="input-group">
-
                                 <div class="custom-file">
-
-                                    <input type="file" class="custom-file-input" id="file_draft" name="file_draft">
-
-                                    <label class="custom-file-label" for="file_draft">Pilih File Draft Skripsi</label>
-
+                                    <input type="file" class="custom-file-input"
+                                        id="file_draft" name="file_draft">
+                                    <label class="custom-file-label" for="file_draft">
+                                        Pilih File Draft Skripsi
+                                    </label>
                                 </div>
-
                             </div>
-
                         </div>
 
-                        <div class="col-lg-12">
-
+                        <div class="col-lg-12 mt-3">
                             <label class="mb-0">Lembar Persetujuan Seminar Prasidang</label>
-
-                            <small class="text-muted d-block">Unggah Persetujuan Seminar Prasidang dalam format PDF
-                                dengan ukuran maksimal 10 MB</small>
-
+                            <small class="text-muted d-block">
+                                Unggah Persetujuan Seminar Prasidang dalam format PDF
+                                dengan ukuran maksimal 10 MB
+                            </small>
                             <div class="input-group">
-
                                 <div class="custom-file">
-
-                                    <input type="file" class="custom-file-input" id="lembar_persetujuan"
-                                        name="lembar_persetujuan">
-
-                                    <label class="custom-file-label" for="lembar_persetujuan">Pilih File Lembar
-                                        Persetujuan Seminar Prasidang</label>
-
+                                    <input type="file" class="custom-file-input"
+                                        id="lembar_persetujuan" name="lembar_persetujuan">
+                                    <label class="custom-file-label" for="lembar_persetujuan">
+                                        Pilih File Lembar Persetujuan Seminar Prasidang
+                                    </label>
                                 </div>
                             </div>
-                        </div> 
+                        </div>
 
-                                <!-- DROPDOWN PANDUAN UNGGAH DOKUMEN -->
-                                <div class="col-lg-12 my-3">
-                                    <div class="card border-left-info shadow-sm">
+                        <!-- DROPDOWN PANDUAN UNGGAH DOKUMEN -->
+                        <div class="col-lg-12 my-3">
+                            <div class="card border-left-info shadow-sm">
 
-                                        <div class="card-header py-2" id="headingPanduanDokumen">
-                                            <button
-                                                class="btn btn-link text-left text-decoration-none p-0"
-                                                type="button"
-                                                data-toggle="collapse"
-                                                data-target="#panduanDokumen"
-                                                aria-expanded="false"
-                                                aria-controls="panduanDokumen"
-                                            >
-                                                <i class="fas fa-info-circle mr-2"></i>
-                                                <strong>Panduan Unggah Dokumen</strong>
-                                                <i class="fas fa-chevron-down ml-2"></i>
-                                            </button>
+                                <div class="card-header py-2" id="headingPanduanDokumen">
+                                    <button class="btn btn-link text-left text-decoration-none p-0"
+                                        type="button" data-toggle="collapse"
+                                        data-target="#panduanDokumen" aria-expanded="false"
+                                        aria-controls="panduanDokumen">
+                                        <i class="fas fa-info-circle mr-2"></i>
+                                        <strong>Panduan Unggah Dokumen</strong>
+                                        <i class="fas fa-chevron-down ml-2"></i>
+                                    </button>
+                                </div>
+
+                                <div id="panduanDokumen" class="collapse"
+                                    aria-labelledby="headingPanduanDokumen">
+                                    <div class="card-body">
+
+                                        <p class="mb-2">
+                                            Sebelum mengunggah dokumen, pastikan file yang
+                                            disiapkan telah memenuhi ketentuan berikut:
+                                        </p>
+
+                                        <div class="row mb-4">
+
+                                            <div class="col-md-6 mb-3">
+                                                <div class="text-center text-success font-weight-bold mb-2">
+                                                    <i class="fas fa-check-circle"></i>
+                                                    Contoh Dokumen yang Benar
+                                                </div>
+                                                <div class="border rounded p-2 text-center">
+                                                    <img
+                                                        src="<?= base_url('assets/img/Contoh_dokumen_seminar_prasidang_yang_benar.jpeg') ?>"
+                                                        alt="Contoh dokumen seminar pra-sidang yang benar"
+                                                        class="img-fluid"
+                                                        style="width: 100%; max-height: 300px; object-fit: contain;">
+                                                </div>
+                                            </div>
+
+                                            <div class="col-md-6 mb-3">
+                                                <div class="text-center text-danger font-weight-bold mb-2">
+                                                    <i class="fas fa-times-circle"></i>
+                                                    Contoh Dokumen yang Salah
+                                                </div>
+                                                <div class="border rounded p-2 text-center">
+                                                    <img
+                                                        src="<?= base_url('assets/img/Contoh_dokumen_seminar_prasidang_yang_salah.jpeg') ?>"
+                                                        alt="Contoh dokumen seminar pra-sidang yang salah"
+                                                        class="img-fluid"
+                                                        style="width: 100%; max-height: 300px; object-fit: contain;">
+                                                </div>
+                                            </div>
+
                                         </div>
 
-                                        <div
-                                            id="panduanDokumen"
-                                            class="collapse"
-                                            aria-labelledby="headingPanduanDokumen"
-                                        >
-                                            <div class="card-body">
+                                        <p class="font-weight-bold mb-1">1. File Draft Skripsi</p>
+                                        <ul class="mb-3 pl-4">
+                                            <li>Dokumen harus dalam format PDF.</li>
+                                            <li>Draft dapat dibuat langsung dari Microsoft Word menggunakan fitur Save as PDF atau Export to PDF.</li>
+                                            <li>Pastikan seluruh tulisan, tabel, dan gambar terlihat jelas serta dapat dibaca.</li>
+                                            <li>Ukuran file maksimal 10 MB.</li>
+                                        </ul>
 
-                                                <p class="mb-2">
-                                                    Sebelum mengunggah dokumen, pastikan file yang
-                                                    disiapkan telah memenuhi ketentuan berikut:
-                                                </p>
+                                        <p class="font-weight-bold mb-1">
+                                            2. Lembar Persetujuan Seminar Prasidang
+                                        </p>
+                                        <ul class="mb-3 pl-4">
+                                            <li>Pastikan lembar persetujuan telah disetujui oleh dosen pembimbing.</li>
+                                            <li>Jika dokumen berbentuk fisik, pindai menggunakan scanner atau aplikasi pemindai di HP.</li>
+                                            <li>Simpan hasil pemindaian dalam format PDF.</li>
+                                            <li>Pastikan isi dokumen dan tanda tangan terlihat jelas, tidak terpotong, dan tidak buram.</li>
+                                            <li>Ukuran file maksimal 10 MB.</li>
+                                        </ul>
 
-                                                <!-- Contoh Dokumen Seminar Pra-Sidang -->
-                                                <div class="row mb-4">
-
-                                                    <!-- Contoh Benar -->
-                                                    <div class="col-md-6 mb-3">
-                                                        <div class="text-center text-success font-weight-bold mb-2">
-                                                            <i class="fas fa-check-circle"></i>
-                                                            Contoh Dokumen yang Benar
-                                                        </div>
-
-                                                        <div class="border rounded p-2 text-center">
-                                                            <img
-                                                                src="<?= base_url('assets/img/Contoh_dokumen_seminar_prasidang_yang_benar.jpeg') ?>"
-                                                                alt="Contoh dokumen seminar pra-sidang yang benar"
-                                                                class="img-fluid"
-                                                                style="width: 100%; max-height: 300px; object-fit: contain;"
-                                                            >
-                                                        </div>
-                                                    </div>
-
-                                                    <!-- Contoh Salah -->
-                                                    <div class="col-md-6 mb-3">
-                                                        <div class="text-center text-danger font-weight-bold mb-2">
-                                                            <i class="fas fa-times-circle"></i>
-                                                            Contoh Dokumen yang Salah
-                                                        </div>
-
-                                                        <div class="border rounded p-2 text-center">
-                                                            <img
-                                                                src="<?= base_url('assets/img/Contoh_dokumen_seminar_prasidang_yang_salah.jpeg') ?>"
-                                                                alt="Contoh dokumen seminar pra-sidang yang salah"
-                                                                class="img-fluid"
-                                                                style="width: 100%; max-height: 300px; object-fit: contain;"
-                                                            >
-                                                        </div>
-                                                    </div>
-
-                                                </div>
-
-                                                <p class="font-weight-bold mb-1">
-                                                    1. File Draft Skripsi
-                                                </p>
-                                                <ul class="mb-3 pl-4">
-                                                    <li>Dokumen harus dalam format PDF.</li>
-                                                    <li>
-                                                        Draft dapat dibuat langsung dari Microsoft Word
-                                                        menggunakan fitur Save as PDF atau Export to PDF.
-                                                    </li>
-                                                    <li>
-                                                        Pastikan seluruh tulisan, tabel, dan gambar
-                                                        terlihat jelas serta dapat dibaca.
-                                                    </li>
-                                                    <li>Ukuran file maksimal 10 MB.</li>
-                                                </ul>
-
-                                                <p class="font-weight-bold mb-1">
-                                                    2. Lembar Persetujuan Seminar Prasidang
-                                                </p>
-                                                <ul class="mb-3 pl-4">
-                                                    <li>
-                                                        Pastikan lembar persetujuan telah disetujui
-                                                        oleh dosen pembimbing.
-                                                    </li>
-                                                    <li>
-                                                        Jika dokumen berbentuk fisik, pindai menggunakan
-                                                        scanner atau aplikasi pemindai di HP.
-                                                    </li>
-                                                    <li>
-                                                        Simpan hasil pemindaian dalam format PDF.
-                                                    </li>
-                                                    <li>
-                                                        Pastikan isi dokumen dan tanda tangan terlihat
-                                                        jelas, tidak terpotong, dan tidak buram.
-                                                    </li>
-                                                    <li>Ukuran file maksimal 10 MB.</li>
-                                                </ul>
-
-                                                <div class="alert alert-info mb-0">
-                                                    <i class="fas fa-exclamation-circle mr-1"></i>
-                                                    Periksa kembali dokumen sebelum menekan tombol
-                                                    <strong>Simpan</strong>. Pastikan file yang diunggah
-                                                    sudah benar dan dapat dibuka.
-                                                </div>
-
-                                            </div>
+                                        <div class="alert alert-info mb-0">
+                                            <i class="fas fa-exclamation-circle mr-1"></i>
+                                            Periksa kembali dokumen sebelum menekan tombol
+                                            <strong>Simpan</strong>. Pastikan file yang diunggah
+                                            sudah benar dan dapat dibuka.
                                         </div>
 
                                     </div>
                                 </div>
 
-
                             </div>
-
                         </div>
 
                     </div>
-
                 </div>
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">
                         Batal
                     </button>
-
-                    <button type="submit" class="btn btn-primary" form="formPengajuanPraSidang">
+                    <button type="submit" class="btn btn-primary">
                         Simpan
                     </button>
                 </div>
@@ -556,11 +475,8 @@
             </form>
 
         </div>
-
     </div>
-
 </div>
-
 
 
 <?= $this->endSection(); ?>

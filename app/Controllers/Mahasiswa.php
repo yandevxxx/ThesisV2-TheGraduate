@@ -542,6 +542,38 @@ public function insertPengajuanPenulisanSkripsi($npm)
     ]);
 }
 
+// Notifikasi Kaprodi saat mahasiswa mengajukan Penulisan Skripsi
+$dataNotifikasi = [
+    'id_prodi'        => $mahasiswa['id_prodi'],
+    'kategori'        => 'Tugas Akhir',
+    'jenis_event'     => 'Pengajuan Penulisan Skripsi',
+    'jenis_referensi' => 'pengajuan_penulisan_skripsi',
+    'referensi_id'    => $mahasiswa['npm'],
+    'pesan'           => 'Mahasiswa ' . $mahasiswa['nama']
+                         . ' telah mengajukan Penulisan Skripsi. '
+                         . 'Status: Menunggu pemeriksaan Tendik.',
+    'link'            => base_url('Kaprodi'),
+    'is_read'         => 0,
+    'created_at'      => date('Y-m-d H:i:s')
+];
+
+$builderNotifikasi = $db->table('notifikasi_kaprodi');
+
+$notifikasiLama = $builderNotifikasi
+    ->where('id_prodi', $mahasiswa['id_prodi'])
+    ->where('jenis_referensi', 'pengajuan_penulisan_skripsi')
+    ->where('referensi_id', $mahasiswa['npm'])
+    ->get()
+    ->getRowArray();
+
+if ($notifikasiLama) {
+    $builderNotifikasi
+        ->where('id', $notifikasiLama['id'])
+        ->update($dataNotifikasi);
+} else {
+    $builderNotifikasi->insert($dataNotifikasi);
+}
+
     session()->setFlashdata("message", [
         "icon" => "success", "title" => "Upload Data Berhasil",
         "text" => "Data Pengajuan Penulisan Skripsi Berhasil diunggah"
@@ -1423,105 +1455,245 @@ public function apiAlasanPenolakan()
 
 
 
-    public function insertHasilBimbingan()
-    {
-
-        //autentikasi
-
-        
-
-
-
-        //buat mencegah access langsung dari link
-
-        if ($this->request->getMethod() != 'post') {
-
-            return redirect()->back();
-
-        }
-
-
-
-        $idPembimbing = $this->request->getPost("pembimbing");
-
-        $materi = $this->request->getPost("materi", FILTER_SANITIZE_SPECIAL_CHARS);
-
-        $tanggal = date_create($this->request->getPost("tanggalBimbingan"));
-
-        $status = 'TERTUNDA';
-
-
-
-        $this->catatanBimbinganModel->insert([
-
-            'id_pembimbing' => $idPembimbing,
-
-            'hasil_bimbingan' => $materi,
-
-            'tanggal_bimbingan' => date_format($tanggal, 'Y-m-d'),
-
-            'status' => $status,
-
-        ]);
-
-
-
-        session()->setFlashdata("message", ["icon" => "success", "title" => "Pembuatan Catatan Hasil Bimbingan Berhasil", "text" => "Catatan Hasil Bimbingan telah berhasil disimpan"]);
-
-        return redirect()->to(base_url("mahasiswa/pembimbing"));
-
+    
+public function insertHasilBimbingan()
+{
+    if ($this->request->getMethod() != 'post') {
+        return redirect()->back();
     }
 
+    $idPembimbing = $this->request->getPost("pembimbing");
+    $materi = $this->request->getPost(
+        "materi",
+        FILTER_SANITIZE_SPECIAL_CHARS
+    );
+    $tanggal = date_create($this->request->getPost("tanggalBimbingan"));
+    $status = 'TERTUNDA';
 
+    // Ambil data pembimbing
+    $dataPembimbing = $this->pembimbingModel->find($idPembimbing);
 
-    public function updateHasilBimbingan($idCatatan)
-    {
-
-        //autentikasi
-
-       
-
-
-
-        //buat mencegah access langsung dari link
-
-        if ($this->request->getMethod() != 'post') {
-
-            return redirect()->back();
-
-        }
-
-
-
-        $idPembimbing = $this->request->getPost("pembimbing");
-
-        $materi = $this->request->getPost("materi", FILTER_SANITIZE_SPECIAL_CHARS);
-
-        $tanggal = date_create($this->request->getPost("tanggalBimbingan"));
-
-        $status = 'TERTUNDA';
-
-
-
-        $this->catatanBimbinganModel->update($idCatatan, [
-
-            'id_pembimbing' => $idPembimbing,
-
-            'hasil_bimbingan' => $materi,
-
-            'tanggal_bimbingan' => date_format($tanggal, 'Y-m-d'),
-
-            'status' => $status,
-
+    if (!$dataPembimbing) {
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Gagal",
+            "text" => "Data pembimbing tidak ditemukan"
         ]);
 
+        return redirect()->to(base_url("mahasiswa/pembimbing"));
+    }
 
+    // Ambil data dosen beserta alamat emailnya
+    $dosen = $this->dosenModel->find($dataPembimbing['id_dosen']);
 
-        session()->setFlashdata("message", ["icon" => "success", "title" => "Pengubahan Catatan Hasil Bimbingan Berhasil", "text" => "Catatan Hasil Bimbingan telah berhasil diubah"]);
+        // Ambil data mahasiswa yang sedang login
+    $userSession = session()->get("user_session");
+    $mahasiswa = $this->mahasiswaModel->find($userSession['id'] ?? null);
+
+    $namaMahasiswa = $mahasiswa['nama'] ?? 'Mahasiswa';
+
+    // Simpan catatan bimbingan
+    $idCatatan = $this->catatanBimbinganModel->insert([
+        'id_pembimbing' => $idPembimbing,
+        'hasil_bimbingan' => $materi,
+        'tanggal_bimbingan' => date_format($tanggal, 'Y-m-d'),
+        'status' => $status,
+    ], true);
+
+    if (!$idCatatan) {
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Gagal",
+            "text" => "Catatan hasil bimbingan gagal disimpan"
+        ]);
 
         return redirect()->to(base_url("mahasiswa/pembimbing"));
-
     }
+
+    // Kirim email kepada dosen pembimbing
+    if ($dosen && !empty($dosen['email'])) {
+        try {
+            $email = \Config\Services::email();
+
+            $email->clear(true);
+
+            // Gunakan alamat pengirim dari konfigurasi SMTP
+            $email->setFrom(
+                env('email.fromEmail'),
+                env('email.fromName', 'Thesis-NG')
+            );
+
+            //$email->setTo($dosen['email']);
+            $email->setTo('visoraasik123@gmail.com');
+            $email->setSubject('Catatan Hasil Bimbingan Baru');
+
+            $email->setMessage("
+            <h3>Catatan Hasil Bimbingan Baru</h3>
+            <p>Mahasiswa <strong>" . esc($namaMahasiswa) . "</strong>
+            telah mengirimkan catatan hasil bimbingan.</p>
+            <p><strong>Tanggal Bimbingan:</strong> "
+            . esc(date_format($tanggal, 'd-m-Y')) .
+            "</p>
+            <p><strong>Materi Bimbingan:</strong><br>"
+            . nl2br(esc($materi)) .
+            "</p>
+            <p>Silakan login ke sistem Thesis-NG untuk memeriksa catatan tersebut.</p>
+        ");
+
+            log_message('info', 'Mencoba mengirim email catatan bimbingan ID: ' . $idCatatan);
+
+        if ($email->send()) {
+            log_message('info', 'Email berhasil dikirim untuk catatan ID: ' . $idCatatan);
+        } else {
+            log_message('error', 'Email gagal dikirim untuk catatan ID: ' . $idCatatan
+                . ' - ' . $email->printDebugger(['headers']));
+        }
+        } catch (\Throwable $e) {
+            log_message('error', 'Kesalahan pengiriman email catatan bimbingan: ' . $e->getMessage());
+        }
+    } else {
+        log_message('warning', 'Email dosen pembimbing tidak ditemukan untuk catatan ID: ' . $idCatatan);
+    }
+
+    session()->setFlashdata("message", [
+        "icon" => "success",
+        "title" => "Pembuatan Catatan Hasil Bimbingan Berhasil",
+        "text" => "Catatan Hasil Bimbingan telah berhasil disimpan"
+    ]);
+
+    return redirect()->to(base_url("mahasiswa/pembimbing"));
+}
+
+
+
+
+    
+public function updateHasilBimbingan($idCatatan)
+{
+    if ($this->request->getMethod() != 'post') {
+        return redirect()->back();
+    }
+
+    $idPembimbing = $this->request->getPost("pembimbing");
+    $materi = $this->request->getPost(
+        "materi",
+        FILTER_SANITIZE_SPECIAL_CHARS
+    );
+    $tanggal = date_create($this->request->getPost("tanggalBimbingan"));
+    $status = 'TERTUNDA';
+
+    // Ambil data pembimbing
+    $dataPembimbing = $this->pembimbingModel->find($idPembimbing);
+
+    if (!$dataPembimbing) {
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Gagal",
+            "text" => "Data pembimbing tidak ditemukan"
+        ]);
+
+        return redirect()->to(base_url("mahasiswa/pembimbing"));
+    }
+
+    // Ambil data dosen
+    $dosen = $this->dosenModel->find($dataPembimbing['id_dosen']);
+
+    // Ambil data mahasiswa yang sedang login
+    $userSession = session()->get("user_session");
+    $mahasiswa = $this->mahasiswaModel->find($userSession['id'] ?? null);
+    $namaMahasiswa = $mahasiswa['nama'] ?? 'Mahasiswa';
+
+    // Update catatan bimbingan
+    $berhasil = $this->catatanBimbinganModel->update($idCatatan, [
+        'id_pembimbing' => $idPembimbing,
+        'hasil_bimbingan' => $materi,
+        'tanggal_bimbingan' => date_format($tanggal, 'Y-m-d'),
+        'status' => $status,
+    ]);
+
+    if (!$berhasil) {
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Gagal",
+            "text" => "Catatan hasil bimbingan gagal diubah"
+        ]);
+
+        return redirect()->to(base_url("mahasiswa/pembimbing"));
+    }
+
+    // Kirim email kepada dosen pembimbing
+    if ($dosen && !empty($dosen['email'])) {
+        try {
+            $email = \Config\Services::email();
+            $email->clear(true);
+
+            $email->setFrom(
+                env('email.fromEmail'),
+                env('email.fromName', 'Thesis-NG')
+            );
+
+            // Alamat khusus pengujian
+            $email->setTo('visoraasik123@gmail.com');
+
+            // Untuk penggunaan sebenarnya, gunakan:
+            // $email->setTo($dosen['email']);
+
+            $email->setSubject('Catatan Hasil Bimbingan Diperbarui');
+
+            $email->setMessage("
+                <h3>Catatan Hasil Bimbingan Diperbarui</h3>
+                <p>Mahasiswa <strong>" . esc($namaMahasiswa) . "</strong>
+                telah mengubah catatan hasil bimbingan.</p>
+                <p><strong>Tanggal Bimbingan:</strong> "
+                . esc(date_format($tanggal, 'd-m-Y')) .
+                "</p>
+                <p><strong>Materi Bimbingan:</strong><br>"
+                . nl2br(esc($materi)) .
+                "</p>
+                <p>Silakan login ke sistem Thesis-NG untuk memeriksa perubahan catatan tersebut.</p>
+            ");
+
+            log_message(
+                'info',
+                'Mencoba mengirim email perubahan catatan ID: ' . $idCatatan
+            );
+
+            if ($email->send()) {
+                log_message(
+                    'info',
+                    'Email perubahan catatan berhasil dikirim. ID: ' . $idCatatan
+                );
+            } else {
+                log_message(
+                    'error',
+                    'Email perubahan catatan gagal dikirim. ID: '
+                    . $idCatatan . ' - '
+                    . $email->printDebugger(['headers'])
+                );
+            }
+        } catch (\Throwable $e) {
+            log_message(
+                'error',
+                'Kesalahan email perubahan catatan: ' . $e->getMessage()
+            );
+        }
+    } else {
+        log_message(
+            'warning',
+            'Email dosen tidak ditemukan untuk perubahan catatan ID: '
+            . $idCatatan
+        );
+    }
+
+    session()->setFlashdata("message", [
+        "icon" => "success",
+        "title" => "Pengubahan Catatan Hasil Bimbingan Berhasil",
+        "text" => "Catatan Hasil Bimbingan telah berhasil diubah"
+    ]);
+
+    return redirect()->to(base_url("mahasiswa/pembimbing"));
+}
+
 
 
 
@@ -1954,6 +2126,24 @@ private function prosesJudulSkripsi($judul)
         return redirect()->back()->withInput();
     }
 
+    // Notifikasi Kaprodi saat mahasiswa mengajukan Skripsi
+        $idSkripsiBaru = $this->skripsiModel->getInsertID();
+
+        $db = \Config\Database::connect();
+
+        $db->table('notifikasi_kaprodi')->insert([
+            'id_prodi'        => $mahasiswa['id_prodi'],
+            'kategori'        => 'Tugas Akhir',
+            'jenis_event'     => 'Pengajuan Skripsi Baru',
+            'jenis_referensi' => 'skripsi',
+            'referensi_id'    => $idSkripsiBaru,
+            'pesan'            => 'Mahasiswa ' . $mahasiswa['nama']
+                                . ' telah mengajukan Skripsi.',
+            'link'             => base_url('Kaprodi/skripsi'),
+            'is_read'          => 0,
+            'created_at'       => date('Y-m-d H:i:s')
+        ]);
+
     session()->setFlashdata("message", [
         "icon" => "success",
         "title" => "Tambah Skripsi Berhasil",
@@ -2305,18 +2495,44 @@ private function prosesJudulSkripsi($judul)
         );
 
 
-        $this->pengajuanPrasidangModel->insert([
+        $berhasil = $this->pengajuanPrasidangModel->insert([
 
-            "id_skripsi" => $id_skripsi,
+    "id_skripsi" => $id_skripsi,
 
-            "file_draft" => $fileDraftBaru,
+    "file_draft" => $fileDraftBaru,
 
-            "lembar_persetujuan" => $lembarPersetujuanBaru,
+    "lembar_persetujuan" => $lembarPersetujuanBaru,
 
-            "tanggal_pengajuan" => date_format(Time::now('Asia/Jakarta', 'en_us'), 'Y-m-d H:i:s'),
+    "tanggal_pengajuan" => date_format(Time::now('Asia/Jakarta', 'en_us'), 'Y-m-d H:i:s'),
 
-            "status" => "TERTUNDA",
+    "status" => "TERTUNDA",
 
+]);
+
+if (!$berhasil) {
+    return redirect()->back()->with('message', [
+        "icon" => "error",
+        "title" => "Pengajuan Gagal",
+        "text" => "Pengajuan Seminar Prasidang gagal disimpan."
+    ]);
+}
+
+        // Notifikasi Kaprodi ketika mahasiswa mengajukan Seminar Prasidang
+        $idPengajuanPrasidang = $this->pengajuanPrasidangModel->getInsertID();
+
+        $db = \Config\Database::connect();
+
+        $db->table('notifikasi_kaprodi')->insert([
+            'id_prodi'        => $mahasiswa['id_prodi'],
+            'kategori'        => 'Tugas Akhir',
+            'jenis_event'     => 'Pengajuan Seminar Prasidang Baru',
+            'jenis_referensi' => 'pengajuan_prasidang',
+            'referensi_id'    => $idPengajuanPrasidang,
+            'pesan'           => 'Mahasiswa ' . $mahasiswa['nama']
+                                . ' telah mengajukan Seminar Prasidang.',
+            'link'            => base_url('Kaprodi/seminarPrasidang'),
+            'is_read'         => 0,
+            'created_at'      => date('Y-m-d H:i:s')
         ]);
 
 
@@ -2817,22 +3033,47 @@ private function prosesJudulSkripsi($judul)
 
 
 
-        $this->pengajuanSidangModel->insert([
+       // Menyimpan pengajuan Sidang Skripsi.
+$berhasil = $this->pengajuanSidangModel->insert([
+    "id_skripsi" => $id_skripsi,
+    "file_draft_final" => $fileDraftFinalBaru,
+    "file_form_bimbingan" => $formBimbinganBaru,
+    "file_persyaratan_sidang" => $persyaratanSidangBaru,
+    "tanggal_pengajuan" => date_format(
+        Time::now('Asia/Jakarta', 'en_us'),
+        'Y-m-d H:i:s'
+    ),
+    "status" => "TERTUNDA",
+]);
 
-            "id_skripsi" => $id_skripsi,
+if (!$berhasil) {
+    session()->setFlashdata("message", [
+        "icon" => "error",
+        "title" => "Pengajuan Gagal",
+        "text" => "Pengajuan Sidang Skripsi gagal disimpan."
+    ]);
 
-            "file_draft_final" => $fileDraftFinalBaru,
+    return redirect()->back();
+}
 
-            "file_form_bimbingan" => $formBimbinganBaru,
+// Mengambil ID pengajuan yang baru disimpan.
+$idPengajuanSidang = $this->pengajuanSidangModel->getInsertID();
 
-            "file_persyaratan_sidang" => $persyaratanSidangBaru,
+// Membuat notifikasi untuk Kaprodi.
+$db = \Config\Database::connect();
 
-            "tanggal_pengajuan" => date_format(Time::now('Asia/Jakarta', 'en_us'), 'Y-m-d H:i:s'),
-
-            "status" => "TERTUNDA",
-
-        ]);
-
+$db->table('notifikasi_kaprodi')->insert([
+    'id_prodi'        => $mahasiswa['id_prodi'],
+    'kategori'        => 'Tugas Akhir',
+    'jenis_event'     => 'Pengajuan Sidang Skripsi Baru',
+    'jenis_referensi' => 'pengajuan_sidang',
+    'referensi_id'    => $idPengajuanSidang,
+    'pesan'           => 'Mahasiswa ' . $mahasiswa['nama']
+                        . ' telah mengajukan Sidang Skripsi.',
+    'link'            => base_url('Kaprodi/sidangSkripsi'),
+    'is_read'         => 0,
+    'created_at'      => date('Y-m-d H:i:s')
+]);
 
 
         session()->setFlashdata("message", ["icon" => "success", "title" => "Upload Pengajuan Sidang Berhasil", "text" => "Pengajuan Sidang Skripsi Berhasil diunggah"]);

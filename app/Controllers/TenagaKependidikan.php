@@ -362,15 +362,100 @@ $data = [
     return view("tenagaKependidikan/detail_pengajuan_skripsi", $data);
 }
 
+/**
+ * Memperbarui notifikasi Kaprodi setelah Tendik memberi keputusan
+ * pada pengajuan Penulisan Skripsi.
+ */
+private function perbaruiNotifikasiKaprodiPengajuanSkripsi($npm, $keputusan, $alasanPenolakan = null)
+{
+    // Ambil data mahasiswa berdasarkan NPM
+    $mahasiswa = $this->mahasiswaModel->find($npm);
+
+    if (!$mahasiswa) {
+        log_message('error', 'Notifikasi Kaprodi gagal diperbarui: mahasiswa tidak ditemukan. NPM: ' . $npm);
+        return false;
+    }
+
+    if (empty($mahasiswa['id_prodi']) || empty($mahasiswa['npm'])) {
+        log_message('error', 'Notifikasi Kaprodi gagal diperbarui: id_prodi atau id mahasiswa kosong. NPM: ' . $npm);
+        return false;
+    }
+
+    // Susun pesan sesuai keputusan Tendik
+    if ($keputusan === 'Disetujui') {
+        $pesanNotifikasi = 'Pengajuan Penulisan Skripsi mahasiswa '
+            . $mahasiswa['nama']
+            . ' telah Disetujui Tendik.';
+    } else {
+        $pesanNotifikasi = 'Pengajuan Penulisan Skripsi mahasiswa '
+            . $mahasiswa['nama']
+            . ' telah Ditolak Tendik.';
+
+        if (!empty($alasanPenolakan)) {
+            $pesanNotifikasi .= ' Alasan penolakan: ' . $alasanPenolakan;
+        }
+    }
+
+    $db = \Config\Database::connect();
+    $builder = $db->table('notifikasi_kaprodi');
+
+    // Cari notifikasi awal berdasarkan mahasiswa dan jenis pengajuannya
+    $notifikasiLama = $builder
+        ->where('id_prodi', $mahasiswa['id_prodi'])
+        ->where('jenis_referensi', 'pengajuan_penulisan_skripsi')
+        ->where('referensi_id', $mahasiswa['npm'])
+        ->get()
+        ->getRowArray();
+
+    $dataNotifikasi = [
+        'id_prodi'        => $mahasiswa['id_prodi'],
+        'kategori'        => 'Tugas Akhir',
+        'jenis_event'     => 'Pengajuan Penulisan Skripsi',
+        'jenis_referensi' => 'pengajuan_penulisan_skripsi',
+        'referensi_id' => $mahasiswa['npm'],
+        'pesan'           => $pesanNotifikasi,
+        'link'            => base_url('Kaprodi'),
+        'is_read'         => 0,
+        'created_at'      => date('Y-m-d H:i:s')
+    ];
+
+    if ($notifikasiLama) {
+        // Perbarui notifikasi yang sudah ada, bukan membuat notifikasi baru
+        return $db->table('notifikasi_kaprodi')
+            ->where('id', $notifikasiLama['id'])
+            ->update($dataNotifikasi);
+    }
+
+    // Buat notifikasi jika notifikasi awal belum ditemukan
+    return $db->table('notifikasi_kaprodi')->insert($dataNotifikasi);
+}
+
+
     public function terimaPengajuanSkripsi($npm)
 {
     if ($this->request->getMethod() != 'post') {
         return redirect()->back();
     }
 
-    $this->mahasiswaModel->update($npm, [
+    $berhasil = $this->mahasiswaModel->update($npm, [
         'status_persetujuan_skripsi' => 'Disetujui',
     ]);
+
+    if (!$berhasil) {
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Pengajuan gagal diproses",
+            "text" => "Terjadi kesalahan saat menyetujui pengajuan skripsi."
+        ]);
+
+        return redirect()->back();
+    }
+
+    // Perbarui notifikasi Kaprodi
+    $this->perbaruiNotifikasiKaprodiPengajuanSkripsi(
+        $npm,
+        'Disetujui'
+    );
 
     session()->setFlashdata("message", [
         "icon" => "success",
@@ -443,11 +528,18 @@ public function tolakPengajuanSkripsi($npm)
         return redirect()->back();
     }
 
+    // Perbarui notifikasi Kaprodi beserta alasan penolakan
+    $this->perbaruiNotifikasiKaprodiPengajuanSkripsi(
+        $npm,
+        'Ditolak',
+        $pesan
+    );
+
     session()->setFlashdata("message", [
-    "icon" => "success",
-    "title" => "Pengajuan ditolak",
-    "text" => "Pengajuan Penulisan Skripsi $npm ditolak."
-]);
+        "icon" => "success",
+        "title" => "Pengajuan ditolak",
+        "text" => "Pengajuan Penulisan Skripsi $npm ditolak."
+    ]);
 
     return redirect()->to(base_url("TenagaKependidikan/pengajuanSkripsi"));
 }
@@ -542,6 +634,13 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
                     'message' => 'Keputusan gagal disimpan.'
                 ]);
         }
+
+        // Perbarui notifikasi Kaprodi setelah keputusan berhasil disimpan
+        $this->perbaruiNotifikasiKaprodiPengajuanSkripsi(
+            $npm,
+            $keputusan,
+            $keputusan === 'Ditolak' ? $alasanPenolakan : null
+        );
 
         return $this->response
             ->setStatusCode(200)

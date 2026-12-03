@@ -189,8 +189,10 @@
             <?php foreach ($seminarProposal as $sm): ?>
                 <tr>
                     <td class="text-center align-middle"><?= $counter++; ?></td>
-                    <td><?= esc($sm['npm']); ?></td>
-                    <td><?= esc($sm['nama_mahasiswa']); ?></td>
+                    <td class="npm"><?= esc($sm['npm']); ?></td>
+
+                    <td class="nama"><?= esc($sm['nama_mahasiswa']); ?></td>
+
                     <td><?= esc($sm['judul']); ?></td>
 
                     <td data-toggle="tooltip"
@@ -199,10 +201,9 @@
                         <?= esc($sm['inisial_bidang']); ?>
                     </td>
 
-                    <td style="min-width: 130px;">
+                    <td class="tanggal" style="min-width: 130px;">
                         <?= date_format(date_create($sm['tanggal']), 'd-m-Y H:i'); ?> WIB
                     </td>
-
                     <?php if ($modeSempro != null && $modeSempro['mode'] == SINKRONUS_DARING): ?>
                         <td>
                             <?php if ($sm['link_konferensi'] != null): ?>
@@ -215,10 +216,9 @@
                         </td>
 
                     <?php elseif ($modeSempro != null && $modeSempro['mode'] == SINKRONUS_LURING): ?>
-                        <td>
-                            <?= $sm['ruangan'] != null ? esc($sm['ruangan']) : '-'; ?>
-                        </td>
-
+                        <td class="ruangan">
+                        <?= $sm['ruangan'] != null ? esc($sm['ruangan']) : '-'; ?>
+                    </td>
                     <?php elseif ($modeSempro != null && $modeSempro['mode'] == ASINKRONUS): ?>
                         <td>
                             <?php if ($sm['link_video'] != null): ?>
@@ -248,8 +248,15 @@
                         }
                         ?>
 
-                        <td><?= esc($reviewer1); ?></td>
-                        <td><?= esc($reviewer2); ?></td>
+                       <td class="dosen_penguji1"
+                        data-id="<?= esc($sm['dosen_penguji1']); ?>">
+                        <?= esc($reviewer1); ?>
+                    </td>
+
+                    <td class="dosen_penguji2"
+                        data-id="<?= esc($sm['dosen_penguji2']); ?>">
+                        <?= esc($reviewer2); ?>
+                    </td>
                     <?php endif; ?>
 
                     <td>
@@ -639,7 +646,11 @@
 
                                     <label for="mahasiswa">Mahasiswa</label>
 
-                                    <input class="form-control" id="mahasiswa" name="mahasiswa" type="text" disabled>
+                                    <input class="form-control"
+                                        id="mahasiswa"
+                                        name="mahasiswa"
+                                        type="text"
+                                        readonly>
 
                                 </div>
 

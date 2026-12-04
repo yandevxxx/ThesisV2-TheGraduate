@@ -123,7 +123,32 @@
     */
 
     $skripsiAktif = !empty($skripsi) && $currentStep > 0;
+    /*
+|--------------------------------------------------------------------------
+| DATA GRAFIK LINGKARAN US-69
+|--------------------------------------------------------------------------
+*/
+
+$grafikTersedia = $skripsiAktif && count($progressDetail) === 9;
+
+$jumlahSubTahapanSelesai = 0;
+$jumlahSubTahapanBelumSelesai = 0;
+$persentaseGrafik = 0;
+
+if ($grafikTersedia) {
+    $jumlahSubTahapanSelesai = count(array_filter(
+        $progressDetail,
+        fn($status) => (bool) $status
+    ));
+
+    $jumlahSubTahapanBelumSelesai = 9 - $jumlahSubTahapanSelesai;
+
+    $persentaseGrafik = round(
+        ($jumlahSubTahapanSelesai / 9) * 100
+    );
+}
 ?>
+
 
 <style>
     /* =========================================================
@@ -558,6 +583,88 @@
 
             <hr class="my-4">
 
+            <!-- GRAFIK PROGRES US-69 -->
+
+<div class="mb-4">
+    <div class="card dashboard-progress-card">
+        <div class="card-body">
+
+            <h5 class="dashboard-section-title mb-3">
+                <span class="dashboard-title-indicator"></span>
+                Grafik Perkembangan Tugas Akhir
+            </h5>
+
+            <?php if ($grafikTersedia): ?>
+
+                <div class="row align-items-center">
+
+                    <div class="col-md-6 text-center">
+                        <div style="max-width: 280px; margin: auto;">
+                            <canvas id="grafikProgressTA"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mt-3 mt-md-0">
+
+                        <h6 class="font-weight-bold text-dark">
+                            Ringkasan Progres
+                        </h6>
+
+                        <p class="text-muted small">
+                            Perkembangan penyelesaian 9 sub-tahapan tugas akhir.
+                        </p>
+
+                        <div class="mb-3">
+                            <span class="text-success font-weight-bold">
+                                <?= $jumlahSubTahapanSelesai ?>
+                            </span>
+                            <span class="text-muted small">
+                                Sub-tahapan selesai
+                            </span>
+                        </div>
+
+                        <div class="mb-3">
+                            <span class="text-secondary font-weight-bold">
+                                <?= $jumlahSubTahapanBelumSelesai ?>
+                            </span>
+                            <span class="text-muted small">
+                                Sub-tahapan belum selesai
+                            </span>
+                        </div>
+
+                        <h4 class="font-weight-bold" style="color:#1C476C;">
+                            <?= $persentaseGrafik ?>%
+                        </h4>
+
+                        <small class="text-muted">
+                            Progres keseluruhan tugas akhir
+                        </small>
+
+                    </div>
+
+                </div>
+
+            <?php else: ?>
+
+                <div class="text-center py-4">
+                    <i class="fas fa-chart-pie fa-3x mb-3"
+                       style="color:#aab7c4;"></i>
+
+                    <p class="font-weight-bold text-secondary mb-1">
+                        Grafik belum tersedia
+                    </p>
+
+                    <small class="text-muted">
+                        Data progres tugas akhir belum lengkap untuk ditampilkan.
+                    </small>
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+    </div>
+</div>
+
             <!-- DAFTAR PROGRESS -->
 
             <div class="mb-3">
@@ -640,5 +747,65 @@
     </div>
 
 </div>
+
+<script src="<?= base_url('assets/vendor/chart.js/Chart.min.js') ?>"></script>
+
+<?php if ($grafikTersedia): ?>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const canvas = document.getElementById('grafikProgressTA');
+
+    if (!canvas || typeof Chart === 'undefined') {
+        return;
+    }
+
+    new Chart(canvas, {
+        type: 'doughnut',
+
+        data: {
+            labels: [
+                'Tahapan Selesai',
+                'Belum Selesai'
+            ],
+
+            datasets: [{
+                data: [
+                    <?= (int) $jumlahSubTahapanSelesai ?>,
+                    <?= (int) $jumlahSubTahapanBelumSelesai ?>
+                ],
+
+                backgroundColor: [
+                    '#1C476C',
+                    '#E5EAF1'
+                ],
+
+                borderWidth: 0
+            }]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: true,
+            cutoutPercentage: 72,
+
+            legend: {
+                display: false
+            },
+
+            tooltips: {
+                callbacks: {
+                    label: function (tooltipItem, data) {
+                        const label = data.labels[tooltipItem.index];
+                        const value = data.datasets[0].data[tooltipItem.index];
+
+                        return label + ': ' + value + ' sub-tahapan';
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+<?php endif; ?>
 
 <?= $this->endSection(); ?>

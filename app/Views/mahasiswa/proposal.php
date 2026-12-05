@@ -340,7 +340,7 @@
 
     <div class="modal fade" id="tambahProposal" tabindex="-1" role="dialog" aria-labelledby="tambahProposalLabel" aria-hidden="true">
 
-        <div class="modal-dialog" role="document">
+        <div class="modal-dialog modal-lg" role="document">
 
             <div class="modal-content">
 
@@ -377,44 +377,65 @@
                             </div>
 
 
-                                    <div class="col-lg-6">
-                                        <div class="form-group">
-                                            <label for="sifat">Sifat Penelitian</label>
-                                            <select class="form-control" id="sifat" name="sifat" required>
-                                                <option value="" selected disabled>- Pilih Sifat Penelitian -</option>
-                                                <option value="Baru">Baru</option>
-                                                <option value="Lanjutan">Lanjutan</option>
-                                            </select>
+                            <!-- Sifat dan sumber penelitian dibuat sejajar -->
+                            <div class="col-lg-6">
+                                <div class="form-group">
+                                    <label for="sifat">Sifat Penelitian</label>
+                                    <select class="form-control" id="sifat" name="sifat" required>
+                                        <option value="" selected disabled>- Pilih Sifat Penelitian -</option>
+                                        <option value="Baru">Baru</option>
+                                        <option value="Lanjutan">Lanjutan</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="col-lg-6">
+                                <div class="form-group">
+                                    <label for="sumber">Sumber Penelitian</label>
+                                    <select class="form-control" id="sumber" name="sumber" required>
+                                        <option value="" selected disabled>- Pilih Sumber Penelitian -</option>
+                                        <option value="Sendiri">Sendiri</option>
+                                        <option value="Dosen">Dosen</option>
+                                        <option value="Eksternal">Eksternal</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Informasi diletakkan tepat di bawah kedua pilihan -->
+                            <div class="col-lg-12">
+                                <div class="alert alert-success mb-3" role="alert">
+                                    <div class="d-flex align-items-start">
+                                        <i class="fas fa-info-circle mr-2 mt-1" style="font-size: 20px;"></i>
+                                        <div>
+                                            <strong>Informasi Sifat Penelitian</strong>
+                                            <ul class="mb-0 mt-2 pl-3">
+                                                <li>
+                                                    <strong>Baru:</strong> Projek atau penelitian yang benar-benar dikerjakan dari awal.
+                                                </li>
+                                                <li>
+                                                    <strong>Lanjutan:</strong> Projek atau penelitian yang belum selesai pada mata kuliah di trek dan dilanjutkan sebagai Tugas Akhir (Skripsi).
+                                                </li>
+                                            </ul>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
 
-                                    <?php if (!empty($lastProposal) && $lastProposal['status'] == 'DITOLAK'): ?>
-                                        <div class="col-lg-6">
-                                            <div class="form-group">
-                                                <label for="jenis_skripsi">Jenis Tugas Akhir</label>
-                                                <select class="form-control" id="jenis_skripsi" name="jenis_skripsi" required>
-                                                    <option value="" selected disabled>- Pilih Jenis Tugas Akhir -</option>
-                                                    <?php foreach ($jenisTugasAkhir as $jenis): ?>
-                                                        <option value="<?= esc($jenis['nama_jenis_tugas_akhir']) ?>">
-                                                            <?= esc($jenis['nama_jenis_tugas_akhir']) ?>
-                                                        </option>
-                                                    <?php endforeach; ?>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    <?php endif; ?>
-
-                                    <div class="col-lg-6">
-                                        <div class="form-group">
-                                            <label for="sumber">Sumber Penelitian</label>
-                                            <select class="form-control" id="sumber" name="sumber" required>
-                                                <option value="" selected disabled>- Pilih Sumber Penelitian -</option>
-                                                <option value="Sendiri">Sendiri</option>
-                                                <option value="Dosen">Dosen</option>
-                                                <option value="Eksternal">Eksternal</option>
-                                            </select>
-                                        </div>
+                            <?php if (!empty($lastProposal) && $lastProposal['status'] == 'DITOLAK'): ?>
+                                <div class="col-lg-6">
+                                    <div class="form-group">
+                                        <label for="jenis_skripsi">Jenis Tugas Akhir</label>
+                                        <select class="form-control" id="jenis_skripsi" name="jenis_skripsi" required>
+                                            <option value="" selected disabled>- Pilih Jenis Tugas Akhir -</option>
+                                            <?php foreach ($jenisTugasAkhir as $jenis): ?>
+                                                <option value="<?= esc($jenis['nama_jenis_tugas_akhir']) ?>">
+                                                    <?= esc($jenis['nama_jenis_tugas_akhir']) ?>
+                                                </option>
+                                            <?php endforeach; ?>
+                                        </select>
                                     </div>
+                                </div>
+                            <?php endif; ?>
 
                                     <div class="<?= (!empty($lastProposal) && $lastProposal['status'] == 'DITOLAK') ? 'col-lg-6' : 'col-lg-12' ?>"
                                         id="kolomNamaDosen"

@@ -32,37 +32,66 @@ class SkripsiModel extends Model
 
         $db = \Config\Database::connect();
 
-        $sql = "SELECT s.id, s.judul, s.sumber, s.sifat, s.npm, s.id_bidang, s.file_skripsi, s.jenis, s.klien,
+        
+        $sql = "SELECT
+            s.id,
+            s.judul,
+            s.sumber,
+            s.sifat,
+            s.npm,
+            s.id_bidang,
+            s.file_skripsi,
+            s.jenis,
+            s.klien,
 
-        b.inisial as inisial_bidang, b.nama as nama_bidang, 
+            pr.sumber AS sumber_proposal,
 
-        s.status, d1.nama as nama_p1, d2.nama as nama_p2, dagama.nama as nama_pagama, 
+            CASE
+                WHEN pr.sumber = 'Dosen' THEN pr.nama_dosen_sumber
+                WHEN pr.sumber = 'Eksternal' THEN pr.nama_institusi
+                ELSE NULL
+            END AS detail_sumber,
 
-        d1.inisial as inisial_p1, d2.inisial as inisial_p2, dagama.inisial as inisial_pagama
+            pr.jenis_skripsi AS jenis_skripsi_proposal,
+            pr.rekomendasi_jenis_skripsi AS rekomendasi_jenis_skripsi_proposal,
 
-        from skripsi as s
+            b.inisial AS inisial_bidang,
+            b.nama AS nama_bidang,
 
-        inner join bidang as b on b.id = s.id_bidang
+            s.status,
+            d1.nama AS nama_p1,
+            d2.nama AS nama_p2,
+            dagama.nama AS nama_pagama,
 
-        left join pembimbing as p1 on p1.id_skripsi = s.id
+            d1.inisial AS inisial_p1,
+            d2.inisial AS inisial_p2,
+            dagama.inisial AS inisial_pagama
 
-        left join pembimbing as p2 on p2.id_skripsi = s.id
+        FROM skripsi AS s
 
-        left join pembimbing as pagama on pagama.id_skripsi = s.id
+        INNER JOIN bidang AS b ON b.id = s.id_bidang
 
-        left join dosen as d1 on d1.id = p1.id_dosen
+        LEFT JOIN proposal AS pr ON pr.id = (
+            SELECT MAX(p2.id)
+            FROM proposal AS p2
+            WHERE p2.npm = s.npm
+            AND p2.kode_semester = s.kode_semester
+            AND p2.status = 'DITERIMA'
+        )
 
-        left join dosen as d2 on d2.id = p2.id_dosen
+        LEFT JOIN pembimbing AS p1 ON p1.id_skripsi = s.id
+        LEFT JOIN pembimbing AS p2 ON p2.id_skripsi = s.id
+        LEFT JOIN pembimbing AS pagama ON pagama.id_skripsi = s.id
 
-        left join dosen as dagama on dagama.id = pagama.id_dosen
+        LEFT JOIN dosen AS d1 ON d1.id = p1.id_dosen
+        LEFT JOIN dosen AS d2 ON d2.id = p2.id_dosen
+        LEFT JOIN dosen AS dagama ON dagama.id = pagama.id_dosen
 
-        where s.npm = ? and
+        WHERE s.npm = ?
+        AND (p1.role = 'Pembimbing Ilmu 1' OR p1.role IS NULL)
+        AND (p2.role = 'Pembimbing Ilmu 2' OR p2.role IS NULL)
+        AND (pagama.role = 'Pembimbing Agama' OR pagama.role IS NULL)";
 
-        (p1.role = 'Pembimbing Ilmu 1' or p1.role is null) and
-
-        (p2.role = 'Pembimbing Ilmu 2' or p2.role is null) and
-
-        (pagama.role = 'Pembimbing Agama' or pagama.role is null)";
 
         $result = $db->query($sql, [$npm]);
 

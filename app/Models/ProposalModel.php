@@ -39,7 +39,8 @@ class ProposalModel extends Model
     'komentar_2',
     'pembuat_komentar',
     'kode_semester',
-    'jenis_skripsi'
+    'jenis_skripsi',
+    'rekomendasi_jenis_skripsi',
     ];
 
     protected $useTimestamps = false;

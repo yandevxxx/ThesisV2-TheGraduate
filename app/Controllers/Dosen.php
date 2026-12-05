@@ -276,7 +276,8 @@ class Dosen extends BaseController
                 return redirect()->back();
             }
 
-            $dataUpdate['jenis_skripsi'] = $jenisTAValid['nama_jenis_tugas_akhir'];
+            $dataUpdate['rekomendasi_jenis_skripsi'] =
+                $jenisTAValid['nama_jenis_tugas_akhir'];
         }
 
         // LOGIKA PEMISAH KOLOM:

@@ -416,7 +416,9 @@
                                         </div>
                                     </div>
 
-                                    <div class="col-lg-6" id="kolomNamaDosen" style="display: none;">
+                                    <div class="<?= (!empty($lastProposal) && $lastProposal['status'] == 'DITOLAK') ? 'col-lg-6' : 'col-lg-12' ?>"
+                                        id="kolomNamaDosen"
+                                        style="display: none;">
                                         <div class="form-group">
                                             <label for="nama_dosen_sumber">Nama Dosen</label>
                                             <input type="text"
@@ -427,7 +429,9 @@
                                         </div>
                                     </div>
 
-                                    <div class="col-lg-6" id="kolomNamaInstitusi" style="display: none;">
+                                    <div class="<?= (!empty($lastProposal) && $lastProposal['status'] == 'DITOLAK') ? 'col-lg-6' : 'col-lg-12' ?>"
+                                        id="kolomNamaInstitusi"
+                                        style="display: none;">
                                         <div class="form-group">
                                             <label for="nama_institusi">Nama Institusi</label>
                                             <input type="text"
@@ -468,7 +472,7 @@
 
                                 <div class="form-group">
 
-                                    <label for="dosen_usulan1">Dosen Usulan 1</label>
+                                    <label for="dosen_usulan1">Dospem Usulan 1</label>
 
                                     <select class="form-control" id="dosen_usulan1" name="dosen_usulan1">
 
@@ -490,7 +494,7 @@
 
                                 <div class="form-group">
 
-                                    <label for="dosen_usulan2">Dosen Usulan 2</label>
+                                    <label for="dosen_usulan2">Dospem Usulan 2</label>
 
                                     <select class="form-control" id="dosen_usulan2" name="dosen_usulan2">
 

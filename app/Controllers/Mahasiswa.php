@@ -1857,6 +1857,24 @@ public function updateHasilBimbingan($idCatatan)
 
         $lastProposal = $this->proposalModel->getMahasiswaLastProposal($mahasiswa['npm']);
 
+// Tentukan jenis tugas akhir yang dipilih mahasiswa
+$jenisTugasAkhirTerpilih = null;
+
+// Prioritaskan pilihan mahasiswa pada proposal terbaru
+if (!empty($lastProposal['jenis_skripsi'])) {
+    $jenisTugasAkhirTerpilih = $lastProposal['jenis_skripsi'];
+}
+// Jika belum ada, ambil dari pengajuan penulisan skripsi
+elseif (!empty($mahasiswa['id_jenis_tugas_akhir'])) {
+    $jenisTugasAkhirTerpilih = \Config\Database::connect()
+        ->table('jenis_tugas_akhir')
+        ->select('nama_jenis_tugas_akhir')
+        ->where('id_jenis_tugas_akhir', $mahasiswa['id_jenis_tugas_akhir'])
+        ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+        ->get()
+        ->getRow('nama_jenis_tugas_akhir');
+}
+
         $lastSkripsi = $this->skripsiModel->getMahasiswaLastSkripsi($mahasiswa['npm']);
 
         $bidang = $this->bidangModel->getBidangByProdi($mahasiswa['id_prodi']);
@@ -1889,6 +1907,9 @@ public function updateHasilBimbingan($idCatatan)
             'currentSemester' => $currentSemester,
 
             'jenisTugasAkhir' => $jenisTugasAkhir,
+            
+            'jenisTugasAkhirTerpilih' => $jenisTugasAkhirTerpilih,
+            
 
         ];
 
@@ -2078,12 +2099,29 @@ private function prosesJudulSkripsi($judul)
         return redirect()->back()->withInput();
     }
 
-    // Ambil data dari form
-    $idBidang = (int) $this->request->getPost("bidang");
-    $jenis = trim((string) $this->request->getPost("jenis_skripsi"));
-    $sifat = $this->request->getPost("sifat");
-    $sumber = $this->request->getPost("sumber");
-    $klien = $this->request->getPost("klien", FILTER_SANITIZE_SPECIAL_CHARS);
+$db = \Config\Database::connect();
+    
+// Ambil data dari form dan Proposal
+$idBidang = (int) $this->request->getPost("bidang");
+$sifat = $this->request->getPost("sifat");
+$klien = trim((string) $this->request->getPost("klien"));
+
+// Sumber penelitian otomatis mengikuti Proposal
+$sumber = $lastProposal['sumber'] ?? '';
+
+// Jenis tugas akhir otomatis mengikuti pilihan di Proposal
+$jenis = trim((string) ($lastProposal['jenis_skripsi'] ?? ''));
+
+// Jika jenis belum tersimpan di Proposal, ambil dari pengajuan mahasiswa
+if ($jenis === '' && !empty($mahasiswa['id_jenis_tugas_akhir'])) {
+    $jenis = $db->table('jenis_tugas_akhir')
+        ->select('nama_jenis_tugas_akhir')
+        ->where('id_jenis_tugas_akhir', $mahasiswa['id_jenis_tugas_akhir'])
+        ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+        ->get()
+        ->getRow('nama_jenis_tugas_akhir');
+}
+
 
     // Pastikan bidang sesuai dengan program studi mahasiswa
     $daftarBidang = $this->bidangModel->getBidangByProdi($mahasiswa['id_prodi']);
@@ -2106,9 +2144,6 @@ private function prosesJudulSkripsi($judul)
 
         return redirect()->back()->withInput();
     }
-
-    // Pastikan jenis tugas akhir tersedia untuk program studi mahasiswa
-    $db = \Config\Database::connect();
 
     $jenisValid = $db->table('jenis_tugas_akhir')
         ->where('id_prodi', (int) $mahasiswa['id_prodi'])
@@ -2137,20 +2172,29 @@ private function prosesJudulSkripsi($judul)
     }
 
     // Validasi sumber penelitian
-    if (!in_array($sumber, ['Sendiri', 'Dosen', 'Teman', 'Keluarga'], true)) {
+    if (!in_array($sumber, ['Sendiri', 'Dosen', 'Eksternal'], true)) {
         session()->setFlashdata("message", [
             "icon" => "error",
             "title" => "Gagal",
-            "text" => "Sumber penelitian tidak valid."
+            "text" => "Sumber penelitian pada Proposal tidak valid."
         ]);
 
-        return redirect()->back()->withInput();
+        return redirect()->back();
     }
+
+    if ($jenis === 'Proyek Akhir' && $klien === '') {
+    session()->setFlashdata("message", [
+        "icon" => "error",
+        "title" => "Nama Klien Wajib Diisi",
+        "text" => "Silakan masukkan nama klien."
+    ]);
+
+    return redirect()->back()->withInput();
+}
 
     // Simpan data skripsi
     $berhasil = $this->skripsiModel->save([
         'judul' => $judul,
-        'sumber' => $sumber,
         'sifat' => $sifat,
         'npm' => $mahasiswa['npm'],
         'id_bidang' => $idBidang,

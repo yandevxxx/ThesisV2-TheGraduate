@@ -148,6 +148,8 @@
 
                             <th>Sumber Penelitian</th>
 
+                            <th>Detail Sumber</th>
+
                             <th>Jenis</th>
 
                             <th>Klien</th>
@@ -182,14 +184,18 @@
 
                                 <td class="sifat"><?= $s['sifat'] ?></td>
 
-                                <td class="sumber"><?= $s['sumber'] ?></td>
+                                <td class="sumber"><?= esc($s['sumber']) ?></td>
 
-                                <td class="jenis"><?= $s['jenis'] ?></td>
+                                <td class="detail-sumber">
+                                    <?= esc($s['detail_sumber'] ?? '-') ?>
+                                </td>
 
-                                <?php if ($s['klien'] == null || $s['klien'] == "") : ?>
-                                    <td class="klien">-</td>
+                                <td class="jenis"><?= esc($s['jenis']) ?></td>
+
+                                <?php if ($s['jenis'] === 'Proyek Akhir' && !empty($s['klien'])): ?>
+                                    <td class="klien"><?= esc($s['klien']) ?></td>
                                 <?php else: ?>
-                                    <td class="klien"><?= $s['klien'] ?></td>
+                                    <td class="klien">-</td>
                                 <?php endif; ?>
 
                                 <td data-toggle="tooltip" data-placement="top" title="<?= $s['nama_p1'] ?>"><?= ($s['inisial_p1'] == null) ? "-" : $s['inisial_p1'] ?></td>
@@ -224,172 +230,156 @@
 
 
 
-    <!-- modal tambah skripsi -->
+    
+<!-- Modal Tambah Skripsi -->
+<div class="modal fade" id="tambahSkripsi" tabindex="-1" role="dialog"
+     aria-labelledby="tambahSkripsiLabel" aria-hidden="true">
 
-    <div class="modal fade" id="tambahSkripsi" tabindex="-1" role="dialog" aria-labelledby="tambahSkripsiLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
 
-        <div class="modal-dialog" role="document">
-
-            <div class="modal-content">
-
-                <div class="modal-header">
-
-                    <h5 class="modal-title" id="tambahSkripsiLabel">Tambahkan Skripsi</h5>
-
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-
+            <div class="modal-header">
+                <h5 class="modal-title" id="tambahSkripsiLabel">
+                    Tambahkan Skripsi
+                </h5>
+                <button type="button" class="close" data-dismiss="modal"
+                        aria-label="Close">
                     <span aria-hidden="true">&times;</span>
-
-                    </button>
-
-                </div>
-
-                <form action="<?= base_url("mahasiswa/insertSkripsi") ?>" method="post" id="formTambahSkripsi">
-
-                    <div class="modal-body">
-
-                        <div class="row">
-
-                            <input type="hidden" id="npm" name="npm" value="<?= $mahasiswa['npm'] ?>">
-
-                            <div class="col-lg-12">
-
-                                <div class="form-group">
-
-                                    <label for="judul">Judul</label>
-
-                                    <textarea class="form-control" id="judul" name="judul" rows="2"></textarea>
-
-                                </div>
-
-                            </div>
-
-
-
-                            <div class="col-lg-12">
-
-                                <div class="form-group">
-
-                                    <label for="bidang">Bidang</label>
-
-                                    <select class="form-control" name="bidang" id="bidang">
-
-                                        <option value="none" selected disabled> - Pilih Bidang Penelitian - </option>
-
-                                        <?php foreach($bidang as $b): ?>
-
-                                            <option value="<?= $b['id'] ?>"><?= $b['inisial'] . ' | ' . $b['nama'] ?></option>
-
-                                        <?php endforeach; ?>
-
-                                    </select>
-
-                                </div>
-
-                            </div>
-
-                            <div class="col-lg-6">
-
-                                <div class="form-group">
-
-                                    <label for="jenis">Rekomendasi Jenis Skripsi</label>
-
-                                    <input type="text" class="form-control" value="<?= $lastProposal == null ? "" : $lastProposal['jenis_skripsi'] ?>" disabled>
-                                </div>
-
-                            </div>
-
-                            <div class="col-lg-6">
-                                <div class="form-group">
-                                    <label for="jenis_skripsi">Pilihan Jenis Tugas Akhir</label>
-                                    <select name="jenis_skripsi" id="jenis_skripsi" class="form-control">
-                                        <option value="none" selected disabled>
-                                            - Pilih Jenis Tugas Akhir -
-                                        </option>
-
-                                        <?php foreach ($jenisTugasAkhir as $jenisTA): ?>
-                                            <option value="<?= esc($jenisTA['nama_jenis_tugas_akhir']) ?>">
-                                                <?= esc($jenisTA['nama_jenis_tugas_akhir']) ?>
-                                            </option>
-                                        <?php endforeach; ?>
-                                    </select>
-                                </div>
-                            </div>
-
-                            <div class="col-lg-12" id="formKlien" style="display: none;">
-                                    <div class="form-group">
-                                        <label for="klien">Nama Klien</label>
-                                        <input type="text" class="form-control" id="klien" name="klien">
-                                    </div>
-                                </div>
-                            <div class="col-lg-6">
-
-                                <div class="form-group">
-
-                                    <label for="sifat">Sifat Penelitian</label>
-
-                                    <select class="form-control" id="sifat" name="sifat">
-
-                                        <option value="none" selected disabled> - Pilih Sifat Penelitian - </option>
-
-                                        <option value="Baru">Baru</option>
-
-                                        <option value="Lanjutan">Lanjutan</option>
-
-                                    </select>
-
-                                </div>
-
-                            </div>
-
-
-
-                            <div class="col-lg-6">
-
-                                <div class="form-group">
-
-                                    <label for="sumber">Sumber Penelitian</label>
-
-                                    <select class="form-control" id="sumber" name="sumber">
-
-                                        <option value="none" selected disabled> - Pilih Sumber Penelitian - </option>
-
-                                        <option value="Sendiri">Sendiri</option>
-
-                                        <option value="Dosen">Dosen</option>
-
-                                        <option value="Teman">Teman</option>
-
-                                        <option value="Keluarga">Keluarga</option>
-
-                                    </select>
-
-                                </div>
-
-                            </div>
-
-                        </div>
-
-                    </div>
-
-                    
-
-                    <div class="modal-footer">
-
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
-
-                        <button type="submit" class="btn btn-primary">Simpan</button>
-
-                    </div>
-
-                </form>
-
+                </button>
             </div>
 
+            <form action="<?= base_url("mahasiswa/insertSkripsi") ?>"
+                  method="post" id="formTambahSkripsi">
+
+                <div class="modal-body">
+
+                    <input type="hidden" name="npm"
+                           value="<?= esc($mahasiswa['npm']) ?>">
+
+                    <div class="form-group">
+                        <label for="judul">Judul</label>
+                        <textarea class="form-control" id="judul"
+                                  name="judul" rows="2" required></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bidang">Bidang</label>
+                        <select class="form-control" name="bidang"
+                                id="bidang" required>
+                            <option value="" selected disabled>
+                                - Pilih Bidang Penelitian -
+                            </option>
+                            <?php foreach ($bidang as $b): ?>
+                                <option value="<?= $b['id'] ?>">
+                                    <?= esc($b['inisial'] . ' | ' . $b['nama']) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sifat">Sifat Penelitian</label>
+                        <select class="form-control" id="sifat"
+                                name="sifat" required>
+                            <option value="" selected disabled>
+                                - Pilih Sifat Penelitian -
+                            </option>
+                            <option value="Baru">Baru</option>
+                            <option value="Lanjutan">Lanjutan</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Rekomendasi Jenis Skripsi</label>
+                                <input type="text" class="form-control"
+                                       value="<?= esc($lastProposal['rekomendasi_jenis_skripsi'] ?? '') ?>"
+                                       readonly>
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="jenis_skripsi">
+                                    Pilihan Jenis Tugas Akhir
+                                </label>
+                                <select id="jenis_skripsi"
+                                        class="form-control" disabled>
+                                    <?php foreach ($jenisTugasAkhir as $jenisTA): ?>
+                                        <?php if ($jenisTugasAkhirTerpilih === $jenisTA['nama_jenis_tugas_akhir']): ?>
+                                            <option value="<?= esc($jenisTA['nama_jenis_tugas_akhir']) ?>" selected>
+                                                <?= esc($jenisTA['nama_jenis_tugas_akhir']) ?>
+                                            </option>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                </select>
+
+                                <input type="hidden" name="jenis_skripsi"
+                                       value="<?= esc($jenisTugasAkhirTerpilih ?? '') ?>">
+                            </div>
+                        </div>
+
+                        <?php if ($jenisTugasAkhirTerpilih === 'Proyek Akhir'): ?>
+                            <div class="col-md-12">
+                                <div class="form-group">
+                                    <label for="klien">Nama Klien</label>
+                                    <input type="text" class="form-control"
+                                           id="klien" name="klien"
+                                           placeholder="Masukkan nama klien"
+                                           required>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Sumber Penelitian</label>
+                                <input type="text" class="form-control"
+                                       value="<?= esc($lastProposal['sumber'] ?? '') ?>"
+                                       readonly>
+                            </div>
+                        </div>
+
+                        <?php if (($lastProposal['sumber'] ?? '') === 'Dosen'): ?>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Detail Sumber</label>
+                                    <input type="text" class="form-control"
+                                           value="<?= esc($lastProposal['nama_dosen_sumber'] ?? '') ?>"
+                                           readonly>
+                                </div>
+                            </div>
+                        <?php elseif (($lastProposal['sumber'] ?? '') === 'Eksternal'): ?>
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label>Detail Sumber</label>
+                                    <input type="text" class="form-control"
+                                           value="<?= esc($lastProposal['nama_institusi'] ?? '') ?>"
+                                           readonly>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                            data-dismiss="modal">
+                        Batal
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        Simpan
+                    </button>
+                </div>
+
+            </form>
+
         </div>
-
     </div>
-
+</div>
 
 
 <?= $this->endSection(); ?>

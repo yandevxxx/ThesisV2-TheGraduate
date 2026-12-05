@@ -62,6 +62,72 @@ foreach ($mataKuliah as $mk) {
 </div>
 
 
+<?php
+// Variabel ini nantinya disesuaikan dengan data dari Controller.
+$jalurKelulusan = $jalurKelulusan ?? null;
+$persyaratanTambahanJalur = $persyaratanTambahanJalur ?? [];
+?>
+
+<!-- INFORMASI JALUR KELULUSAN US-37 -->
+<div class="card shadow-sm mb-4 border-left-primary" id="informasiJalurKelulusan">
+    <div class="card-body">
+        <div class="d-flex align-items-center mb-3">
+            <div class="mr-3 text-primary">
+                <i class="fas fa-graduation-cap fa-2x"></i>
+            </div>
+            <div>
+                <h5 class="font-weight-bold text-gray-800 mb-1">
+                    Informasi Jalur Kelulusan Studi
+                </h5>
+                <small class="text-muted">
+                    Sistem menentukan jalur kelulusan berdasarkan NPM dan semester berjalan.
+                </small>
+            </div>
+        </div>
+
+        <?php if (!empty($jalurKelulusan)): ?>
+            <div class="jalur-kelulusan-info">
+                <div class="d-flex align-items-center justify-content-between flex-wrap">
+                    <div>
+                        <span class="text-muted small">Jalur kelulusan Anda</span>
+                        <h4 class="font-weight-bold text-primary mb-1">
+                            <?= esc($jalurKelulusan) ?>
+                        </h4>
+                    </div>
+                    <span class="badge badge-primary px-3 py-2">
+                        <i class="fas fa-check-circle mr-1"></i>
+                        Terdeteksi Otomatis
+                    </span>
+                </div>
+
+                <?php if ($jalurKelulusan === '3,5 Tahun' && !empty($persyaratanTambahanJalur)): ?>
+                    <div class="alert alert-warning mt-3 mb-0">
+                        <strong>
+                            <i class="fas fa-exclamation-circle mr-1"></i>
+                            Persyaratan Tambahan
+                        </strong>
+                        <p class="mb-2 mt-1">
+                            Anda terdeteksi berada pada jalur kelulusan 3,5 tahun.
+                            Berikut persyaratan tambahan yang perlu diperhatikan:
+                        </p>
+                        <ul class="mb-0 pl-4">
+                            <?php foreach ($persyaratanTambahanJalur as $persyaratan): ?>
+                                <li><?= esc($persyaratan) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </div>
+                <?php endif; ?>
+            </div>
+        <?php else: ?>
+            <div class="alert alert-light border mb-0">
+                <i class="fas fa-info-circle text-primary mr-2"></i>
+                Informasi jalur kelulusan akan ditampilkan setelah sistem
+                menyelesaikan proses deteksi berdasarkan NPM dan semester berjalan.
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+
 
 
 <!-- STATUS PENGAJUAN -->
@@ -895,6 +961,32 @@ foreach ($mataKuliah as $mk) {
 <?= $this->section("scripts"); ?>
 
 <style>
+
+/* Informasi jalur kelulusan US-37 */
+#informasiJalurKelulusan {
+    border-left: 4px solid #1C476C !important;
+    border-radius: 6px;
+}
+
+#informasiJalurKelulusan .jalur-kelulusan-info {
+    background-color: #f8faff;
+    border: 1px solid #e3eaf5;
+    border-radius: 6px;
+    padding: 16px;
+}
+
+#informasiJalurKelulusan h5 {
+    color: #1C476C;
+}
+
+#informasiJalurKelulusan h4 {
+    margin-top: 5px;
+}
+
+#informasiJalurKelulusan .badge-primary {
+    background-color: #1C476C;
+}
+
     /* Tata letak dropdown mata kuliah agar tetap rapi meskipun daftar panjang. */
     .dropdown-mk {
         position: relative;

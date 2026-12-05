@@ -22,6 +22,19 @@
     <link href="<?= base_url("assets/css/sb-admin-2.min.css") ?>" rel="stylesheet">
 
     <style>
+        @media (min-width: 992px) {
+    .container {
+        max-width: 1500px;
+    }
+
+    .bg-register-image {
+        background-position: center;
+        background-size: cover;
+        background-repeat: no-repeat;
+        min-height: 700px;
+    }
+}
+
         .bg-login-image {
             background: url(<?= base_url("assets/img/hero_login.png"); ?>);
             background-position: center;
@@ -30,11 +43,12 @@
         }
 
         .bg-register-image {
-            background: url(<?= base_url("assets/img/hero_register.png"); ?>);
-            background-position: center;
-            background-size: unset;
-            background-repeat: no-repeat;
-        }
+    background-image: url("<?= base_url('assets/img/ilustrasi_mahasiswa_hd.png') ?>");
+    background-position: center;
+    background-size: cover;
+    background-repeat: no-repeat;
+    min-height: 750px;
+}
 
         /* Peringatan pengisian data */
         .form-warning {
@@ -67,7 +81,7 @@
                 </div>
             <?php endif; ?>
 
-            <div class="col-xl-10 col-lg-12 col-md-9">
+            <div class="col-xl-11 col-lg-12 col-md-11">
 
                 <div class="card o-hidden border-0 shadow-lg my-5">
 
@@ -76,9 +90,9 @@
                         <!-- Nested Row within Card Body -->
                         <div class="row">
 
-                            <div class="col-lg-6 d-none d-lg-block bg-register-image"></div>
+                            <div class="col-lg-7 d-none d-lg-block bg-register-image"></div>
 
-                            <div class="col-lg-6">
+                            <div class="col-lg-5">
 
                                 <div class="p-5">
 

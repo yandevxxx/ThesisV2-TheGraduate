@@ -572,7 +572,8 @@ class SkripsiModel extends Model
         )->getRowArray();
 
         $hasDraftProposal = !empty($proposal['file_proposal']);
-        $proposalAccepted = isset($proposal['status']) && $proposal['status'] === 'DITERIMA';
+        // jika statusnya DITERIMA atau REVISI.
+        $proposalAccepted = isset($proposal['status'])&& in_array($proposal['status'], ['DITERIMA', 'REVISI'], true);
 
         // Jadwal Sempro tersimpan melalui id_proposal.
         $hasSemproSchedule = false;

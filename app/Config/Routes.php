@@ -61,9 +61,14 @@ $routes->group('fakultas', function ($routes) {
     // Rekapitulasi Hasil Sidang Skripsi (US-45 dan US-46)
     $routes->get('hasil-sidang-skripsi', 'Fakultas::hasilSidangSkripsiList');
 
-        // US-37 - Jalur Kelulusan Mahasiswa
+        // Jalur Kelulusan Mahasiswa
     $routes->get(
         'jalurKelulusanMahasiswa',
+        'Fakultas::jalurKelulusanMahasiswa'
+    );
+
+    $routes->get(
+        'jalur-kelulusan-mahasiswa',
         'Fakultas::jalurKelulusanMahasiswa'
     );
 });

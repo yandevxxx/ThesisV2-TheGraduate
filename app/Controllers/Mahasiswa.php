@@ -177,6 +177,51 @@ public function index()
     // Ambil semester yang sedang aktif dari pengaturan Fakultas
     $currentSemester = $this->semesterModel->getActiveSemester();
 
+    // ==================================================
+// INFORMASI JALUR KELULUSAN MAHASISWA (US-37)
+// ==================================================
+
+// Ambil Proposal terakhir milik mahasiswa
+$lastProposal = $this->proposalModel
+    ->getMahasiswaLastProposal($mahasiswa['npm']);
+
+$jalurKelulusan = 'Belum mengajukan';
+$persyaratanTambahanJalur = [];
+
+if ($lastProposal && !empty($lastProposal['kode_semester'])) {
+
+    $angkatan = (int) $mahasiswa['angkatan'];
+    $bagianSemester = explode('-', $lastProposal['kode_semester']);
+
+    if ($angkatan > 0 && count($bagianSemester) === 2) {
+
+        $tahunAkademik = (int) $bagianSemester[0];
+        $semesterPengajuan = (int) $bagianSemester[1];
+
+        if (in_array($semesterPengajuan, [1, 2], true)) {
+
+            $totalSemester =
+                (($tahunAkademik - $angkatan) * 2)
+                + $semesterPengajuan;
+
+            if ($totalSemester === 7) {
+                $jalurKelulusan = '3,5 Tahun';
+            } elseif ($totalSemester === 8) {
+                $jalurKelulusan = '4 Tahun';
+            } elseif ($totalSemester > 8) {
+                $jalurKelulusan =
+                    'Belum masuk jalur 3,5 atau 4 Tahun';
+            } else {
+                $jalurKelulusan = 'Belum ditentukan';
+            }
+        } else {
+            $jalurKelulusan = 'Belum ditentukan';
+        }
+    } else {
+        $jalurKelulusan = 'Belum ditentukan';
+    }
+}
+
     // Ambil riwayat percakapan Tendik dan mahasiswa
     $riwayatKomentar = $this->riwayatKomentarModel
         ->where('npm', $mahasiswa['npm'])
@@ -192,6 +237,8 @@ public function index()
         'jenisTugasAkhir' => $jenisTugasAkhir,
          'currentSemester' => $currentSemester,
          'riwayatKomentar' => $riwayatKomentar,
+         'jalurKelulusan' => $jalurKelulusan,
+        'persyaratanTambahanJalur' => $persyaratanTambahanJalur,
     ];
 
     return view("mahasiswa/pengajuan_penulisan_skripsi", $data);

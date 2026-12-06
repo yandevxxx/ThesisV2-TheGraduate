@@ -306,19 +306,106 @@ private $emailTesting = 'rahmawatidwi292@gmail.com';
         return redirect()->to(base_url('fakultas/dashboard'));
     }
 
-    public function jalurKelulusanMahasiswa()
+    
+
+
+public function jalurKelulusanMahasiswa()
 {
     if (!$this->authenticate(["fakultas"])) {
         return redirect()->to(base_url("unauthorized.php"));
     }
 
+    $db = \Config\Database::connect();
+
+    // Ambil daftar semester untuk dropdown.
+    $semesterList = $this->semesterModel
+        ->orderBy("status", "ASC")
+        ->orderBy("kode", "DESC")
+        ->findAll();
+
+    // Ambil semester yang dipilih atau semester aktif.
+    $selectedSemester = $this->request->getGet("semester");
+    $currentSemester = $this->semesterModel->getActiveSemester();
+
+    if ($selectedSemester !== null && $selectedSemester !== '') {
+        $currentSemester = $this->semesterModel->find($selectedSemester);
+
+        if (!$currentSemester) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+    }
+
+    $daftarJalurKelulusan = [];
+
+    // Ambil mahasiswa yang memiliki Proposal pada semester terpilih.
+    if ($currentSemester !== null) {
+        $daftarJalurKelulusan = $db->query("
+            SELECT
+                m.npm,
+                m.nama,
+                m.angkatan,
+                ps.nama AS prodi,
+                p.kode_semester AS semester_pengajuan
+            FROM mahasiswa m
+            INNER JOIN (
+                SELECT npm, MAX(id) AS id_proposal
+                FROM proposal
+                WHERE kode_semester = ?
+                GROUP BY npm
+            ) data_proposal ON data_proposal.npm = m.npm
+            INNER JOIN proposal p ON p.id = data_proposal.id_proposal
+            LEFT JOIN program_studi ps ON ps.id = m.id_prodi
+            ORDER BY m.angkatan DESC, m.nama ASC
+        ", [$currentSemester['kode']])->getResultArray();
+    }
+
+    $hasilJalurKelulusan = [];
+
+    foreach ($daftarJalurKelulusan as $mahasiswa) {
+
+        $angkatan = (int) $mahasiswa['angkatan'];
+        $kodeSemester = $mahasiswa['semester_pengajuan'];
+
+        if (empty($kodeSemester) || $angkatan <= 0) {
+            $mahasiswa['jalur_kelulusan'] = 'Belum ditentukan';
+        } else {
+            $bagianSemester = explode('-', $kodeSemester);
+
+            if (count($bagianSemester) !== 2) {
+                $mahasiswa['jalur_kelulusan'] = 'Belum ditentukan';
+            } else {
+                $tahunAkademik = (int) $bagianSemester[0];
+                $semester = (int) $bagianSemester[1];
+
+                $totalSemester =
+                    (($tahunAkademik - $angkatan) * 2) + $semester;
+
+                if ($totalSemester === 7) {
+                    $mahasiswa['jalur_kelulusan'] = '3,5 Tahun';
+                } elseif ($totalSemester === 8) {
+                    $mahasiswa['jalur_kelulusan'] = '4 Tahun';
+               } elseif ($totalSemester > 8) {
+                    $mahasiswa['jalur_kelulusan'] = 'Melebihi 4 Tahun';
+                } else {
+                    $mahasiswa['jalur_kelulusan'] = 'Belum ditentukan';
+                }
+            }
+        }
+
+        $hasilJalurKelulusan[] = $mahasiswa;
+    }
+
     $data = [
         "title" => "Jalur Kelulusan Mahasiswa",
-        "daftarJalurKelulusan" => []
+        "daftarJalurKelulusan" => $hasilJalurKelulusan,
+        "semesterList" => $semesterList,
+        "currentSemester" => $currentSemester
     ];
 
     return view("fakultas/jalur_kelulusan_mahasiswa", $data);
 }
+
+
 
     public function semester()
     {

@@ -615,7 +615,7 @@ class SklController extends BaseController
         $terplot      = $terplotModel->where('npm', $npm)->first();
 
         $namaMahasiswa = $userData['nama'] ?? ($terplot['nama'] ?? 'Mahasiswa');
-        $idProdi       = $terplot['id_prodi'] ?? null;
+        $idProdi       = $this->resolveIdProdi($npm, $terplot);
         $kodeSemester  = $terplot['kode_semester'] ?? null;
 
         if (empty($kodeSemester)) {
@@ -847,9 +847,10 @@ class SklController extends BaseController
         // Program Studi Resmi, Gelar, dan Tembusan sesuai dokumen resmi FTI YARSI
         $prodi = $biodata['prodi'] ?? null;
         if (empty($prodi)) {
-            $db = \Config\Database::connect();
-            $prodiRow = $db->table('program_studi')->where('id', $pengajuan['id_prodi'] ?? 1)->get()->getRowArray();
-            $prodi = $prodiRow['nama'] ?? 'Teknik Informatika';
+            $prodi = $this->resolveNamaProdi($pengajuan);
+            if ($prodi === '-') {
+                $prodi = 'Teknik Informatika';
+            }
         }
 
         $prodiLower = strtolower((string) $prodi);
@@ -1087,6 +1088,80 @@ class SklController extends BaseController
     }
 
     /**
+     * Mencari id_prodi mahasiswa: data terplot SK Yudisium, lalu tabel mahasiswa.
+     *
+     * id_prodi pada terplot hanya disalin sekali saat SK Yudisium diimpor, sehingga bisa
+     * kosong bila data mahasiswa baru lengkap setelahnya. Bila ditemukan di tabel mahasiswa,
+     * baris terplot yang masih kosong ikut dilengkapi.
+     */
+    protected function resolveIdProdi(string $npm, ?array $terplot = null): ?int
+    {
+        $fromTerplot = (int) ($terplot['id_prodi'] ?? 0);
+        if ($fromTerplot > 0) {
+            return $fromTerplot;
+        }
+
+        if ($npm === '') {
+            return null;
+        }
+
+        try {
+            $mhs     = (new MahasiswaModel())->select('id_prodi')->where('npm', $npm)->first();
+            $fromMhs = (int) ($mhs['id_prodi'] ?? 0);
+            if ($fromMhs <= 0) {
+                return null;
+            }
+
+            if ($terplot !== null && ! empty($terplot['id'])) {
+                (new MahasiswaTerplotModel())->update((int) $terplot['id'], ['id_prodi' => $fromMhs]);
+            }
+
+            return $fromMhs;
+        } catch (\Throwable $e) {
+            log_message('error', '[SKL] Gagal mencari id_prodi untuk NPM ' . $npm . ': ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
+    /**
+     * Nama program studi untuk pengajuan SKL. Urutan sumber: id_prodi pengajuan,
+     * id_prodi terplot/mahasiswa, lalu teks prodi pada biodata wisuda. Mengembalikan '-'
+     * bila tidak ada sumber yang terisi.
+     */
+    protected function resolveNamaProdi(array $pengajuan): string
+    {
+        $npm     = trim((string) ($pengajuan['npm'] ?? ''));
+        $idProdi = (int) ($pengajuan['id_prodi'] ?? 0);
+
+        try {
+            if ($idProdi <= 0 && $npm !== '') {
+                $terplot = (new MahasiswaTerplotModel())->where('npm', $npm)->first();
+                $idProdi = (int) $this->resolveIdProdi($npm, $terplot);
+            }
+
+            if ($idProdi > 0) {
+                $nama = trim((string) ((new ProgramStudiModel())->find($idProdi)['nama'] ?? ''));
+                if ($nama !== '') {
+                    return $nama;
+                }
+            }
+
+            if ($npm !== '') {
+                $biodata = (new PendaftaranWisudaModel())->getByNpm($npm);
+                $nama    = trim((string) ($biodata['prodi'] ?? ''));
+                if ($nama !== '') {
+                    return $nama;
+                }
+            }
+        } catch (\Throwable $e) {
+            log_message('error', '[SKL] Gagal mencari nama prodi untuk NPM ' . $npm . ': ' . $e->getMessage());
+        }
+
+        return '-';
+    }
+
+    /**
      * Cari email tujuan mahasiswa dari Pendaftaran Wisuda, Mahasiswa, atau Akun.
      */
     private function cariEmailMahasiswa(string $npm, ?array $pengajuan = null): ?string
@@ -1176,12 +1251,7 @@ class SklController extends BaseController
         }
 
         try {
-            $namaProdi = '-';
-            if (! empty($pengajuan['id_prodi'])) {
-                $prodiModel = new ProgramStudiModel();
-                $prodi      = $prodiModel->find($pengajuan['id_prodi']);
-                $namaProdi  = $prodi['nama'] ?? '-';
-            }
+            $namaProdi = $this->resolveNamaProdi($pengajuan);
 
             $emailData = [
                 'nama'          => $pengajuan['nama'] ?? 'Mahasiswa',
@@ -1249,12 +1319,7 @@ class SklController extends BaseController
         }
 
         try {
-            $namaProdi = '-';
-            if (! empty($pengajuan['id_prodi'])) {
-                $prodiModel = new ProgramStudiModel();
-                $prodi = $prodiModel->find($pengajuan['id_prodi']);
-                $namaProdi = $prodi['nama'] ?? '-';
-            }
+            $namaProdi = $this->resolveNamaProdi($pengajuan);
 
             $emailData = [
                 'nama'       => $pengajuan['nama'] ?? 'Mahasiswa',

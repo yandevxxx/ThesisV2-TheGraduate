@@ -76,6 +76,11 @@ $showSkYudisium = \App\Libraries\AccessControl::hasAnyRole($sidebarRoles, ['tend
             'path'  => 'graduate/tracer_studi_pantau',
             'label' => 'Pantau Tracer Study',
         ],
+        [
+            'menu'  => 'tracer_studi_lanjutan',
+            'path'  => 'graduate/tracer_studi_lanjutan',
+            'label' => 'Tracer Study Lanjutan',
+        ],
     ];
     $visibleTracerItems = array_values(array_filter(
         $tracerItems,

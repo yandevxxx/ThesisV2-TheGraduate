@@ -11,7 +11,6 @@ $daftarSemester        = $daftarSemester ?? [];
 $selectedSemester      = $selectedSemester ?? 'SEMUA';
 $kataCari              = $kataCari ?? '';
 $tautanTracerLanjutan  = $tautanTracerLanjutan ?? '';
-$tautanInputValue      = (string) old('tautan_tracer_lanjutan', (string) $tautanTracerLanjutan);
 $canManageWisudawan    = \App\Libraries\AccessControl::hasAnyRole($role ?? [], ['tendik', 'staf', 'admin', 'prodi', 'kaprodi']);
 
 $formatDate = static function (?string $date): string {
@@ -69,66 +68,6 @@ $formatDate = static function (?string $date): string {
                 <?php endif; ?>
             </div>
         </form>
-    </div>
-</div>
-
-<!-- Card B-38: Pengaturan Tautan Google Form Tracer Study Lanjutan -->
-<div class="card border-left-info shadow-sm mb-4">
-    <div class="card-body py-3">
-        <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between mb-2">
-            <h6 class="font-weight-bold text-info mb-1 mb-md-0">
-                <i class="fab fa-google mr-1"></i> Tautan Google Form Tracer Study Lanjutan
-            </h6>
-            <?php if (! empty($tautanTracerLanjutan)): ?>
-                <span class="badge badge-success px-2 py-1"><i class="fas fa-check-circle mr-1"></i> Tautan Aktif Tersimpan</span>
-            <?php else: ?>
-                <span class="badge badge-warning text-dark px-2 py-1"><i class="fas fa-exclamation-triangle mr-1"></i> Belum Diatur</span>
-            <?php endif; ?>
-        </div>
-
-        <?php if ($canManageWisudawan): ?>
-            <form method="post" action="<?= base_url('graduate/mahasiswa_wisudawan/tautan_tracer') ?>" id="formTautanTracerLanjutan">
-                <?= csrf_field() ?>
-                <div class="input-group input-group-sm">
-                    <div class="input-group-prepend">
-                        <span class="input-group-text bg-light"><i class="fas fa-link text-info"></i></span>
-                    </div>
-                    <input type="url"
-                           class="form-control"
-                           id="inputTautanTracer"
-                           name="tautan_tracer_lanjutan"
-                           value="<?= esc($tautanInputValue) ?>"
-                           placeholder="https://forms.gle/... atau https://docs.google.com/forms/d/e/.../viewform"
-                           required>
-                    <div class="input-group-append">
-                        <a href="<?= ! empty($tautanInputValue) ? esc($tautanInputValue, 'attr') : '#' ?>"
-                           target="_blank"
-                           rel="noopener noreferrer"
-                           id="btnUjiTautanTracer"
-                           class="btn btn-outline-info <?= empty($tautanInputValue) ? 'disabled' : '' ?>"
-                           title="Buka tautan Google Form di tab baru untuk mengecek apakah form aktif &amp; benar">
-                            <i class="fas fa-external-link-alt mr-1"></i> Uji Tautan
-                        </a>
-                        <button type="submit" class="btn btn-primary font-weight-bold">
-                            <i class="fas fa-save mr-1"></i> Simpan Tautan
-                        </button>
-                    </div>
-                </div>
-                <small class="form-text text-muted mt-1">
-                    Tautan ini akan otomatis disertakan pada email notifikasi <strong>Tracer Study Lanjutan</strong> yang dikirim ke wisudawan terpilih. Klik <strong>Uji Tautan</strong> untuk memastikan form dapat dibuka dengan benar.
-                </small>
-            </form>
-        <?php else: ?>
-            <div class="small text-gray-700">
-                <?php if (! empty($tautanTracerLanjutan)): ?>
-                    <a href="<?= esc($tautanTracerLanjutan, 'attr') ?>" target="_blank" rel="noopener noreferrer" class="font-weight-bold text-info">
-                        <?= esc($tautanTracerLanjutan) ?> <i class="fas fa-external-link-alt fa-xs ml-1"></i>
-                    </a>
-                <?php else: ?>
-                    <span class="text-muted">Belum ada tautan Google Form Tracer Study Lanjutan yang diatur oleh Staf / Prodi.</span>
-                <?php endif; ?>
-            </div>
-        <?php endif; ?>
     </div>
 </div>
 
@@ -365,24 +304,6 @@ $(function () {
         });
         return ids;
     }
-
-    // B-38: Perbarui tombol 1-klik "Uji Tautan" secara live saat URL diketik
-    function syncUjiTautanButton() {
-        var $input = $('#inputTautanTracer');
-        var $btn   = $('#btnUjiTautanTracer');
-        if (!$input.length || !$btn.length) return;
-
-        var raw = $.trim($input.val() || '');
-        if (!raw) {
-            $btn.attr('href', '#').addClass('disabled');
-            return;
-        }
-        var url = /^https?:\/\//i.test(raw) ? raw : ('https://' + raw.replace(/^\/+/, ''));
-        $btn.attr('href', url).removeClass('disabled');
-    }
-
-    $('#inputTautanTracer').on('input change blur', syncUjiTautanButton);
-    syncUjiTautanButton();
 
     function refreshBulkToolbar() {
         var $items   = $('.check-wisudawan-item');

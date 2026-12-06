@@ -299,7 +299,6 @@ class Rbac extends BaseConfig
             'approvewisudawan'            => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
             'batalwisudawan'              => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
             'bulkactionwisudawan'         => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
-            'simpantautantracerlanjutan'  => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
             'previewberkas'               => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'previewfoto'                 => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
         ],
@@ -342,6 +341,8 @@ class Rbac extends BaseConfig
             'updatekategori'                  => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
             'deletekategori'                  => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
             'kategori_tracer_studi'           => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
+            'tracerlanjutan'                  => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
+            'simpantautanlanjutan'            => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
             'formmahasiswa'           => ['mahasiswa'],
             'submitmahasiswa'         => ['mahasiswa'],
             'tracer_studi'            => ['mahasiswa'],
@@ -382,5 +383,6 @@ class Rbac extends BaseConfig
         'bank_pertanyaan_tracer_studi' => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
         'kategori_tracer_studi'        => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
         'tracer_studi_pantau'          => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
+        'tracer_studi_lanjutan'        => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
     ];
 }

@@ -108,7 +108,6 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->get('mahasiswa_wisudawan', 'Graduate::mahasiswa_wisudawan');
     $routes->post('mahasiswa_wisudawan/bulk_action', 'PendaftaranWisudaController::bulkActionWisudawan');
     $routes->post('mahasiswaWisudawanBulkAction', 'PendaftaranWisudaController::bulkActionWisudawan');
-    $routes->post('mahasiswa_wisudawan/tautan_tracer', 'PendaftaranWisudaController::simpanTautanTracerLanjutan');
     $routes->get('dosen_pembimbing', 'Graduate::dosen_pembimbing');
     $routes->get('persyaratan', 'PersyaratanWisudaController::index');
     $routes->post('persyaratanStore', 'PersyaratanWisudaController::store');
@@ -205,6 +204,8 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('kategoriTracerStudiDelete', 'TracerStudiController::deleteKategori');
     $routes->get('tracer_studi_pantau', 'TracerStudiController::pantauPengisian');
     $routes->get('tracer_studi_pantau/detail/(:segment)', 'TracerStudiController::detailJawaban/$1');
+    $routes->get('tracer_studi_lanjutan', 'TracerStudiController::tracerLanjutan');
+    $routes->post('tracer_studi_lanjutan/tautan', 'TracerStudiController::simpanTautanLanjutan');
 
     // Modul SKL (Surat Keterangan Lulus) & Persyaratan Dinamis
     $routes->get('skl', 'SklController::index');

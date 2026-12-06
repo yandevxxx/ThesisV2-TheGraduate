@@ -2746,64 +2746,6 @@ class PendaftaranWisudaController extends BaseController
     }
 
     /**
-     * B-38: Simpan atau perbarui tautan Google Form Tracer Study Lanjutan oleh Staf / Prodi.
-     */
-    public function simpanTautanTracerLanjutan()
-    {
-        $userData = session()->get('user_session');
-        if (! $userData) {
-            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
-        }
-
-        $roles = PortalRouter::normalizeRoles($userData);
-        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'prodi', 'kaprodi'])) {
-            return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
-        }
-
-        $check = GraduateInputValidator::validateGoogleFormUrl(
-            (string) $this->request->getPost('tautan_tracer_lanjutan'),
-            true
-        );
-
-        if (! $check['valid']) {
-            session()->setFlashdata('message', [
-                'icon'  => 'warning',
-                'title' => 'Tautan Google Form Tidak Valid',
-                'text'  => (string) $check['error'],
-            ]);
-            return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'))->withInput();
-        }
-
-        try {
-            $actorId = (int) ($userData['akun_id'] ?? $userData['id'] ?? 0) ?: null;
-            $saved   = (new \App\Models\PengaturanGraduateModel())->setNilai(
-                \App\Models\PengaturanGraduateModel::KEY_TAUTAN_TRACER_LANJUTAN,
-                $check['value'],
-                $actorId
-            );
-
-            if (! $saved) {
-                throw new \RuntimeException('Tabel pengaturan_graduate belum tersedia.');
-            }
-
-            session()->setFlashdata('message', [
-                'icon'  => 'success',
-                'title' => 'Tautan Google Form Tersimpan',
-                'text'  => 'Tautan Google Form Tracer Study Lanjutan berhasil disimpan dan akan otomatis disertakan pada email notifikasi wisudawan.',
-            ]);
-        } catch (\Throwable $e) {
-            log_message('error', '[SimpanTautanTracerLanjutan] ' . $e->getMessage());
-            session()->setFlashdata('message', [
-                'icon'  => 'error',
-                'title' => 'Gagal Menyimpan Tautan',
-                'text'  => 'Terjadi kesalahan sistem saat menyimpan tautan Google Form. Silakan coba lagi.',
-            ]);
-        }
-
-        return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
-    }
-
-    /**
      * B-53: Kirim email notifikasi keputusan pendaftaran wisuda (DISETUJUI / DITOLAK beserta alasan)
      * ke Gmail mahasiswa (memprioritaskan Data Tambahan B-32).
      *

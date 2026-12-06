@@ -4,11 +4,13 @@ namespace App\Controllers\TheGraduateWeb;
 
 use App\Controllers\BaseController;
 use App\Libraries\AccessControl;
+use App\Libraries\GraduateInputValidator;
 use App\Libraries\PortalRouter;
 use App\Models\BankPertanyaanTracerStudiModel;
 use App\Models\JawabanTracerStudiAwalModel;
 use App\Models\KategoriTracerStudiModel;
 use App\Models\MahasiswaTerplotModel;
+use App\Models\PengaturanGraduateModel;
 use App\Models\PertanyaanTracerStudiAwalModel;
 use App\Models\SemesterGraduateModel;
 use CodeIgniter\HTTP\RequestInterface;
@@ -40,6 +42,120 @@ class TracerStudiController extends BaseController
         $this->terplotModel    = $terplotModel ?? new MahasiswaTerplotModel();
         $this->bankModel       = $bankModel ?? new BankPertanyaanTracerStudiModel();
         $this->kategoriModel   = $kategoriModel ?? new KategoriTracerStudiModel();
+    }
+
+    /** Peran yang boleh mengatur Tracer Study Lanjutan (B-38: Staf dan Prodi). */
+    private const PENGELOLA_TRACER_LANJUTAN = ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'];
+
+    /**
+     * B-38 - Halaman Tracer Study Lanjutan: input tautan Google Form yang disertakan
+     * pada email notifikasi wisudawan.
+     */
+    public function tracerLanjutan()
+    {
+        $context = $this->resolvePengelolaTracerLanjutan();
+        if (! is_array($context)) {
+            return $context;
+        }
+
+        session()->set('active_side', 'graduate');
+
+        $model = new PengaturanGraduateModel();
+        $baris = null;
+        try {
+            if (\Config\Database::connect()->tableExists('pengaturan_graduate')) {
+                $baris = $model->find(PengaturanGraduateModel::KEY_TAUTAN_TRACER_LANJUTAN);
+            }
+        } catch (\Throwable $e) {
+            $baris = null;
+        }
+
+        return view('The-Graduate-Web/tracer_studi/tracer_lanjutan', [
+            'title'                => 'Tracer Study Lanjutan',
+            'user'                 => $context['user'],
+            'role'                 => $context['roles'],
+            'tautanTracerLanjutan' => $model->getTautanTracerLanjutan() ?? '',
+            'tautanDiperbaruiPada' => $baris['updated_at'] ?? null,
+        ]);
+    }
+
+    /**
+     * B-38 - Menyimpan / memperbarui tautan Google Form Tracer Study Lanjutan.
+     */
+    public function simpanTautanLanjutan()
+    {
+        $context = $this->resolvePengelolaTracerLanjutan();
+        if (! is_array($context)) {
+            return $context;
+        }
+
+        $redirect = base_url('graduate/tracer_studi_lanjutan');
+        $check    = GraduateInputValidator::validateGoogleFormUrl(
+            (string) $this->currentRequest()->getPost('tautan_tracer_lanjutan'),
+            true
+        );
+
+        if (! $check['valid']) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Tautan Google Form Tidak Valid',
+                'text'  => (string) $check['error'],
+            ]);
+
+            return redirect()->to($redirect)->withInput();
+        }
+
+        try {
+            $user    = $context['user'];
+            $actorId = (int) ($user['akun_id'] ?? $user['id'] ?? 0) ?: null;
+            $saved   = (new PengaturanGraduateModel())->setNilai(
+                PengaturanGraduateModel::KEY_TAUTAN_TRACER_LANJUTAN,
+                $check['value'],
+                $actorId
+            );
+
+            if (! $saved) {
+                throw new \RuntimeException('Tabel pengaturan_graduate belum tersedia.');
+            }
+
+            session()->setFlashdata('message', [
+                'icon'  => 'success',
+                'title' => 'Tautan Google Form Tersimpan',
+                'text'  => 'Tautan Google Form Tracer Study Lanjutan berhasil disimpan dan akan otomatis disertakan pada email notifikasi wisudawan.',
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', '[SimpanTautanTracerLanjutan] ' . $e->getMessage());
+            session()->setFlashdata('message', [
+                'icon'  => 'error',
+                'title' => 'Gagal Menyimpan Tautan',
+                'text'  => 'Terjadi kesalahan sistem saat menyimpan tautan Google Form. Silakan coba lagi.',
+            ]);
+        }
+
+        return redirect()->to($redirect);
+    }
+
+    /**
+     * @return array{user: array, roles: string[]}|\CodeIgniter\HTTP\ResponseInterface
+     */
+    protected function resolvePengelolaTracerLanjutan()
+    {
+        $userData = session()->get('user_session');
+
+        if (! is_array($userData) || $userData === []) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $roles = PortalRouter::normalizeRoles($userData);
+
+        if (! PortalRouter::canUseGraduate($roles) || ! AccessControl::hasAnyRole($roles, self::PENGELOLA_TRACER_LANJUTAN)) {
+            return AccessControl::forbiddenResponse($this->currentRequest(), 'Akses ditolak', $roles);
+        }
+
+        return [
+            'user'  => $userData,
+            'roles' => $roles,
+        ];
     }
 
     /**

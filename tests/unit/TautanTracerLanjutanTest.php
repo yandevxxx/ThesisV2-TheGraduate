@@ -3,6 +3,7 @@
 namespace Tests\Unit;
 
 use App\Controllers\TheGraduateWeb\PendaftaranWisudaController;
+use App\Controllers\TheGraduateWeb\TracerStudiController;
 use App\Database\Migrations\AddTanggalWisudaToPendaftaranWisuda;
 use App\Database\Migrations\CreatePengaturanGraduateTable;
 use App\Libraries\AccessControl;
@@ -117,29 +118,29 @@ final class TautanTracerLanjutanTest extends CIUnitTestCase
 
     public function testStafDanProdiDapatSimpanDanPerbaruiTautanSementaraFakultasDitolak(): void
     {
-        $this->assertTrue(AccessControl::canAccess('PendaftaranWisudaController', 'simpanTautanTracerLanjutan', ['tendik']));
-        $this->assertTrue(AccessControl::canAccess('PendaftaranWisudaController', 'simpanTautanTracerLanjutan', ['prodi']));
-        $this->assertFalse(AccessControl::canAccess('PendaftaranWisudaController', 'simpanTautanTracerLanjutan', ['fakultas']));
+        $this->assertTrue(AccessControl::canAccess('TracerStudiController', 'simpanTautanLanjutan', ['tendik']));
+        $this->assertTrue(AccessControl::canAccess('TracerStudiController', 'simpanTautanLanjutan', ['prodi']));
+        $this->assertFalse(AccessControl::canAccess('TracerStudiController', 'simpanTautanLanjutan', ['fakultas']));
 
         // Fakultas -> 403
         $this->setActor(['fakultas']);
-        $resFak = $this->controller('graduate/mahasiswa_wisudawan/tautan_tracer', [
+        $resFak = $this->tracerController([
             'tautan_tracer_lanjutan' => 'https://forms.gle/AbCdEf123456',
-        ])->simpanTautanTracerLanjutan();
+        ])->simpanTautanLanjutan();
         $this->assertSame(403, $resFak->getStatusCode());
 
         // Staf simpan pertama kali
         $this->setActor(['tendik']);
-        $this->controller('graduate/mahasiswa_wisudawan/tautan_tracer', [
+        $this->tracerController([
             'tautan_tracer_lanjutan' => 'https://forms.gle/AbCdEf123456',
-        ])->simpanTautanTracerLanjutan();
+        ])->simpanTautanLanjutan();
         $this->assertSame('https://forms.gle/AbCdEf123456', (new PengaturanGraduateModel())->getTautanTracerLanjutan());
 
         // Prodi perbarui tautan
         $this->setActor(['prodi']);
-        $this->controller('graduate/mahasiswa_wisudawan/tautan_tracer', [
+        $this->tracerController([
             'tautan_tracer_lanjutan' => 'https://docs.google.com/forms/d/e/1FAIpQLScUpdated/viewform',
-        ])->simpanTautanTracerLanjutan();
+        ])->simpanTautanLanjutan();
         $this->assertSame(
             'https://docs.google.com/forms/d/e/1FAIpQLScUpdated/viewform',
             (new PengaturanGraduateModel())->getTautanTracerLanjutan()
@@ -183,6 +184,18 @@ final class TautanTracerLanjutanTest extends CIUnitTestCase
         $request->setGlobal('post', $post);
 
         $controller = new PendaftaranWisudaController();
+        $controller->initController($request, new Response(new App()), service('logger'));
+
+        return $controller;
+    }
+
+    private function tracerController(array $post): TracerStudiController
+    {
+        $request = new IncomingRequest(new App(), new URI('http://localhost/graduate/tracer_studi_lanjutan/tautan'), null, new UserAgent());
+        $request->setMethod('post');
+        $request->setGlobal('post', $post);
+
+        $controller = new TracerStudiController();
         $controller->initController($request, new Response(new App()), service('logger'));
 
         return $controller;

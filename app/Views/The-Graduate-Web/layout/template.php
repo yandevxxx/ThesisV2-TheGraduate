@@ -223,6 +223,34 @@ $canSeeNotif  = \App\Libraries\AccessControl::hasAnyRole($currentRoles, ['tendik
                     $(this).wrap('<div class="table-responsive"></div>');
                 }
             });
+
+            // Petunjuk "geser tabel": tampil hanya bila tabel lebih lebar dari areanya,
+            // hilang setelah digeser sampai ujung kanan.
+            var hintHtml = '<div class="table-scroll-hint" aria-hidden="true">'
+                + '<i class="fas fa-hand-point-right mr-2"></i> Geser tabel ke samping untuk melihat kolom lainnya'
+                + '</div>';
+
+            function perbaruiPetunjukGeser() {
+                $('.table-responsive').each(function () {
+                    var box = this;
+                    var $hint = $(box).prev('.table-scroll-hint');
+                    if (! $hint.length) {
+                        $hint = $(hintHtml).insertBefore(box);
+                        $(box).on('scroll', function () { perbaruiSatu(box, $hint); });
+                    }
+                    perbaruiSatu(box, $hint);
+                });
+            }
+
+            function perbaruiSatu(box, $hint) {
+                var melebar = box.scrollWidth - box.clientWidth > 4;
+                var diUjung = box.scrollLeft + box.clientWidth >= box.scrollWidth - 4;
+                $hint.toggleClass('is-visible', melebar && ! diUjung);
+            }
+
+            perbaruiPetunjukGeser();
+            $(window).on('resize orientationchange', perbaruiPetunjukGeser);
+            $(document).on('shown.bs.modal', perbaruiPetunjukGeser);
         });
     </script>
 

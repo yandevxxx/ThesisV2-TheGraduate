@@ -9,6 +9,24 @@ img, video, canvas { max-width: 100%; }
 /* Tabel lebar digulir di dalam areanya sendiri. */
 .table-responsive { -webkit-overflow-scrolling: touch; }
 
+/* Petunjuk "geser tabel" (diatur JS di layout: tampil hanya bila tabel melebar). */
+.table-scroll-hint {
+    display: none;
+    align-items: center;
+    font-size: .8rem;
+    color: #858796;
+    margin-bottom: .4rem;
+}
+.table-scroll-hint.is-visible { display: flex; }
+.table-scroll-hint .fa-hand-point-right { color: #4e73df; animation: geser-tabel 1.4s ease-in-out infinite; }
+@keyframes geser-tabel {
+    0%, 100% { transform: translateX(0); }
+    50%      { transform: translateX(5px); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .table-scroll-hint .fa-hand-point-right { animation: none; }
+}
+
 /* ---------- HP (< 576px) ---------- */
 @media (max-width: 575.98px) {
     #content .container-fluid { padding-left: .75rem; padding-right: .75rem; }

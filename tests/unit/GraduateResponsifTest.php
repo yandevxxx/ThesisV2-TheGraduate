@@ -39,6 +39,20 @@ final class GraduateResponsifTest extends CIUnitTestCase
         $this->assertStringContainsString("\$(this).wrap('<div class=\"table-responsive\"></div>')", $template);
     }
 
+    public function testPetunjukGeserTabelHanyaTampilBilaTabelMelebar(): void
+    {
+        $template = (string) file_get_contents(self::VIEWS . 'layout/template.php');
+        $css      = (string) file_get_contents(FCPATH . 'assets/css/graduate-responsive.css');
+
+        $this->assertStringContainsString('Geser tabel ke samping untuk melihat kolom lainnya', $template);
+        $this->assertStringContainsString("toggleClass('is-visible', melebar && ! diUjung)", $template);
+        $this->assertStringContainsString("\$(document).on('shown.bs.modal', perbaruiPetunjukGeser)", $template);
+
+        // Tersembunyi secara bawaan; hanya kelas is-visible yang menampilkannya.
+        $this->assertMatchesRegularExpression('/\.table-scroll-hint\s*\{[^}]*display:\s*none/', $css);
+        $this->assertMatchesRegularExpression('/\.table-scroll-hint\.is-visible\s*\{\s*display:\s*flex/', $css);
+    }
+
     public function testCssMemuatAturanHpDanLayarSentuh(): void
     {
         $css = (string) file_get_contents(FCPATH . 'assets/css/graduate-responsive.css');

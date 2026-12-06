@@ -91,8 +91,9 @@ class CreatePengambilanIjazahTable extends Migration
                 'null' => true,
             ],
             'diverifikasi_oleh' => [
-                'type' => 'INT',
-                'null' => true,
+                'type'       => 'VARCHAR',
+                'constraint' => 150,
+                'null'       => true,
             ],
             'diverifikasi_pada' => [
                 'type' => 'DATETIME',

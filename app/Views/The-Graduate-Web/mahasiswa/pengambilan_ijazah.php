@@ -218,6 +218,29 @@ $valHubungan       = old('hubungan_penerima', $pengajuan['hubungan_penerima'] ??
 </div>
 <?php endif; ?>
 
+<!-- B-32: Data Tambahan (HP, Gmail, LinkedIn) dapat diperbarui dari halaman Pengambilan Ijazah -->
+<div class="card shadow mb-4" id="cardDataTambahan">
+    <div class="card-header py-3 d-flex align-items-center justify-content-between">
+        <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-address-book mr-1"></i> Data Tambahan</h6>
+        <?php if (! empty($dataTambahan['updated_at'])): ?>
+            <small class="text-muted">Terakhir diperbarui: <?= esc(date('d/m/Y H:i', strtotime((string) $dataTambahan['updated_at']))) ?></small>
+        <?php endif; ?>
+    </div>
+    <div class="card-body">
+        <form id="formDataTambahan" method="post" action="<?= base_url('graduate/data_tambahan') ?>">
+            <?= csrf_field() ?>
+            <input type="hidden" name="kembali" value="pengambilan_ijazah">
+            <p class="small text-muted mb-3">Perbarui nomor HP, Gmail, dan LinkedIn Anda bila berubah. Gmail ini dipakai sebagai tujuan notifikasi sistem, termasuk notifikasi Tracer Study Lanjutan.</p>
+            <?= view('The-Graduate-Web/mahasiswa/_data_tambahan_fields', ['prefill' => $prefillDataTambahan ?? ['no_hp' => '', 'email' => '', 'linkedin' => '']]) ?>
+            <div class="text-right mt-3">
+                <button type="submit" class="btn btn-primary" id="btnSimpanDataTambahan">
+                    <i class="fas fa-save fa-fw"></i> Simpan Data Tambahan
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <?= $this->endSection(); ?>
 
 <?= $this->section("scripts"); ?>

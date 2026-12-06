@@ -14,12 +14,16 @@ use App\Models\PengajuanSklModel;
  * B-32 - Data tambahan kontak (nomor HP baru, LinkedIn, Gmail).
  *
  * Diisi pertama kali bersama pengajuan SKL (menggantikan isian Gmail SKL B-21b) dan dapat
- * diperbarui kapan saja dari halaman SKL lewat endpoint simpan() ini, termasuk setelah
- * pengajuan SKL terkunci. Gmail di sini menjadi tujuan utama notifikasi email sistem.
+ * diperbarui kapan saja dari halaman SKL atau Pengambilan Ijazah lewat endpoint simpan() ini,
+ * termasuk setelah pengajuan SKL terkunci. Gmail di sini menjadi tujuan utama notifikasi email sistem.
  */
 class DataTambahanController extends BaseController
 {
-    private const ROUTE_KEMBALI = 'graduate/skl';
+    /** Halaman asal yang boleh dituju setelah simpan (nilai POST "kembali"). */
+    private const ROUTE_KEMBALI = [
+        'skl'                => 'graduate/skl',
+        'pengambilan_ijazah' => 'graduate/pengambilan_ijazah',
+    ];
 
     public function simpan()
     {
@@ -38,10 +42,12 @@ class DataTambahanController extends BaseController
             return AccessControl::forbiddenResponse($this->request, 'NPM akun Anda tidak ditemukan.', $roles);
         }
 
+        $kembali = self::routeKembali((string) $this->request->getPost('kembali'), $roles);
+
         // Mahasiswa mengikuti syarat B-30a (terplot SK Yudisium + Tracer Study Awal); alumni sudah melewatinya.
         if (! in_array('alumni', $roles, true)
             && TracerStudyGate::guardMahasiswaView($userData, $roles, 'Data Tambahan', 'Data Tambahan') !== null) {
-            return redirect()->to(base_url(self::ROUTE_KEMBALI));
+            return redirect()->to(base_url($kembali));
         }
 
         $cek = self::validasi(
@@ -52,7 +58,7 @@ class DataTambahanController extends BaseController
         if (! $cek['valid']) {
             session()->setFlashdata('message', ['icon' => 'warning', 'title' => $cek['judul'], 'text' => $cek['pesan']]);
 
-            return redirect()->to(base_url(self::ROUTE_KEMBALI))->withInput();
+            return redirect()->to(base_url($kembali))->withInput();
         }
 
         try {
@@ -65,7 +71,7 @@ class DataTambahanController extends BaseController
                 'text'  => 'Terjadi kesalahan sistem saat menyimpan data tambahan. Silakan coba lagi.',
             ]);
 
-            return redirect()->to(base_url(self::ROUTE_KEMBALI))->withInput();
+            return redirect()->to(base_url($kembali))->withInput();
         }
 
         session()->setFlashdata('message', [
@@ -74,7 +80,24 @@ class DataTambahanController extends BaseController
             'text'  => 'Nomor HP, LinkedIn, dan Gmail Anda berhasil diperbarui dan akan dipakai untuk notifikasi sistem.',
         ]);
 
-        return redirect()->to(base_url(self::ROUTE_KEMBALI));
+        return redirect()->to(base_url($kembali));
+    }
+
+    /**
+     * Tujuan redirect setelah simpan. Hanya halaman di ROUTE_KEMBALI yang diterima (bawaan: SKL);
+     * Wisudawan/alumni (B-05c: tidak boleh membuka SKL) selalu kembali ke Pengambilan Ijazah.
+     *
+     * @param string[] $roles
+     */
+    public static function routeKembali(string $kembali, array $roles): string
+    {
+        $route = self::ROUTE_KEMBALI[strtolower(trim($kembali))] ?? self::ROUTE_KEMBALI['skl'];
+
+        if ($route === self::ROUTE_KEMBALI['skl'] && AccessControl::isAlumniTerbatas($roles)) {
+            return self::ROUTE_KEMBALI['pengambilan_ijazah'];
+        }
+
+        return $route;
     }
 
     /**

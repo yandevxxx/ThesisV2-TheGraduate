@@ -7,7 +7,9 @@ use App\Libraries\AccessControl;
 use App\Libraries\GraduateInputValidator;
 use App\Libraries\PortalRouter;
 use App\Libraries\TracerStudyGate;
+use App\Models\DataTambahanMahasiswaModel;
 use App\Models\PendaftaranWisudaModel;
+use App\Models\PengajuanSklModel;
 use App\Models\PengambilanIjazahModel;
 
 /**
@@ -73,12 +75,24 @@ class PengambilanIjazahController extends BaseController
 
         $pengajuan = (new PengambilanIjazahModel())->getByNpm($npm);
 
+        // B-32: data tambahan kontak (HP, Gmail, LinkedIn) juga dapat diperbarui dari halaman ini.
+        $dataTambahan = null;
+        $pengajuanSkl = null;
+        try {
+            $dataTambahan = (new DataTambahanMahasiswaModel())->getByNpm($npm);
+            $pengajuanSkl = (new PengajuanSklModel())->getByNpm($npm);
+        } catch (\Throwable $e) {
+            log_message('error', '[PengambilanIjazah] Gagal memuat data tambahan NPM ' . $npm . ': ' . $e->getMessage());
+        }
+
         return view('The-Graduate-Web/mahasiswa/pengambilan_ijazah', [
-            'title'       => 'Form Pengambilan Ijazah',
-            'user'        => $userData,
-            'role'        => $roles,
-            'pendaftaran' => $pendaftaran,
-            'pengajuan'   => $pengajuan,
+            'title'               => 'Form Pengambilan Ijazah',
+            'user'                => $userData,
+            'role'                => $roles,
+            'pendaftaran'         => $pendaftaran,
+            'pengajuan'           => $pengajuan,
+            'dataTambahan'        => $dataTambahan,
+            'prefillDataTambahan' => DataTambahanController::prefill($dataTambahan, $pengajuanSkl, $pendaftaran, $userData),
         ]);
     }
 

@@ -178,6 +178,15 @@ $showSkYudisium = \App\Libraries\AccessControl::hasAnyRole($sidebarRoles, ['tend
         </a>
     </li>
 
+    <?php if (\App\Libraries\AccessControl::menuVisible('status_ijazah', $sidebarRoles)) : ?>
+    <li class="nav-item <?= (uri_string() === 'graduate/status_ijazah') ? 'active' : '' ?>">
+        <a class="nav-link py-2" href="<?= base_url('graduate/status_ijazah') ?>">
+            <i class="fas fa-fw fa-certificate"></i>
+            <span>Status Ijazah</span>
+        </a>
+    </li>
+    <?php endif; ?>
+
     <li class="nav-item <?= (uri_string() === 'graduate/dosen_pembimbing') ? 'active' : '' ?>">
         <a class="nav-link py-2" href="<?= base_url('graduate/dosen_pembimbing') ?>">
             <i class="fas fa-fw fa-chalkboard-teacher"></i>

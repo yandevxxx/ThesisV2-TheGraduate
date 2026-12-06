@@ -267,6 +267,11 @@ class Rbac extends BaseConfig
             'pengambilanijazahverifikasi' => ['admin', 'tendik', 'staf'],
             'previewberkas'               => ['mahasiswa', 'alumni', 'admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi'],
         ],
+        // B-47: status ijazah per lulusan; hanya Staf yang dapat mengubah.
+        'statusijazahcontroller' => [
+            'index'  => ['admin', 'tendik', 'staf', 'fakultas'],
+            'simpan' => ['admin', 'tendik', 'staf'],
+        ],
         'pendaftaranwisudacontroller' => [
             '*'                           => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'index'                       => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
@@ -416,5 +421,6 @@ class Rbac extends BaseConfig
         'kategori_tracer_studi'        => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
         'tracer_studi_pantau'          => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
         'tracer_studi_lanjutan'        => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
+        'status_ijazah'                => ['admin', 'tendik', 'staf', 'fakultas'],
     ];
 }

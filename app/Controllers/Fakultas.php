@@ -306,6 +306,20 @@ private $emailTesting = 'rahmawatidwi292@gmail.com';
         return redirect()->to(base_url('fakultas/dashboard'));
     }
 
+    public function jalurKelulusanMahasiswa()
+{
+    if (!$this->authenticate(["fakultas"])) {
+        return redirect()->to(base_url("unauthorized.php"));
+    }
+
+    $data = [
+        "title" => "Jalur Kelulusan Mahasiswa",
+        "daftarJalurKelulusan" => []
+    ];
+
+    return view("fakultas/jalur_kelulusan_mahasiswa", $data);
+}
+
     public function semester()
     {
          

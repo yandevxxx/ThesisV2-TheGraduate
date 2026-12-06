@@ -105,7 +105,7 @@ $valHubungan       = old('hubungan_penerima', $pengajuan['hubungan_penerima'] ??
             <?= $isApproved ? 'Disetujui' : 'Menunggu Verifikasi Staf' ?>
         </span>
     </div>
-    <div class="card-body">
+    <div class="card-body table-responsive">
         <table class="table table-sm table-bordered mb-0">
             <tbody>
                 <tr>

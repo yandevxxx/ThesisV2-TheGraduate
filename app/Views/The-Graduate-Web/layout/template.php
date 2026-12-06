@@ -24,6 +24,7 @@ $canSeeNotif  = \App\Libraries\AccessControl::hasAnyRole($currentRoles, ['tendik
     <link href="<?= base_url("assets/vendor/fullcalendar/main.css") ?>" rel="stylesheet" />
     <link href="<?= base_url("assets/vendor/daterangepicker/daterangepicker.css") ?>" rel="stylesheet" />
     <link href="<?= base_url("assets/css/style.css") ?>" rel="stylesheet">
+    <link href="<?= base_url("assets/css/graduate-responsive.css") ?>" rel="stylesheet">
 
     <style>
         h1, h2, h3, h4, h5, h6 { color: #000; }
@@ -209,6 +210,20 @@ $canSeeNotif  = \App\Libraries\AccessControl::hasAnyRole($currentRoles, ['tendik
         $(document).ready(function () {
             $('[data-toggle="tooltip"]').tooltip()
         })
+
+        // B-48: di HP sidebar disembunyikan saat halaman dibuka (dibuka lewat tombol menu),
+        // dan tabel yang belum dibungkus .table-responsive digulir di dalam areanya sendiri.
+        $(function () {
+            if (window.innerWidth < 576) {
+                $('body').addClass('sidebar-toggled');
+                $('.sidebar').addClass('toggled');
+            }
+            $('#content table, .modal table').each(function () {
+                if (! $(this).parent().closest('.table-responsive').length) {
+                    $(this).wrap('<div class="table-responsive"></div>');
+                }
+            });
+        });
     </script>
 
     <?php if ($canSeeNotif) : ?>

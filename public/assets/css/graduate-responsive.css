@@ -1,0 +1,83 @@
+/*
+ * B-48 - Tampilan responsif The Graduate (HP, tablet, desktop).
+ * Dimuat setelah sb-admin-2 & style.css pada layout The-Graduate-Web/layout/template.
+ */
+
+/* Media tidak boleh melebihi wadahnya. */
+img, video, canvas { max-width: 100%; }
+
+/* Tabel lebar digulir di dalam areanya sendiri. */
+.table-responsive { -webkit-overflow-scrolling: touch; }
+
+/* ---------- HP (< 576px) ---------- */
+@media (max-width: 575.98px) {
+    #content .container-fluid { padding-left: .75rem; padding-right: .75rem; }
+
+    /* Di dalam area gulir, kolom minimal selebar judulnya agar teks tidak terpecah per kata. */
+    .table-responsive > .table > thead > tr > th { white-space: nowrap; }
+
+    /* Judul halaman + tombol aksi: tombol turun ke baris berikutnya. */
+    .card-header.d-flex { flex-wrap: wrap; row-gap: .5rem; }
+    .h3, h1.h3 { font-size: 1.35rem; }
+
+    /* Filter form-inline: tiap kontrol selebar layar (mengalahkan width/min-width inline). */
+    .form-inline > .input-group,
+    .form-inline > .custom-select,
+    .form-inline > .form-control,
+    .form-inline > .form-group,
+    .form-inline > .btn {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        margin-right: 0 !important;
+    }
+    .form-inline > .form-group > .form-control,
+    .form-inline > .form-group > .custom-select { width: 100% !important; }
+
+    /* Teks tombol & badge panjang boleh membungkus, kecuali yang sengaja text-nowrap (mis. aksi tabel). */
+    .btn-lg { font-size: 1rem; padding: .5rem 1rem; }
+    .btn { white-space: normal; }
+    .card-header .badge, .alert .badge { white-space: normal; text-align: left; }
+
+    /* Footer modal: tombol membungkus dan tidak terpotong. */
+    .modal-footer { flex-wrap: wrap; }
+    .modal-dialog { margin: .5rem; }
+
+    /* Dropdown notifikasi pas di layar sempit. */
+    .topbar .dropdown-list { min-width: 0 !important; }
+
+    /* SweetAlert tidak melebihi layar. */
+    .swal2-popup { width: calc(100vw - 1.5rem) !important; }
+}
+
+/* ---------- Layar sentuh ---------- */
+@media (pointer: coarse) {
+    /* iOS memperbesar halaman bila font input < 16px. */
+    input.form-control, select.form-control, textarea.form-control,
+    .custom-select, .custom-file-label { font-size: 16px; }
+
+    /* Target sentuh minimal ~36-40px. */
+    .btn { min-height: 38px; }
+    .btn-sm, .btn-group-sm > .btn { min-height: 34px; padding-top: .35rem; padding-bottom: .35rem; }
+    .input-group-sm > .form-control, .input-group-sm > .custom-select,
+    .form-control-sm, .custom-select-sm { min-height: 38px; }
+
+    input[type="checkbox"]:not(.custom-control-input),
+    input[type="radio"]:not(.custom-control-input) { width: 24px; height: 24px; }
+
+    /* Radio/checkbox/switch Bootstrap: kotak 20px, area sentuh (label) minimal 28px. */
+    .custom-control { min-height: 1.75rem; }
+    .custom-control-label { padding-top: .25rem; padding-bottom: .25rem; min-height: 1.75rem; min-width: 1.25rem; }
+    .custom-checkbox .custom-control-label::before, .custom-checkbox .custom-control-label::after,
+    .custom-radio .custom-control-label::before, .custom-radio .custom-control-label::after {
+        width: 1.25rem; height: 1.25rem; top: .35rem;
+    }
+    .custom-switch { padding-left: 2.75rem; }
+    .custom-switch .custom-control-label::before { left: -2.75rem; width: 2.25rem; height: 1.25rem; top: .35rem; border-radius: .625rem; }
+    .custom-switch .custom-control-label::after {
+        left: calc(-2.75rem + 2px); width: calc(1.25rem - 4px); height: calc(1.25rem - 4px); top: calc(.35rem + 2px); border-radius: .625rem;
+    }
+    .custom-switch .custom-control-input:checked ~ .custom-control-label::after { transform: translateX(1rem); }
+
+    .nav-link, .dropdown-item { padding-top: .6rem; padding-bottom: .6rem; }
+}

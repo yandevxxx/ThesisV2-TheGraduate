@@ -207,6 +207,41 @@ final class AccessControl
         ]));
     }
 
+    /**
+     * B-05c - Akun alumni (wisudawan) tanpa peran pengelola dibatasi di The Graduate.
+     *
+     * @param string[] $roles
+     */
+    public static function isAlumniTerbatas(array $roles): bool
+    {
+        $roles = self::normalizeRoles($roles);
+
+        return in_array('alumni', $roles, true)
+            && ! self::hasAnyRole($roles, self::config()->graduateAlumniExemptRoles);
+    }
+
+    /**
+     * Controller milik sisi The Graduate (namespace TheGraduateWeb atau router Graduate).
+     */
+    public static function isGraduateController(string $controller): bool
+    {
+        $controller = trim($controller, '\\');
+
+        return stripos($controller, 'TheGraduateWeb\\') !== false
+            || self::controllerKey($controller) === 'graduate';
+    }
+
+    /**
+     * B-05c - Apakah alumni boleh membuka method controller The Graduate ini.
+     */
+    public static function alumniBolehAksesGraduate(string $controller, string $method): bool
+    {
+        $allowed = self::config()->graduateAlumniAllowed[self::controllerKey($controller)] ?? [];
+        $method  = strtolower(trim($method));
+
+        return in_array('*', $allowed, true) || in_array($method, $allowed, true);
+    }
+
     private static function controllerKey(string $controller): string
     {
         $controller = trim($controller, '\\');

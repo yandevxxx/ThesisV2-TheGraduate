@@ -359,6 +359,38 @@ class Rbac extends BaseConfig
     public $publicControllers = ['auth'];
 
     /**
+     * B-05c - Pembatasan akses Wisudawan (role alumni) di The Graduate.
+     *
+     * Role alumni ditambahkan tanpa mencabut role mahasiswa, sehingga tanpa daftar ini
+     * wisudawan masih bisa membuka semua layanan mahasiswa. Bagi akun yang hanya
+     * berperan mahasiswa/alumni, controller The Graduate hanya boleh diakses lewat
+     * daftar controller => method di bawah ('*' = semua method). Selain itu ditolak,
+     * termasuk controller yang belum terdaftar di $controllerRoles.
+     *
+     * @var array<string, string[]>
+     */
+    public $graduateAlumniAllowed = [
+        'graduate' => [
+            'choose', 'enter', 'index', 'alumni',
+            'profile', 'saveprofile',
+            'pengambilan_ijazah',
+        ],
+        'pengambilanijazahcontroller' => ['index', 'submit', 'previewberkas'],
+        'datatambahancontroller'      => ['simpan'],
+        'profilecontroller'           => ['*'],
+    ];
+
+    /**
+     * Role yang membuat akun TIDAK dibatasi oleh $graduateAlumniAllowed
+     * (misalnya alumni yang juga Staf atau Dosen tetap memakai aturan perannya).
+     *
+     * @var string[]
+     */
+    public $graduateAlumniExemptRoles = [
+        'admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi', 'dosen', 'dospem eksternal',
+    ];
+
+    /**
      * Menu key => roles allowed to see that section.
      *
      * A menu key that is not listed is treated as a shared menu.

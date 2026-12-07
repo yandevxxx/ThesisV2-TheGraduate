@@ -363,7 +363,7 @@ $isActive = function ($path) use ($currentPath) {
     <a class="nav-link py-2"
        href="<?= base_url("Fakultas/jalurKelulusanMahasiswa") ?>">
         <i class="fas fa-fw fa-graduation-cap"></i>
-        <span>Jalur Kelulusan Mahasiswa</span>
+        <span>Periode Kelulusan Mahasiswa</span>
     </a>
 </li>
 

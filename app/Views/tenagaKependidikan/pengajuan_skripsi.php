@@ -152,7 +152,7 @@
 
                 <td class="text-center">
                     <i
-                        class="fas fa-circle text-<?= $warnaRekomendasi ?>"
+                        class="fas fa-circle indikator-rekomendasi text-<?= $warnaRekomendasi ?>"
                         data-toggle="tooltip"
                         title="<?= esc($rekomendasi) ?>"
                     ></i>
@@ -295,6 +295,14 @@
         </div>
 
     </div>
+
+    <style>
+    .indikator-rekomendasi {
+        font-size: 22px;
+        display: inline-block;
+        vertical-align: middle;
+    }
+</style>
 
 <?= $this->endSection(); ?>
 

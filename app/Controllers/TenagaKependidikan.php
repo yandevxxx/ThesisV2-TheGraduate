@@ -65,6 +65,8 @@ class TenagaKependidikan extends BaseController
 
     protected $detailVerifikasiFisikModel;
 
+    protected $persyaratanBerkasFisikModel;
+
     public function __construct()
 
     {
@@ -120,6 +122,8 @@ class TenagaKependidikan extends BaseController
         $this->verifikasiBerkasFisikModel = new \App\Models\VerifikasiBerkasFisikModel();
 
         $this->detailVerifikasiFisikModel = new \App\Models\DetailVerifikasiBerkasFisikModel();
+
+        $this->persyaratanBerkasFisikModel = new \App\Models\PersyaratanBerkasFisikModel();
 
     }
 
@@ -3315,6 +3319,133 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     }
 
 
+
+// ==========================================
+// KELOLA PERSYARATAN BERKAS FISIK
+// ==========================================
+
+public function kelolaPersyaratanBerkasFisik()
+{
+    if (!$this->authenticate(['tendik'])) {
+        return redirect()->to(base_url('fakultas/dashboard'));
+    }
+
+    $daftarPersyaratan = $this->persyaratanBerkasFisikModel
+        ->orderBy('id', 'ASC')
+        ->findAll();
+
+    return view('tenagaKependidikan/kelola_persyaratan_berkas_fisik', [
+        'title' => 'Kelola Persyaratan Berkas Fisik',
+        'daftarPersyaratan' => $daftarPersyaratan
+    ]);
+}
+
+public function tambahPersyaratanBerkasFisik()
+{
+    if (!$this->authenticate(['tendik'])) {
+        return redirect()->to(base_url('fakultas/dashboard'));
+    }
+
+    if (strtoupper($this->request->getMethod()) !== 'POST') {
+        return redirect()->back();
+    }
+
+    $namaBerkas = trim((string) $this->request->getPost('nama_berkas'));
+
+    if ($namaBerkas === '' || mb_strlen($namaBerkas) > 150) {
+        return redirect()->back()->withInput()->with('error',
+            'Nama persyaratan wajib diisi dan maksimal 150 karakter.'
+        );
+    }
+
+    $sudahAda = $this->persyaratanBerkasFisikModel
+        ->where('nama_berkas', $namaBerkas)
+        ->first();
+
+    if ($sudahAda) {
+        return redirect()->back()->withInput()->with('error',
+            'Nama persyaratan tersebut sudah tersedia.'
+        );
+    }
+
+    $this->persyaratanBerkasFisikModel->insert([
+        'nama_berkas' => $namaBerkas,
+        'aktif' => 1
+    ]);
+
+    return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
+        ->with('success', 'Persyaratan berhasil ditambahkan.');
+}
+
+public function ubahPersyaratanBerkasFisik($id)
+{
+    if (!$this->authenticate(['tendik'])) {
+        return redirect()->to(base_url('fakultas/dashboard'));
+    }
+
+    if (strtoupper($this->request->getMethod()) !== 'POST') {
+        return redirect()->back();
+    }
+
+    $persyaratan = $this->persyaratanBerkasFisikModel->find($id);
+
+    if (!$persyaratan) {
+        return redirect()->back()->with('error', 'Persyaratan tidak ditemukan.');
+    }
+
+    $namaBerkas = trim((string) $this->request->getPost('nama_berkas'));
+
+    if ($namaBerkas === '' || mb_strlen($namaBerkas) > 150) {
+        return redirect()->back()->withInput()->with('error',
+            'Nama persyaratan wajib diisi dan maksimal 150 karakter.'
+        );
+    }
+
+    $duplikat = $this->persyaratanBerkasFisikModel
+        ->where('nama_berkas', $namaBerkas)
+        ->where('id !=', $id)
+        ->first();
+
+    if ($duplikat) {
+        return redirect()->back()->withInput()->with('error',
+            'Nama persyaratan tersebut sudah digunakan.'
+        );
+    }
+
+    $this->persyaratanBerkasFisikModel->update($id, [
+        'nama_berkas' => $namaBerkas
+    ]);
+
+    return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
+        ->with('success', 'Persyaratan berhasil diperbarui.');
+}
+
+public function nonaktifkanPersyaratanBerkasFisik($id)
+{
+    if (!$this->authenticate(['tendik'])) {
+        return redirect()->to(base_url('fakultas/dashboard'));
+    }
+
+    if (strtoupper($this->request->getMethod()) !== 'POST') {
+        return redirect()->back();
+    }
+
+    $persyaratan = $this->persyaratanBerkasFisikModel->find($id);
+
+    if (!$persyaratan) {
+        return redirect()->back()->with('error', 'Persyaratan tidak ditemukan.');
+    }
+
+    $this->persyaratanBerkasFisikModel->update($id, [
+        'aktif' => 0
+    ]);
+
+    return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
+        ->with('success', 'Persyaratan berhasil dinonaktifkan.');
+}
+
+
+
        public function verifikasiBerkasFisik()
 {
     if (!$this->authenticate(['tendik'])) {
@@ -3343,9 +3474,14 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     ->get()
     ->getResultArray();
 
+    $daftarPersyaratan = $this->persyaratanBerkasFisikModel
+    ->orderBy('id', 'ASC')
+    ->findAll();
+
     $data = [
     'title' => 'Verifikasi Berkas Fisik',
-    'daftarVerifikasi' => $daftarVerifikasi
+    'daftarVerifikasi' => $daftarVerifikasi,
+    'daftarPersyaratan' => $daftarPersyaratan
 ];
 
     return view('tenagaKependidikan/verifikasi_berkas_fisik', $data);
@@ -3406,12 +3542,18 @@ if (!$verifikasi) {
                 ->findAll();
         }
 
+        $persyaratanAktif = $this->persyaratanBerkasFisikModel
+    ->where('aktif', 1)
+    ->orderBy('id', 'ASC')
+    ->findAll();
+
     $data = [
-        'title' => 'Pemeriksaan Berkas Fisik Sidang',
-        'mahasiswa' => $mahasiswa,
-        'verifikasi' => $verifikasi,
-        'detailVerifikasi' => $detailVerifikasi
-    ];
+    'title' => 'Pemeriksaan Berkas Fisik Sidang',
+    'mahasiswa' => $mahasiswa,
+    'verifikasi' => $verifikasi,
+    'detailVerifikasi' => $detailVerifikasi,
+    'persyaratanAktif' => $persyaratanAktif
+];
 
     return view('tenagaKependidikan/detail_verifikasi_berkas_fisik', $data);
 }
@@ -3446,13 +3588,38 @@ public function apiSimpanVerifikasiBerkasFisik($npm)
     $data = $this->request->getJSON(true) ?? [];
     $checklist = $data['berkas'] ?? [];
 
-    $daftarBerkas = [
-        'Bukti Pembayaran',
-        'Bebas Pinjam Buku',
-        'Tanda Bimbingan',
-        'Formulir Pendaftaran Sidang',
-        'Kartu Identitas'
-    ];
+    
+$persyaratanAktif = $this->persyaratanBerkasFisikModel
+    ->where('aktif', 1)
+    ->orderBy('id', 'ASC')
+    ->findAll();
+
+$daftarBerkas = array_column($persyaratanAktif, 'nama_berkas');
+
+if (empty($daftarBerkas)) {
+    return $this->response->setStatusCode(422)->setJSON([
+        'status' => 'error',
+        'message' => 'Belum ada persyaratan berkas yang aktif.'
+    ]);
+}
+
+if (!is_array($checklist) || count($checklist) !== count($daftarBerkas)) {
+    return $this->response->setStatusCode(422)->setJSON([
+        'status' => 'error',
+        'message' => 'Data checklist berkas tidak lengkap.'
+    ]);
+}
+
+foreach ($daftarBerkas as $nama) {
+    if (!array_key_exists($nama, $checklist) ||
+        !in_array($checklist[$nama], [0, 1, '0', '1'], true)) {
+        return $this->response->setStatusCode(422)->setJSON([
+            'status' => 'error',
+            'message' => 'Data checklist tidak valid.'
+        ]);
+    }
+}
+
 
     if (!is_array($checklist) || count($checklist) !== count($daftarBerkas)) {
         return $this->response->setStatusCode(422)->setJSON([

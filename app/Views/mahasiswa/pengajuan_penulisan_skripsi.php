@@ -83,15 +83,15 @@ $jalurKelulusan = $jalurKelulusan ?? 'Belum mengajukan';
 
             <div class="flex-grow-1">
                 <div class="font-weight-bold text-gray-800">
-                    Informasi Jalur Kelulusan Studi
+                    Informasi Periode Kelulusan Studi
                 </div>
 
                 <small class="text-muted">
                     <?= $jalurKelulusan === 'Belum mengajukan'
-                        ? 'Ajukan Proposal terlebih dahulu untuk mengetahui jalur kelulusan.'
+                        ? 'Ajukan Proposal terlebih dahulu untuk mengetahui Periode kelulusan.'
                         : ($jalurKelulusan === 'Belum ditentukan'
-                            ? 'Semester pengajuan Proposal belum masuk kategori jalur 3,5 atau 4 Tahun.'
-                            : 'Jalur kelulusan berdasarkan semester pengajuan Proposal terakhir.') ?>
+                            ? 'Semester pengajuan Proposal belum masuk kategori periode 3,5 atau 4 Tahun.'
+                            : 'Periode kelulusan berdasarkan semester pengajuan Proposal terakhir.') ?>
                 </small>
             </div>
 
@@ -701,6 +701,43 @@ $jalurKelulusan = $jalurKelulusan ?? 'Belum mengajukan';
                     <?php endif; ?>
 
                 </div>
+
+                <!-- PERNYATAAN KEBENARAN DATA -->
+<?php if (!$disabled): ?>
+    <div class="col-lg-12 mt-3 mb-2">
+        <div class="card border-left-primary shadow-sm">
+            <div class="card-body py-3">
+
+                <h6 class="font-weight-bold text-gray-800 mb-2">
+                    <i class="fas fa-file-signature mr-2 text-primary"></i>
+                    Pernyataan Kebenaran Data
+                </h6>
+
+                <div class="custom-control custom-checkbox">
+                    <input
+                        type="checkbox"
+                        class="custom-control-input"
+                        id="persetujuanKebenaran"
+                        name="persetujuan_kebenaran"
+                        value="1"
+                        required
+                    >
+
+                    <label
+                        class="custom-control-label"
+                        for="persetujuanKebenaran"
+                    >
+                        Saya menyatakan bahwa seluruh data dan dokumen
+                        yang saya ajukan adalah benar, asli, dan dapat
+                        dipertanggungjawabkan.
+                    </label>
+                </div>
+
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
 
 
                 <!-- PANDUAN PEMINDAIAN DOKUMEN -->

@@ -196,8 +196,8 @@
         </div>
 
         <span class="badge badge-light border">
-            5 Berkas Wajib
-        </span>
+    <?= count($persyaratanAktif) ?> Berkas Wajib
+</span>
     </div>
 
     <div class="table-responsive">
@@ -213,78 +213,54 @@
             </thead>
 
             <tbody>
-                <?php
-                $persyaratan = [
-                    [
-                        'nama' => 'Bukti Pembayaran',
-                        'detail' => '(Biaya Sidang)'
-                    ],
-                    [
-                        'nama' => 'Bebas Pinjam Buku',
-                        'detail' => '(Perpustakaan)'
-                    ],
-                    [
-                        'nama' => 'Tanda Bimbingan',
-                        'detail' => '(Dosen Pembimbing)'
-                    ],
-                    [
-                        'nama' => 'Formulir Pendaftaran Sidang',
-                        'detail' => ''
-                    ],
-                    [
-                        'nama' => 'Kartu Identitas',
-                        'detail' => '(KTM / KTP)'
-                    ]
-                ];
+                
+<?php
+// Mengambil status berkas yang sudah tersimpan
+$berkasTersimpan = [];
 
-                // Mengambil status berkas yang sudah tersimpan
-                $berkasTersimpan = [];
+foreach ($detailVerifikasi as $detail) {
+    $berkasTersimpan[$detail['nama_berkas']] =
+        (int) $detail['is_lengkap'];
+}
+?>
 
-                foreach ($detailVerifikasi as $detail) {
-                    $berkasTersimpan[$detail['nama_berkas']] =
-                        (int) $detail['is_lengkap'];
-                }
+<?php foreach ($persyaratanAktif as $index => $berkas) : ?>
+    <?php
+        $namaBerkas = $berkas['nama_berkas'];
+        $sudahLengkap = $berkasTersimpan[$namaBerkas] ?? 0;
+    ?>
+    <tr>
+        <td class="text-center">
+            <?= $index + 1 ?>
+        </td>
 
-                foreach ($persyaratan as $index => $berkas) :
-                    $sudahLengkap = $berkasTersimpan[$berkas['nama']] ?? 0;
-                ?>
-                    <tr>
-                        <td class="text-center">
-                            <?= $index + 1 ?>
-                        </td>
+        <td>
+            <span class="font-weight-bold text-gray-800">
+                <?= esc($namaBerkas) ?>
+            </span>
+        </td>
 
-                        <td>
-                            <span class="font-weight-bold text-gray-800">
-                                <?= esc($berkas['nama']) ?>
-                            </span>
+        <td class="text-center">
+            <input
+                type="checkbox"
+                class="checkbox-berkas"
+                value="<?= esc($namaBerkas) ?>"
+                <?= $sudahLengkap ? 'checked' : '' ?>>
+        </td>
 
-                            <?php if (!empty($berkas['detail'])) : ?>
-                                <small class="text-muted">
-                                    <?= esc($berkas['detail']) ?>
-                                </small>
-                            <?php endif; ?>
-                        </td>
+        <td class="text-center status-berkas">
+            <span class="badge-belum">
+                <i class="fas fa-clock mr-1"></i>
+                Belum diperiksa
+            </span>
+        </td>
 
-                        <td class="text-center">
-                            <input
-                                type="checkbox"
-                                class="checkbox-berkas"
-                                value="<?= esc($berkas['nama']) ?>"
-                                <?= $sudahLengkap ? 'checked' : '' ?>>
-                        </td>
+        <td class="text-center keterangan-berkas">
+            Belum diperiksa
+        </td>
+    </tr>
+<?php endforeach; ?>
 
-                        <td class="text-center status-berkas">
-                            <span class="badge-belum">
-                                <i class="fas fa-clock mr-1"></i>
-                                Belum diperiksa
-                            </span>
-                        </td>
-
-                        <td class="text-center keterangan-berkas">
-                            Belum diperiksa
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
             </tbody>
         </table>
     </div>

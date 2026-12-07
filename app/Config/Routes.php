@@ -503,6 +503,35 @@ $routes->post(
     $routes->get('verifikasiBerkasFisik', 'TenagaKependidikan::verifikasiBerkasFisik');
     $routes->get('detailVerifikasiBerkasFisik/(:segment)', 'TenagaKependidikan::detailVerifikasiBerkasFisik/$1');
 
+
+    // ==========================================
+// KELOLA PERSYARATAN BERKAS FISIK
+// ==========================================
+
+// Halaman daftar persyaratan
+$routes->get(
+    'kelolaPersyaratanBerkasFisik',
+    'TenagaKependidikan::kelolaPersyaratanBerkasFisik'
+);
+
+// Tambah persyaratan
+$routes->post(
+    'tambahPersyaratanBerkasFisik',
+    'TenagaKependidikan::tambahPersyaratanBerkasFisik'
+);
+
+// Ubah persyaratan
+$routes->post(
+    'ubahPersyaratanBerkasFisik/(:num)',
+    'TenagaKependidikan::ubahPersyaratanBerkasFisik/$1'
+);
+
+// Nonaktifkan persyaratan
+$routes->post(
+    'nonaktifkanPersyaratanBerkasFisik/(:num)',
+    'TenagaKependidikan::nonaktifkanPersyaratanBerkasFisik/$1'
+);
+
     // Pembimbing Eksternal
     $routes->get('pembimbingEksternal', 'TenagaKependidikan::pembimbingEksternal');
     $routes->post('uploadDokumen', 'TenagaKependidikan::uploadDokumen');

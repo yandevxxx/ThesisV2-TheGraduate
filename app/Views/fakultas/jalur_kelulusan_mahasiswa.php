@@ -8,7 +8,7 @@
     <!-- Judul Halaman -->
     <div class="d-sm-flex align-items-center justify-content-between mb-4">
         <h1 class="h3 mb-0 text-gray-800">
-            Jalur Kelulusan Mahasiswa
+            Periode Kelulusan Mahasiswa
         </h1>
     </div>
 
@@ -21,10 +21,10 @@
                 </div>
                 <div>
                     <h5 class="font-weight-bold text-gray-800 mb-1">
-                        Informasi Jalur Kelulusan
+                        Informasi Periode Kelulusan
                     </h5>
                     <p class="text-muted mb-0">
-                        Halaman ini menampilkan daftar mahasiswa beserta jalur
+                        Halaman ini menampilkan daftar mahasiswa beserta periode
                         kelulusan yang ditentukan berdasarkan tahun angkatan
                         dan semester pertama pengajuan Proposal.
                     </p>
@@ -38,7 +38,7 @@
 
         <div class="card-header py-3 d-flex align-items-center justify-content-between">
             <h6 class="m-0 font-weight-bold text-primary">
-                Daftar Jalur Kelulusan Mahasiswa
+                Daftar Periode Kelulusan Mahasiswa
             </h6>
         </div>
 

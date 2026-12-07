@@ -152,7 +152,7 @@
 
                             <th>Jenis</th>
 
-                            <th>Klien</th>
+                            <th>Klien/Mitra</th>
 
                             <th>Pemb. Ilmu 1</th>
 
@@ -324,10 +324,10 @@
                         <?php if ($jenisTugasAkhirTerpilih === 'Proyek Akhir'): ?>
                             <div class="col-md-12">
                                 <div class="form-group">
-                                    <label for="klien">Nama Klien</label>
+                                    <label for="klien">Nama Klien/Nama Mitra</label>
                                     <input type="text" class="form-control"
                                            id="klien" name="klien"
-                                           placeholder="Masukkan nama klien"
+                                           placeholder="Masukkan nama klien/nama mitra"
                                            required>
                                 </div>
                             </div>

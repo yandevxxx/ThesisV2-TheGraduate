@@ -5,6 +5,7 @@
 
 <?php
 $daftarVerifikasi = $daftarVerifikasi ?? [];
+$daftarPersyaratan = $daftarPersyaratan ?? [];
 
 $belumDiperiksa = 0;
 $sedangDiperiksa = 0;
@@ -34,11 +35,34 @@ foreach ($daftarVerifikasi as $item) {
     Kelola pemeriksaan kelengkapan berkas fisik mahasiswa yang mengajukan Tugas Akhir.
 </p>
 
+<?php if (session()->getFlashdata('success')) : ?>
+    <div class="alert alert-success alert-dismissible fade show">
+        <?= esc(session()->getFlashdata('success')) ?>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+<?php endif; ?>
+
+<?php if (session()->getFlashdata('error')) : ?>
+    <div class="alert alert-danger alert-dismissible fade show">
+        <?= esc(session()->getFlashdata('error')) ?>
+        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+        </button>
+    </div>
+<?php endif; ?>
+
 <div class="card shadow mb-4">
-    <div class="card-header py-3">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
         <h6 class="m-0 font-weight-bold text-primary">
             Daftar Verifikasi Berkas
         </h6>
+
+        <button type="button" class="btn btn-primary btn-sm"
+                data-toggle="modal" data-target="#modalKelolaPersyaratan">
+            <i class="fas fa-cog mr-1"></i> Kelola Persyaratan
+        </button>
     </div>
 
     <div class="card-body">
@@ -325,6 +349,142 @@ foreach ($daftarVerifikasi as $item) {
     </div>
 </div>
 
+<!-- MODAL KELOLA PERSYARATAN BERKAS FISIK -->
+<div class="modal fade" id="modalKelolaPersyaratan" tabindex="-1"
+     role="dialog" aria-labelledby="judulKelolaPersyaratan" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="judulKelolaPersyaratan">
+                    <i class="fas fa-clipboard-list mr-2"></i>
+                    Kelola Persyaratan Berkas Fisik
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <!-- FORM TAMBAH PERSYARATAN -->
+                <form action="<?= base_url('TenagaKependidikan/tambahPersyaratanBerkasFisik') ?>"
+                      method="post" class="mb-4">
+                    <?= csrf_field() ?>
+                    <label for="namaBerkasBaru" class="font-weight-bold">
+                        Tambah Persyaratan Baru
+                    </label>
+                    <div class="input-group">
+                        <input type="text" name="nama_berkas" id="namaBerkasBaru"
+                               class="form-control" maxlength="150"
+                               placeholder="Masukkan nama persyaratan..." required>
+                        <div class="input-group-append">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-plus mr-1"></i> Tambah
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <hr>
+
+                <h6 class="font-weight-bold text-gray-800 mb-3">Daftar Persyaratan</h6>
+                <div class="table-responsive">
+                    <table class="table table-bordered table-hover mb-0">
+                        <thead class="text-center bg-light">
+                            <tr>
+                                <th width="8%">No</th>
+                                <th>Nama Persyaratan</th>
+                                <th width="15%">Status</th>
+                                <th width="25%">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php if (!empty($daftarPersyaratan)) : ?>
+                                <?php foreach ($daftarPersyaratan as $index => $item) : ?>
+                                    <tr>
+                                        <td class="text-center"><?= $index + 1 ?></td>
+                                        <td><?= esc($item['nama_berkas']) ?></td>
+                                        <td class="text-center">
+                                            <?php if ((int) $item['aktif'] === 1) : ?>
+                                                <span class="badge badge-success">Aktif</span>
+                                            <?php else : ?>
+                                                <span class="badge badge-secondary">Nonaktif</span>
+                                            <?php endif; ?>
+                                        </td>
+                                        <td class="text-center">
+                                            <?php if ((int) $item['aktif'] === 1) : ?>
+                                                <button type="button"
+                                                        class="btn btn-warning btn-sm btn-edit-persyaratan"
+                                                        data-id="<?= esc($item['id']) ?>"
+                                                        data-nama="<?= esc($item['nama_berkas'], 'attr') ?>"
+                                                        title="Ubah">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+
+                                                <form action="<?= base_url('TenagaKependidikan/nonaktifkanPersyaratanBerkasFisik/' . $item['id']) ?>"
+                                                      method="post" class="d-inline"
+                                                      onsubmit="return confirm('Yakin ingin menonaktifkan persyaratan ini?')">
+                                                    <?= csrf_field() ?>
+                                                    <button type="submit" class="btn btn-danger btn-sm" title="Nonaktifkan">
+                                                        <i class="fas fa-ban"></i>
+                                                    </button>
+                                                </form>
+                                            <?php else : ?>
+                                                <span class="text-muted small">Tidak tersedia</span>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            <?php else : ?>
+                                <tr>
+                                    <td colspan="4" class="text-center text-muted">
+                                        Belum ada persyaratan.
+                                    </td>
+                                </tr>
+                            <?php endif; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDIT PERSYARATAN -->
+<div class="modal fade" id="modalEditPersyaratan" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form id="formEditPersyaratan" method="post">
+                <?= csrf_field() ?>
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title">
+                        <i class="fas fa-edit mr-2"></i> Ubah Persyaratan
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group mb-0">
+                        <label for="editNamaBerkas" class="font-weight-bold">Nama Persyaratan</label>
+                        <input type="text" name="nama_berkas" id="editNamaBerkas"
+                               class="form-control" maxlength="150" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-save mr-1"></i> Simpan Perubahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <?= $this->endSection(); ?>
 
 <?= $this->section("scripts"); ?>
@@ -495,6 +655,23 @@ filterStatus.addEventListener('change', function () {
         ringkasan[3].textContent = tidakLengkap;
 
     }
+
+    // ==============================
+    // EDIT PERSYARATAN BERKAS FISIK
+    // ==============================
+    document.querySelectorAll('.btn-edit-persyaratan').forEach(function (button) {
+        button.addEventListener('click', function () {
+            const id = this.dataset.id;
+            const nama = this.dataset.nama;
+
+            document.getElementById('editNamaBerkas').value = nama;
+            document.getElementById('formEditPersyaratan').action =
+                '<?= base_url("TenagaKependidikan/ubahPersyaratanBerkasFisik") ?>/' + id;
+
+            window.jQuery('#modalKelolaPersyaratan').modal('hide');
+            window.jQuery('#modalEditPersyaratan').modal('show');
+        });
+    });
 
 });
 </script>

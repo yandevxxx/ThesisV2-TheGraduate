@@ -215,6 +215,28 @@
             height: 230px;
         }
     }
+    .chart-legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px 18px;
+    margin-top: 15px;
+}
+
+.chart-legend-item {
+    display: flex;
+    align-items: center;
+    font-size: 12px;
+    color: #5a5c69;
+}
+
+.chart-legend-color {
+    width: 11px;
+    height: 11px;
+    border-radius: 3px;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
 
     /* Scroll daftar mahasiswa */
     .status-table-wrapper {
@@ -419,6 +441,23 @@
                             <div class="chart-container-pie">
                                 <canvas id="myPieChart"></canvas>
                             </div>
+
+                            <div class="chart-legend">
+                            <div class="chart-legend-item">
+                                <span class="chart-legend-color" style="background-color: #4e73df;"></span>
+                                Seminar Proposal
+                            </div>
+
+                            <div class="chart-legend-item">
+                                <span class="chart-legend-color" style="background-color: #f6c23e;"></span>
+                                Seminar Pra-Sidang
+                            </div>
+
+                            <div class="chart-legend-item">
+                                <span class="chart-legend-color" style="background-color: #1cc88a;"></span>
+                                Sidang Skripsi
+                            </div>
+                        </div>
 
                             <div class="text-center mt-3 font-weight-bold text-gray-800">
                                 Total: <?= $total_data ?> Mahasiswa

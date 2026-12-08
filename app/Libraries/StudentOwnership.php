@@ -27,8 +27,11 @@ final class StudentOwnership
      */
     private const PARAM_RESOURCES = [
         'insertpengajuanpenulisanskripsi' => [0 => 'npm'],
-        'detailproposal'                    => [0 => 'proposal'],
-        'updateproposal'                    => [0 => 'proposal'],
+        'detailproposal'                  => [0 => 'proposal'],
+        'ajukanulangrevisi'               => [0 => 'proposal'],
+        'tinjaudokumenrevisi'             => [0 => 'proposal'],
+        'unduhdokumenrevisi'              => [0 => 'proposal'],
+        'updateproposal'                  => [0 => 'proposal'],
         'updatevideosempro'                 => [0 => 'seminar_proposal'],
         'updatehasilbimbingan'              => [0 => 'catatan_bimbingan'],
         'deletehasilbimbingan'              => [0 => 'catatan_bimbingan'],

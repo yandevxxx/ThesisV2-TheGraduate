@@ -61,7 +61,7 @@ $routes->group('fakultas', function ($routes) {
     // Rekapitulasi Hasil Sidang Skripsi (US-45 dan US-46)
     $routes->get('hasil-sidang-skripsi', 'Fakultas::hasilSidangSkripsiList');
 
-        // Jalur Kelulusan Mahasiswa
+    // Jalur Kelulusan Mahasiswa
     $routes->get(
         'jalurKelulusanMahasiswa',
         'Fakultas::jalurKelulusanMahasiswa'
@@ -441,6 +441,20 @@ $routes->get(
     'Mahasiswa::apiAlasanPenolakan'
 );
 
+// POST: Mengajukan ulang proposal setelah revisi
+$routes->post(
+    'Mahasiswa/ajukanUlangRevisi/(:num)',
+    'Mahasiswa::ajukanUlangRevisi/$1'
+);
+$routes->get(
+    'Mahasiswa/tinjauDokumenRevisi/(:num)/(:segment)',
+    'Mahasiswa::tinjauDokumenRevisi/$1/$2'
+);
+$routes->post(
+    'Mahasiswa/unduhDokumenRevisi/(:num)/(:segment)',
+    'Mahasiswa::unduhDokumenRevisi/$1/$2'
+);
+
 // API POST: Menyimpan keputusan pengajuan penulisan skripsi oleh Tendik
 $routes->post(
     'api/tendik/pengajuan-skripsi/(:segment)/keputusan',
@@ -449,10 +463,10 @@ $routes->post(
 );
 
 // POST: Download file KRS mahasiswa
-    $routes->post(
-        'Mahasiswa/downloadKrs/(:segment)',
-        'Mahasiswa::downloadKrs/$1'
-    );
+$routes->post(
+    'Mahasiswa/downloadKrs/(:segment)',
+    'Mahasiswa::downloadKrs/$1'
+);
 
 /*
  * --------------------------------------------------------------------
@@ -474,18 +488,18 @@ if (file_exists(APPPATH . 'Config/' . ENVIRONMENT . '/Routes.php')) {
 
 
 
-$routes->group('TenagaKependidikan', ['filter' => 'role:tendik'], function($routes) {
+$routes->group('TenagaKependidikan', ['filter' => 'role:tendik'], function ($routes) {
     // Rute Halaman Utama (US 13, 14, 15)
     $routes->get('pengajuanSkripsi', 'TenagaKependidikan::pengajuanSkripsi');
     $routes->get(
-    'detailPengajuanSkripsi/(:segment)',
-    'TenagaKependidikan::detailPengajuanSkripsi/$1'
-);
+        'detailPengajuanSkripsi/(:segment)',
+        'TenagaKependidikan::detailPengajuanSkripsi/$1'
+    );
 
-$routes->post(
-    'balasKomentarPengajuanSkripsi/(:segment)',
-    'TenagaKependidikan::balasKomentarPengajuanSkripsi/$1'
-);
+    $routes->post(
+        'balasKomentarPengajuanSkripsi/(:segment)',
+        'TenagaKependidikan::balasKomentarPengajuanSkripsi/$1'
+    );
     $routes->get('pengajuanPrasidang', 'TenagaKependidikan::pengajuanPrasidang');
     $routes->get('pengajuanSidangSkripsi', 'TenagaKependidikan::pengajuanSidangSkripsi');
 
@@ -505,32 +519,32 @@ $routes->post(
 
 
     // ==========================================
-// KELOLA PERSYARATAN BERKAS FISIK
-// ==========================================
+    // KELOLA PERSYARATAN BERKAS FISIK
+    // ==========================================
 
-// Halaman daftar persyaratan
-$routes->get(
-    'kelolaPersyaratanBerkasFisik',
-    'TenagaKependidikan::kelolaPersyaratanBerkasFisik'
-);
+    // Halaman daftar persyaratan
+    $routes->get(
+        'kelolaPersyaratanBerkasFisik',
+        'TenagaKependidikan::kelolaPersyaratanBerkasFisik'
+    );
 
-// Tambah persyaratan
-$routes->post(
-    'tambahPersyaratanBerkasFisik',
-    'TenagaKependidikan::tambahPersyaratanBerkasFisik'
-);
+    // Tambah persyaratan
+    $routes->post(
+        'tambahPersyaratanBerkasFisik',
+        'TenagaKependidikan::tambahPersyaratanBerkasFisik'
+    );
 
-// Ubah persyaratan
-$routes->post(
-    'ubahPersyaratanBerkasFisik/(:num)',
-    'TenagaKependidikan::ubahPersyaratanBerkasFisik/$1'
-);
+    // Ubah persyaratan
+    $routes->post(
+        'ubahPersyaratanBerkasFisik/(:num)',
+        'TenagaKependidikan::ubahPersyaratanBerkasFisik/$1'
+    );
 
-// Nonaktifkan persyaratan
-$routes->post(
-    'nonaktifkanPersyaratanBerkasFisik/(:num)',
-    'TenagaKependidikan::nonaktifkanPersyaratanBerkasFisik/$1'
-);
+    // Nonaktifkan persyaratan
+    $routes->post(
+        'nonaktifkanPersyaratanBerkasFisik/(:num)',
+        'TenagaKependidikan::nonaktifkanPersyaratanBerkasFisik/$1'
+    );
 
     // Pembimbing Eksternal
     $routes->get('pembimbingEksternal', 'TenagaKependidikan::pembimbingEksternal');

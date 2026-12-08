@@ -442,11 +442,17 @@
                                         style="display: none;">
                                         <div class="form-group">
                                             <label for="nama_dosen_sumber">Nama Dosen</label>
-                                            <input type="text"
-                                                class="form-control"
+                                            <select class="form-control"
                                                 id="nama_dosen_sumber"
                                                 name="nama_dosen_sumber"
-                                                placeholder="Masukkan nama dosen">
+                                                disabled>
+                                                <option value="" selected disabled>- Pilih Nama Dosen -</option>
+                                                <?php foreach ($dosen as $d): ?>
+                                                    <option value="<?= (int) $d['id'] ?>">
+                                                        <?= esc($d['inisial'] . ' | ' . $d['nama']) ?>
+                                                    </option>
+                                                <?php endforeach; ?>
+                                            </select>
                                         </div>
                                     </div>
 

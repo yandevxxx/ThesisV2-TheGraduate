@@ -1,4 +1,4 @@
-<?php 
+<?php
 
 namespace App\Models;
 
@@ -8,7 +8,7 @@ use CodeIgniter\Model;
 
 
 
-class ProposalModel extends Model 
+class ProposalModel extends Model
 
 {
 
@@ -23,87 +23,68 @@ class ProposalModel extends Model
     protected $useSoftDeletes = false;
 
     protected $allowedFields = [
-    'judul',
-    'id_bidang',
-    'npm',
-    'sifat',
-    'sumber',
-    'nama_dosen_sumber',
-    'nama_institusi',
-    'file_proposal',
-    'tanggal_upload',
-    'dosen_usulan1',
-    'dosen_usulan2',
-    'status',
-    'komentar',
-    'komentar_2',
-    'pembuat_komentar',
-    'kode_semester',
-    'jenis_skripsi',
-    'rekomendasi_jenis_skripsi',
+        'judul',
+        'id_bidang',
+        'npm',
+        'sifat',
+        'sumber',
+        'nama_dosen_sumber',
+        'nama_institusi',
+        'file_proposal',
+        'tanggal_upload',
+        'dosen_usulan1',
+        'dosen_usulan2',
+        'status',
+        'komentar',
+        'komentar_2',
+        'pembuat_komentar',
+        'kode_semester',
+        'jenis_skripsi',
+        'rekomendasi_jenis_skripsi',
+        'file_proposal_revisi',
+        'file_keterangan_revisi',
     ];
 
     protected $useTimestamps = false;
 
 
 
-    public function getProposalMahasiswa($npm) {
+    public function getProposalMahasiswa($npm)
+    {
 
         $db = \Config\Database::connect();
 
         $builder = $db->table("proposal");
 
         return $builder->select()->orderBy("tanggal_upload", 'asc')->getWhere(['npm' => $npm])->getResultArray();
-
     }
 
 
 
-    public function getAllProposalMahasiswa() {
+    public function getAllProposalMahasiswa()
+    {
 
         $db = \Config\Database::connect();
 
         $builder = $db->table("proposal");
 
-        return $builder->
-
-        select("proposal.*, mahasiswa.nama as nama_mahasiswa, program_studi.nama as nama_prodi, program_studi.inisial as inisial_prodi")->
-
-        join("mahasiswa", "proposal.npm = mahasiswa.npm")->
-
-        join("program_studi", "program_studi.id = mahasiswa.id_prodi")->
-
-        orderBy("proposal.tanggal_upload", "DESC")->get()->
-
-        getResultArray();
-
+        return $builder->select("proposal.*, mahasiswa.nama as nama_mahasiswa, program_studi.nama as nama_prodi, program_studi.inisial as inisial_prodi")->join("mahasiswa", "proposal.npm = mahasiswa.npm")->join("program_studi", "program_studi.id = mahasiswa.id_prodi")->orderBy("proposal.tanggal_upload", "DESC")->get()->getResultArray();
     }
 
-    public function getAllProposalMahasiswaByKodeSemester($kodeSemester) {
+    public function getAllProposalMahasiswaByKodeSemester($kodeSemester)
+    {
 
         $db = \Config\Database::connect();
 
         $builder = $db->table("proposal");
 
-        return $builder->
-
-        select("proposal.*, mahasiswa.nama as nama_mahasiswa, program_studi.nama as nama_prodi, program_studi.inisial as inisial_prodi")->
-
-        join("mahasiswa", "proposal.npm = mahasiswa.npm")->
-
-        join("program_studi", "program_studi.id = mahasiswa.id_prodi")->
-
-        where("kode_semester", $kodeSemester)->
-
-        orderBy("proposal.tanggal_upload", "DESC")->get()->
-
-        getResultArray();
-
+        return $builder->select("proposal.*, mahasiswa.nama as nama_mahasiswa, program_studi.nama as nama_prodi, program_studi.inisial as inisial_prodi")->join("mahasiswa", "proposal.npm = mahasiswa.npm")->join("program_studi", "program_studi.id = mahasiswa.id_prodi")->where("kode_semester", $kodeSemester)->orderBy("proposal.tanggal_upload", "DESC")->get()->getResultArray();
     }
 
 
 
-    public function getAllProposalMahasiswaByDateRange($dari, $hingga) {
+    public function getAllProposalMahasiswaByDateRange($dari, $hingga)
+    {
 
         $db = \Config\Database::connect();
 
@@ -121,57 +102,37 @@ class ProposalModel extends Model
 
         order by p.tanggal_upload DESC";
 
-        $result = $db->query($sql, [ $dari, $hingga]);
+        $result = $db->query($sql, [$dari, $hingga]);
 
         return $result->getResultArray();
-
     }
 
 
 
-    public function getProposalMahasiswaByProdi($idProdi) {
+    public function getProposalMahasiswaByProdi($idProdi)
+    {
 
         $db = \Config\Database::connect();
 
         $builder = $db->table("proposal");
 
-        return $builder->
-
-        select("proposal.*, mahasiswa.nama as nama_mahasiswa")->
-
-        join("mahasiswa", "proposal.npm = mahasiswa.npm")->
-
-        orderBy("proposal.tanggal_upload", "DESC")->
-
-        getWhere(["mahasiswa.id_prodi" => $idProdi])->
-
-        getResultArray();
-
+        return $builder->select("proposal.*, mahasiswa.nama as nama_mahasiswa")->join("mahasiswa", "proposal.npm = mahasiswa.npm")->orderBy("proposal.tanggal_upload", "DESC")->getWhere(["mahasiswa.id_prodi" => $idProdi])->getResultArray();
     }
 
-    public function getProposalMahasiswaByProdiAndKodeSemester($idProdi, $kodeSemester) {
+    public function getProposalMahasiswaByProdiAndKodeSemester($idProdi, $kodeSemester)
+    {
 
         $db = \Config\Database::connect();
 
         $builder = $db->table("proposal");
 
-        return $builder->
-
-        select("proposal.*, mahasiswa.nama as nama_mahasiswa")->
-
-        join("mahasiswa", "proposal.npm = mahasiswa.npm")->
-
-        orderBy("proposal.tanggal_upload", "DESC")->
-
-        getWhere(["mahasiswa.id_prodi" => $idProdi, "proposal.kode_semester" => $kodeSemester])->
-
-        getResultArray();
-
+        return $builder->select("proposal.*, mahasiswa.nama as nama_mahasiswa")->join("mahasiswa", "proposal.npm = mahasiswa.npm")->orderBy("proposal.tanggal_upload", "DESC")->getWhere(["mahasiswa.id_prodi" => $idProdi, "proposal.kode_semester" => $kodeSemester])->getResultArray();
     }
 
 
 
-    public function getProposalMahasiswaByDateRange($idProdi, $dari, $hingga) {
+    public function getProposalMahasiswaByDateRange($idProdi, $dari, $hingga)
+    {
 
         $db = \Config\Database::connect();
 
@@ -192,12 +153,12 @@ class ProposalModel extends Model
         $result = $db->query($sql, [$idProdi, $dari, $hingga]);
 
         return $result->getResultArray();
-
     }
 
 
 
-    public function getMahasiswaLastProposal($npm) {
+    public function getMahasiswaLastProposal($npm)
+    {
         $db = \Config\Database::connect();
         $sql = "SELECT pr.*
         from proposal as pr
@@ -215,7 +176,8 @@ class ProposalModel extends Model
 
 
 
-    public function isEditable($idProposal) {
+    public function isEditable($idProposal)
+    {
 
         $db = \Config\Database::connect();
 
@@ -224,12 +186,12 @@ class ProposalModel extends Model
         $arraySempro = $builder->select()->join("seminar_proposal", "seminar_proposal.id_proposal = proposal.id")->getWhere(["id_proposal" => $idProposal])->getResultArray();
 
         return count($arraySempro) == 0;
-
     }
 
 
 
-    public function getDetailProposalById($id_proposal) {
+    public function getDetailProposalById($id_proposal)
+    {
 
         $db = \Config\Database::connect();
 
@@ -246,11 +208,8 @@ class ProposalModel extends Model
         if (count($result->getResultArray()) == 0) {
 
             return null;
-
         }
 
         return $result->getResultArray()[0];
-
     }
-
 }

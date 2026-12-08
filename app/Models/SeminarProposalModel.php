@@ -140,6 +140,7 @@ class SeminarProposalModel extends Model
         $sql = "SELECT sp.*,
         m.npm, m.nama as nama_mahasiswa,
         p.judul, p.status, p.komentar, p.komentar_2, p.pembuat_komentar, p.jenis_skripsi, p.file_proposal,
+        p.file_proposal_revisi, p.file_keterangan_revisi,
         b.nama as nama_bidang, b.inisial as inisial_bidang
         from seminar_proposal as sp
         inner join proposal as p on p.id = sp.id_proposal
@@ -252,6 +253,7 @@ public function getHasilSemproByFakultasAndKodeSemester($idFakultas, $kodeSemest
         m.npm, m.nama as nama_mahasiswa,
 
         p.judul, p.status, p.komentar, p.komentar_2, p.pembuat_komentar, p.jenis_skripsi, p.file_proposal,
+        p.file_proposal_revisi, p.file_keterangan_revisi,
 
         b.nama as nama_bidang, b.inisial as inisial_bidang
 

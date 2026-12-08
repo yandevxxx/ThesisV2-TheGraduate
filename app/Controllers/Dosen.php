@@ -245,6 +245,18 @@ class Dosen extends BaseController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
+        if (
+            $proposal['status'] === 'REVISI'
+            && !empty($proposal['file_proposal_revisi'])
+            && !empty($proposal['file_keterangan_revisi'])
+        ) {
+            return redirect()->back()->with('message', [
+                'icon' => 'info',
+                'title' => 'Penilaian Tidak Diperlukan',
+                'text' => 'Dokumen revisi sudah dikirim. Status proposal tetap REVISI dan mahasiswa dapat melanjutkan ke tahap berikutnya.'
+            ]);
+        }
+
         // $komentar = $this->request->getPost("komentar", FILTER_SANITIZE_SPECIAL_CHARS);
         $komentarInput = $this->request->getPost("komentar", FILTER_SANITIZE_SPECIAL_CHARS);
 

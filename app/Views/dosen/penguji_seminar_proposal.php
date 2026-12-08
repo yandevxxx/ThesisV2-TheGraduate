@@ -237,16 +237,38 @@
 
                                 <?php endif; ?>
 
-                                <button class="btn btn-primary buat-nilai" 
-                                    data-toggle="tooltip" 
-                                    data-placement="top" 
-                                    title="Beri Penilaian" 
-                                    data-id="<?= $sm['id'] ?>"
-                                    data-komentar="<?= htmlspecialchars($komentarSaya) ?>"
-                                    data-status="<?= $sm['status'] ?>"
-                                    data-jenis="<?= $sm['jenis_skripsi'] ?>">
-                                    <i class="fa fa-comment"></i>
-                                </button>
+                                <?php if (
+                                    $sm['status'] === 'REVISI'
+                                    && !empty($sm['file_proposal_revisi'])
+                                    && !empty($sm['file_keterangan_revisi'])
+                                ): ?>
+                                    <button type="button"
+                                        class="btn btn-primary tinjauDokumenRevisiSempro"
+                                        data-id="<?= (int) $sm['id_proposal'] ?>"
+                                        data-toggle="tooltip"
+                                        data-placement="top"
+                                        title="Tinjau Dokumen Revisi"
+                                        aria-label="Tinjau Dokumen Revisi">
+                                        <i class="fa fa-eye" aria-hidden="true"></i>
+                                    </button>
+                                <?php endif; ?>
+
+                                <?php if (
+                                    $sm['status'] !== 'REVISI'
+                                    || empty($sm['file_proposal_revisi'])
+                                    || empty($sm['file_keterangan_revisi'])
+                                ): ?>
+                                    <button class="btn btn-primary buat-nilai"
+                                        data-toggle="tooltip"
+                                        data-placement="top"
+                                        title="Beri Penilaian"
+                                        data-id="<?= $sm['id'] ?>"
+                                        data-komentar="<?= htmlspecialchars($komentarSaya) ?>"
+                                        data-status="<?= $sm['status'] ?>"
+                                        data-jenis="<?= $sm['jenis_skripsi'] ?>">
+                                        <i class="fa fa-comment"></i>
+                                    </button>
+                                <?php endif; ?>
 
                             </td>
 
@@ -267,6 +289,46 @@
     </div>
 
 
+
+    <div class="modal fade" id="modalTinjauDokumenRevisiSempro" tabindex="-1" role="dialog" aria-labelledby="modalTinjauDokumenRevisiSemproLabel" aria-hidden="true">
+
+        <div class="modal-dialog modal-xl" role="document">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTinjauDokumenRevisiSemproLabel">Tinjau Dokumen Revisi</h5>
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Tutup">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-lg-6 mb-3">
+                            <h6>File Proposal Revisi</h6>
+                            <iframe id="previewProposalRevisiSempro"
+                                title="File Proposal Revisi"
+                                style="width: 100%; height: 70vh; border: 0;"></iframe>
+                        </div>
+                        <div class="col-lg-6 mb-3">
+                            <h6>File Keterangan Revisi</h6>
+                            <iframe id="previewKeteranganRevisiSempro"
+                                title="File Keterangan Revisi"
+                                style="width: 100%; height: 70vh; border: 0;"></iframe>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
 
     <!-- modal untuk menilai seminar proposal -->
 
@@ -358,6 +420,19 @@
 
     <script>
     $(document).ready(function() {
+        $(document).on('click', '.tinjauDokumenRevisiSempro', function() {
+            const id = $(this).data('id');
+            const previewBaseUrl = '<?= base_url("Mahasiswa/tinjauDokumenRevisi") ?>';
+
+            $('#previewProposalRevisiSempro').attr('src', previewBaseUrl + '/' + id + '/proposal');
+            $('#previewKeteranganRevisiSempro').attr('src', previewBaseUrl + '/' + id + '/keterangan');
+            $('#modalTinjauDokumenRevisiSempro').modal('show');
+        });
+
+        $('#modalTinjauDokumenRevisiSempro').on('hidden.bs.modal', function() {
+            $('#previewProposalRevisiSempro, #previewKeteranganRevisiSempro').attr('src', 'about:blank');
+        });
+
         // Paksa hapus event lama dulu biar tidak bentrok/dobel
         $(document).off('click', '.buat-nilai').on('click', '.buat-nilai', function() {
             

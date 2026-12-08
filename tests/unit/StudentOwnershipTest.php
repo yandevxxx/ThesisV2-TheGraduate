@@ -155,6 +155,9 @@ final class StudentOwnershipTest extends CIUnitTestCase
         foreach ([
             'insertPengajuanPenulisanSkripsi',
             'detailProposal',
+            'ajukanUlangRevisi',
+            'tinjauDokumenRevisi',
+            'unduhDokumenRevisi',
             'updateProposal',
             'updateVideoSempro',
             'updateHasilBimbingan',

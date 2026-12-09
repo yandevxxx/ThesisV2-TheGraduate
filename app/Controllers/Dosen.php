@@ -169,11 +169,6 @@ class Dosen extends BaseController
 
         }
 
-        $jenisTugasAkhir = $this->jenisTugasAkhirModel
-        ->where('id_prodi', $dataDosen['id_prodi'])
-        ->orderBy('nama_jenis_tugas_akhir', 'ASC')
-        ->findAll();
-
         $data = [
 
             'title' => 'Review Seminar Proposal',
@@ -187,8 +182,6 @@ class Dosen extends BaseController
             'seminarProposal' => $seminarProposal,
 
             'semesterList' => $allSemester,
-
-            'jenisTugasAkhir' => $jenisTugasAkhir,
 
         ];
 
@@ -245,18 +238,6 @@ class Dosen extends BaseController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        if (
-            $proposal['status'] === 'REVISI'
-            && !empty($proposal['file_proposal_revisi'])
-            && !empty($proposal['file_keterangan_revisi'])
-        ) {
-            return redirect()->back()->with('message', [
-                'icon' => 'info',
-                'title' => 'Penilaian Tidak Diperlukan',
-                'text' => 'Dokumen revisi sudah dikirim. Status proposal tetap REVISI dan mahasiswa dapat melanjutkan ke tahap berikutnya.'
-            ]);
-        }
-
         // $komentar = $this->request->getPost("komentar", FILTER_SANITIZE_SPECIAL_CHARS);
         $komentarInput = $this->request->getPost("komentar", FILTER_SANITIZE_SPECIAL_CHARS);
 
@@ -273,24 +254,6 @@ class Dosen extends BaseController
             'status' => $status,
             'pembuat_komentar' => $dataAkun['id'],
         ];
-
-        // Jenis TA wajib untuk DITERIMA dan REVISI
-        if (in_array($status, ['DITERIMA', 'REVISI'], true)) {
-            $namaJenisTA = trim((string) $this->request->getPost('jenis_skripsi'));
-
-            $jenisTAValid = $this->jenisTugasAkhirModel
-                ->where('nama_jenis_tugas_akhir', $namaJenisTA)
-                ->where('id_prodi', $dataAkun['id_prodi'])
-                ->first();
-
-            if (!$jenisTAValid) {
-                session()->setFlashdata('error', 'Jenis tugas akhir tidak valid.');
-                return redirect()->back();
-            }
-
-            $dataUpdate['rekomendasi_jenis_skripsi'] =
-                $jenisTAValid['nama_jenis_tugas_akhir'];
-        }
 
         // LOGIKA PEMISAH KOLOM:
         // Cek apakah Dosen yang login adalah Penguji 1 atau Penguji 2?

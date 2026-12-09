@@ -253,22 +253,16 @@
                                     </button>
                                 <?php endif; ?>
 
-                                <?php if (
-                                    $sm['status'] !== 'REVISI'
-                                    || empty($sm['file_proposal_revisi'])
-                                    || empty($sm['file_keterangan_revisi'])
-                                ): ?>
-                                    <button class="btn btn-primary buat-nilai"
-                                        data-toggle="tooltip"
-                                        data-placement="top"
-                                        title="Beri Penilaian"
-                                        data-id="<?= $sm['id'] ?>"
-                                        data-komentar="<?= htmlspecialchars($komentarSaya) ?>"
-                                        data-status="<?= $sm['status'] ?>"
-                                        data-jenis="<?= $sm['jenis_skripsi'] ?>">
-                                        <i class="fa fa-comment"></i>
-                                    </button>
-                                <?php endif; ?>
+                                <button class="btn btn-primary buat-nilai"
+                                    data-toggle="tooltip"
+                                    data-placement="top"
+                                    title="Beri Penilaian"
+                                    aria-label="Beri Penilaian"
+                                    data-id="<?= $sm['id'] ?>"
+                                    data-komentar="<?= htmlspecialchars($komentarSaya) ?>"
+                                    data-status="<?= $sm['status'] ?>">
+                                    <i class="fa fa-comment" aria-hidden="true"></i>
+                                </button>
 
                             </td>
 
@@ -368,29 +362,13 @@
 
                             </div>
 
-                            <div class="col-lg-6">
+                            <div class="col-lg-12">
                                 <label for="status">Status Proposal</label>
                                 <select name="status" id="status" class="form-control">
                                     <option value="none" selected disabled> - Pilih Status Proposal - </option>
                                     <option value="DITERIMA">Diterima</option>
                                     <option value="REVISI">Revisi</option>
                                     <option value="DITOLAK">Ditolak</option>
-                                </select>
-                            </div>
-
-                            <div class="col-lg-6">
-                                <label for="jenis_skripsi">Jenis Tugas Akhir</label>
-
-                                <select name="jenis_skripsi" id="jenis_skripsi" class="form-control">
-                                    <option value="none" selected disabled>
-                                        - Pilih Jenis Tugas Akhir -
-                                    </option>
-
-                                    <?php foreach ($jenisTugasAkhir as $jenisTA): ?>
-                                        <option value="<?= esc($jenisTA['nama_jenis_tugas_akhir']) ?>">
-                                            <?= esc($jenisTA['nama_jenis_tugas_akhir']) ?>
-                                        </option>
-                                    <?php endforeach; ?>
                                 </select>
                             </div>
 
@@ -439,16 +417,9 @@
             const id = $(this).data('id');
             const komentar = $(this).data('komentar');
             const status = $(this).data('status');
-            const jenis = $(this).data('jenis');
 
-            // PERHATIKAN BARIS INI:
-            // Kita taruh garis miring '/' secara manual di Javascript agar pasti terbaca
-            // url dasar + "/" + id
             const baseUrl = '<?= base_url("dosen/insertPenilaianSempro") ?>';
             const finalUrl = baseUrl + '/' + id; 
-
-            // Debugging: Cek di Console browser (F12) apakah URL sudah benar
-            console.log("URL Action:", finalUrl);
 
             $('#formPenilaianSempro').attr('action', finalUrl);
             $('#komentar').val(komentar);
@@ -457,12 +428,6 @@
                 $('#status').val(status);
             } else {
                 $('#status').val('none');
-            }
-
-            if(jenis) {
-                $('#jenis_skripsi').val(jenis);
-            } else {
-                $('#jenis_skripsi').val('none');
             }
 
             $('#penilaianSempro').modal('show');

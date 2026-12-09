@@ -209,90 +209,53 @@ $isActive = function ($path) use ($currentPath) {
     </a>
 </li>
 
-        <li class="nav-item">
+        
+<li class="nav-item">
 
-            <a class="nav-link collapsed py-2" href="#" data-toggle="collapse" data-target="#collapsePengajuan"
+    <a class="nav-link collapsed py-2"
+       href="#"
+       data-toggle="collapse"
+       data-target="#collapseManajemenTA"
+       aria-expanded="false"
+       aria-controls="collapseManajemenTA">
 
-                aria-expanded="true" aria-controls="collapsePengajuan">
+        <i class="fas fa-fw fa-folder"></i>
+        <span>Manajemen Tugas Akhir</span>
 
-                <i class="fas fa-fw fa-folder"></i>
+    </a>
 
-                <span>Pengajuan</span>
+    <div id="collapseManajemenTA"
+         class="collapse"
+         aria-labelledby="headingPages"
+         data-parent="#accordionSidebar">
 
+        <div class="bg-white py-2 collapse-inner rounded">
+
+            <a class="collapse-item"
+               href="<?= base_url("Mahasiswa/proposal") ?>">
+                Proposal
             </a>
 
-            <div id="collapsePengajuan" class="collapse" aria-labelledby="headingPages" data-parent="#accordionSidebar">
-
-                <div class="bg-white py-2 collapse-inner rounded">
-
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/pengajuanPenulisanSkripsi") ?>">Penulisan Skripsi</a>
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/pengajuanPraSidang") ?>">Seminar Prasidang</a>
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/pengajuanSidangSkripsi") ?>">Sidang Skripsi</a>
-
-                </div>
-
-            </div>
-
-        </li>
-
-
-
-        <li class="nav-item">
-
-            <a class="nav-link collapsed py-2" href="#" data-toggle="collapse" data-target="#collapseBerkas"
-
-                aria-expanded="true" aria-controls="collapseBerkas">
-
-                <i class="fas fa-fw fa-folder"></i>
-
-                <span>Berkas</span>
-
+            <a class="collapse-item"
+               href="<?= base_url("Mahasiswa/skripsi") ?>">
+                Tugas Akhir
             </a>
 
-            <div id="collapseBerkas" class="collapse" aria-labelledby="headingPages" data-parent="#accordionSidebar">
-
-                <div class="bg-white py-2 collapse-inner rounded">
-
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/proposal") ?>">Proposal</a>
-
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/skripsi") ?>">Skripsi</a>
-
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/makalah") ?>">Makalah</a>
-
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/pengajuanHardcover") ?>">Hard Cover</a>
-                </div>
-
-            </div>
-
-        </li>
-
-
-
-        <li class="nav-item">
-
-            <a class="nav-link collapsed py-2" href="#" data-toggle="collapse" data-target="#collapseJadwal"
-
-                aria-expanded="true" aria-controls="collapseJadwal">
-
-                <i class="fas fa-fw fa-calendar-alt"></i>
-
-                <span>Jadwal</span>
-
+            <a class="collapse-item"
+               href="<?= base_url("Mahasiswa/makalah") ?>">
+                Makalah
             </a>
 
-            <div id="collapseJadwal" class="collapse" aria-labelledby="headingPages" data-parent="#accordionSidebar">
+            <a class="collapse-item"
+               href="<?= base_url("Mahasiswa/pengajuanHardcover") ?>">
+                Hardcover
+            </a>
 
-                <div class="bg-white py-2 collapse-inner rounded">
+        </div>
+    </div>
 
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/seminarProposal") ?>">Seminar Proposal</a>
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/seminarPrasidang") ?>">Seminar Prasidang</a>
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/sidangSkripsi") ?>">Sidang Skripsi</a>
+</li>
 
-                </div>
-
-            </div>
-
-        </li>
 
 
 

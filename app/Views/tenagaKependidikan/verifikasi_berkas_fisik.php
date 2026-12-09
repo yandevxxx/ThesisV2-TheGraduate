@@ -429,8 +429,18 @@ foreach ($daftarVerifikasi as $item) {
                                                     </button>
                                                 </form>
                                             <?php else : ?>
-                                                <span class="text-muted small">Tidak tersedia</span>
-                                            <?php endif; ?>
+                                    <form action="<?= base_url('TenagaKependidikan/aktifkanPersyaratanBerkasFisik/' . $item['id']) ?>"
+                                        method="post"
+                                        class="d-inline"
+                                        onsubmit="return confirm('Yakin ingin mengaktifkan kembali persyaratan ini?')">
+
+                                        <?= csrf_field() ?>
+
+                                        <button type="submit" class="btn btn-success btn-sm" title="Aktifkan">
+                                            <i class="fas fa-check"></i>
+                                        </button>
+                                    </form>
+                                <?php endif; ?>
                                         </td>
                                     </tr>
                                 <?php endforeach; ?>

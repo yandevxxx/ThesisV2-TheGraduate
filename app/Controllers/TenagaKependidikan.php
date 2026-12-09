@@ -3444,6 +3444,32 @@ public function nonaktifkanPersyaratanBerkasFisik($id)
         ->with('success', 'Persyaratan berhasil dinonaktifkan.');
 }
 
+public function aktifkanPersyaratanBerkasFisik($id)
+{
+    if (!$this->authenticate(['tendik'])) {
+        return redirect()->to(base_url('fakultas/dashboard'));
+    }
+
+    if (strtoupper($this->request->getMethod()) !== 'POST') {
+        return redirect()->back();
+    }
+
+    $persyaratan = $this->persyaratanBerkasFisikModel->find($id);
+
+    if (!$persyaratan) {
+        return redirect()->back()->with(
+            'error',
+            'Persyaratan tidak ditemukan.'
+        );
+    }
+
+    $this->persyaratanBerkasFisikModel->update($id, [
+        'aktif' => 1
+    ]);
+
+    return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
+        ->with('success', 'Persyaratan berhasil diaktifkan kembali.');
+}
 
 
        public function verifikasiBerkasFisik()

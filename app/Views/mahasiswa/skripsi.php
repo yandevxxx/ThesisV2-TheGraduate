@@ -1,394 +1,225 @@
+
 <?= $this->extend("layout/template"); ?>
-
-
 
 <?= $this->section("content"); ?>
 
+<?php
+// Menentukan tab yang akan dibuka berdasarkan parameter URL.
+$tabAktif = service('request')->getGet('tab') ?? 'berkas';
+
+$daftarTab = [
+    'berkas' => 'pane-berkas',
+    'pengajuan-prasidang' => 'pane-pengajuan-prasidang',
+    'jadwal-prasidang' => 'pane-jadwal-prasidang',
+    'dokumen-persyaratan' => 'dokumenPersyaratanSidangAkhir',
+    'pengajuan-sidang' => 'pane-pengajuan-sidang',
+    'jadwal-sidang' => 'pane-jadwal-sidang',
+];
+
+if (!array_key_exists($tabAktif, $daftarTab)) {
+    $tabAktif = 'berkas';
+}
+?>
+
 <?php if (session()->getFlashdata("message")) : ?>
-
     <div id="flashdata" data-open="true">
-
         <p id="icon" hidden><?= session()->getFlashdata("message")["icon"]; ?></p>
-
         <p id="title" hidden><?= session()->getFlashdata("message")["title"]; ?></p>
-
         <p id="text" hidden><?= session()->getFlashdata("message")["text"]; ?></p>
-
     </div>
-
 <?php endif; ?>
 
-    <h1 class="h3 mb-2 text-gray-800"><?= $title ?></h1>
+<h1 class="h3 mb-3 text-gray-800">
+    <?= esc($title ?? 'Kelola Skripsi'); ?>
+</h1>
 
-    <div class="row">
+<ul class="nav nav-tabs mb-3" id="skripsiTabs" role="tablist">
 
-        <div class="col-lg-12">
+    <!-- TAB 1: BERKAS TUGAS AKHIR -->
+    <li class="nav-item">
+        <a class="nav-link <?= $tabAktif === 'berkas' ? 'active' : ''; ?>"
+           id="tab-berkas"
+           data-toggle="tab"
+           href="#pane-berkas"
+           role="tab"
+           aria-controls="pane-berkas"
+           aria-selected="<?= $tabAktif === 'berkas' ? 'true' : 'false'; ?>">
+            Berkas Tugas Akhir
+        </a>
+    </li>
 
-            <?php if($currentSemester == null): ?>
-                <div class="alert alert-danger" role="alert">
+    <!-- TAB 2: PENGAJUAN SEMINAR PRASIDANG -->
+    <li class="nav-item">
+        <a class="nav-link <?= $tabAktif === 'pengajuan-prasidang' ? 'active' : ''; ?>"
+           id="tab-pengajuan-prasidang"
+           data-toggle="tab"
+           href="#pane-pengajuan-prasidang"
+           role="tab"
+           aria-controls="pane-pengajuan-prasidang"
+           aria-selected="<?= $tabAktif === 'pengajuan-prasidang' ? 'true' : 'false'; ?>">
+            Pengajuan Seminar Prasidang
+        </a>
+    </li>
 
-                    <small>
+    <!-- TAB 3: JADWAL SEMINAR PRASIDANG -->
+    <li class="nav-item">
+        <a class="nav-link <?= $tabAktif === 'jadwal-prasidang' ? 'active' : ''; ?>"
+           id="tab-jadwal-prasidang"
+           data-toggle="tab"
+           href="#pane-jadwal-prasidang"
+           role="tab"
+           aria-controls="pane-jadwal-prasidang"
+           aria-selected="<?= $tabAktif === 'jadwal-prasidang' ? 'true' : 'false'; ?>">
+            Jadwal Seminar Prasidang
+        </a>
+    </li>
 
-                        Tidak ada <strong>Semester yang aktif</strong> saat ini. Silahkan hubungi Pihak Fakultas.
+    <!-- TAB 4: DOKUMEN PERSYARATAN SIDANG AKHIR -->
+    <li class="nav-item">
+        <a class="nav-link <?= $tabAktif === 'dokumen-persyaratan' ? 'active' : ''; ?>"
+           id="tab-dokumen-persyaratan"
+           data-toggle="tab"
+           href="#dokumenPersyaratanSidangAkhir"
+           role="tab"
+           aria-controls="dokumenPersyaratanSidangAkhir"
+           aria-selected="<?= $tabAktif === 'dokumen-persyaratan' ? 'true' : 'false'; ?>">
+            Dokumen Persyaratan Sidang Akhir
+        </a>
+    </li>
 
-                    </small>
+    <!-- TAB 5: PENGAJUAN SIDANG AKHIR -->
+    <li class="nav-item">
+        <a class="nav-link <?= $tabAktif === 'pengajuan-sidang' ? 'active' : ''; ?>"
+           id="tab-pengajuan-sidang"
+           data-toggle="tab"
+           href="#pane-pengajuan-sidang"
+           role="tab"
+           aria-controls="pane-pengajuan-sidang"
+           aria-selected="<?= $tabAktif === 'pengajuan-sidang' ? 'true' : 'false'; ?>">
+            Pengajuan Sidang Akhir
+        </a>
+    </li>
 
-                </div>
-            <?php elseif ($lastProposal == null): ?>
+    <!-- TAB 6: JADWAL SIDANG AKHIR -->
+    <li class="nav-item">
+        <a class="nav-link <?= $tabAktif === 'jadwal-sidang' ? 'active' : ''; ?>"
+           id="tab-jadwal-sidang"
+           data-toggle="tab"
+           href="#pane-jadwal-sidang"
+           role="tab"
+           aria-controls="pane-jadwal-sidang"
+           aria-selected="<?= $tabAktif === 'jadwal-sidang' ? 'true' : 'false'; ?>">
+            Jadwal Sidang Akhir
+        </a>
+    </li>
 
-                <div class="alert alert-danger" role="alert">
+</ul>
 
-                    <small>
+<div class="tab-content" id="skripsiTabContent">
 
-                        Silahkan buat <strong>Proposal</strong> terlebih dahulu pada <a href="<?= base_url("mahasiswa/proposal") ?>">Menu Berikut</a>.
+    <!-- TAB 1: BERKAS TUGAS AKHIR -->
+    <div class="tab-pane fade <?= $tabAktif === 'berkas' ? 'show active' : ''; ?>"
+         id="pane-berkas"
+         role="tabpanel"
+         aria-labelledby="tab-berkas">
 
-                    </small>
-
-                </div>
-
-            <?php elseif($lastProposal['status'] == "DITOLAK" || $lastProposal['status'] == 'TERTUNDA'): ?>
-
-                <div class="alert alert-warning" role="alert">
-
-                    <small>
-
-                        Menu ini hanya dapat digunakan ketika <strong>Proposal</strong> anda telah <strong>Diterima</strong>.
-
-                    </small>
-
-                </div>
-
-            <?php elseif(($lastProposal['status'] == 'DITERIMA' || $lastProposal['status'] == 'REVISI') && $lastSkripsi == null): ?>
-
-                <div class="alert alert-info" role="alert">
-
-                    <small>
-
-                        Silahkan <strong>Tambahkan Skripsi</strong> anda.
-
-                    </small>
-
-                </div>
-
-            <?php elseif ($lastSkripsi != null && $lastSkripsi['status'] == 'Lulus' ): ?>
-
-                <div class="alert alert-success" role="alert">
-
-                    <small>
-
-                        Selamat anda dinyatakan <strong>Lulus</strong>. Silahkan unggah <strong>File Final Skripsi</strong> pada halaman ini dan unggah <strong>File Makalah</strong> anda pada <a href="<?= base_url("mahasiswa/makalah") ?>">Menu Berikut</a>.
-
-                    </small>
-
-                </div>
-
-            <?php elseif ($lastSkripsi != null && $lastSkripsi['status'] == 'Tidak Lulus' ): ?>
-
-                <div class="alert alert-danger" role="alert">
-
-                    <small>
-
-                        Anda dinyatakan <strong>Tidak Lulus</strong> pada Semester ini. Silahkan ikuti program <strong>Skripsi</strong> pada Semester berikutnya.
-
-                    </small>
-
-                </div>
-
-            <?php endif; ?>
-
-        </div>
+        <?= view(
+            'mahasiswa/Partials/berkas_skripsi',
+            $dataBerkasSkripsi
+        ); ?>
 
     </div>
 
-    <div class="card shadow mb-4">
+    <!-- TAB 2: PENGAJUAN SEMINAR PRASIDANG -->
+    <div class="tab-pane fade <?= $tabAktif === 'pengajuan-prasidang' ? 'show active' : ''; ?>"
+         id="pane-pengajuan-prasidang"
+         role="tabpanel"
+         aria-labelledby="tab-pengajuan-prasidang">
 
-        <div class="card-header py-3">
-
-            <?= $title ?>
-
-        </div>
-
-        <div class="card-body">
-
-            <div class="row mb-3">
-
-                <div class="col-lg-3 d-flex align-items-center">
-
-                    <?php if ($currentSemester == null || $lastProposal == null || $lastProposal['status'] == 'DITOLAK' || $lastProposal['status'] == 'TERTUNDA' || $lastSkripsi != null) : ?>
-
-                        <button class="btn btn-primary" disabled>Tambahkan Skripsi</button>
-
-                    <?php elseif ($currentSemester != null && ($lastProposal['status'] == 'DITERIMA' || $lastProposal['status'] == 'REVISI') && $lastSkripsi == null): ?>
-
-                        <button class="btn btn-primary" data-toggle="modal" data-target="#tambahSkripsi">Tambahkan Skripsi</button>
-
-                    <?php endif; ?>
-
-                </div>
-
-            </div>
-
-
-
-            <div class="table-responsive">
-
-                <table class="table table-bordered" id="tableSkripsi" width="100%" cellspacing="0">
-
-                    <thead>
-
-                        <tr>
-
-                            <th>No</th>
-
-                            <th>Judul</th>
-
-                            <th>Bidang</th>
-
-                            <th>Sifat Penelitian</th>
-
-                            <th>Sumber Penelitian</th>
-
-                            <th>Detail Sumber</th>
-
-                            <th>Jenis</th>
-
-                            <th>Klien/Mitra</th>
-
-                            <th>Pemb. Ilmu 1</th>
-
-                            <th>Pemb. Ilmu 2</th>
-
-                            <th>Pemb. Agama</th>
-
-                            <th>Status</th>
-
-                            <th>Aksi</th>
-
-                        </tr>
-
-                    </thead>
-
-                    <tbody>
-
-                        <?php $counter = 1 ?>
-
-                        <?php foreach($skripsi as $s): ?>
-
-                            <tr>
-
-                                <td><?= $counter ?></td>
-
-                                <td class="judul" data-id="<?= $s['id'] ?>"><?= $s['judul'] ?></td>
-
-                                <td class="bidang" data-toggle="tooltip" data-placement="top" title="<?= $s['nama_bidang'] ?>" data-id="<?= $s['id_bidang'] ?>"><?= $s['inisial_bidang'] ?></td>
-
-                                <td class="sifat"><?= $s['sifat'] ?></td>
-
-                                <td class="sumber"><?= esc($s['sumber']) ?></td>
-
-                                <td class="detail-sumber">
-                                    <?= esc($s['detail_sumber'] ?? '-') ?>
-                                </td>
-
-                                <td class="jenis"><?= esc($s['jenis']) ?></td>
-
-                                <?php if ($s['jenis'] === 'Proyek Akhir' && !empty($s['klien'])): ?>
-                                    <td class="klien"><?= esc($s['klien']) ?></td>
-                                <?php else: ?>
-                                    <td class="klien">-</td>
-                                <?php endif; ?>
-
-                                <td data-toggle="tooltip" data-placement="top" title="<?= $s['nama_p1'] ?>"><?= ($s['inisial_p1'] == null) ? "-" : $s['inisial_p1'] ?></td>
-
-                                <td data-toggle="tooltip" data-placement="top" title="<?= $s['nama_p2'] ?>"><?= ($s['inisial_p2'] == null) ? "-" : $s['inisial_p2'] ?></td>
-
-                                <td data-toggle="tooltip" data-placement="top" title="<?= $s['nama_pagama'] ?>"><?= ($s['inisial_pagama'] == null) ? "-" : $s['inisial_pagama'] ?></td>
-
-                                <td><?= $s['status'] ?></td>
-
-                                <td>
-
-                                    <a role="button" class="btn btn-primary" href="<?= base_url("mahasiswa/detailSkripsi/".$s['id']) ?>" data-toggle="tooltip" title="Detail"><i class="fas fa-info-circle"></i></a>
-
-                                </td>
-
-                            </tr>
-
-                        <?php $counter++; ?>
-
-                        <?php endforeach; ?>
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
+        <?= view(
+            'mahasiswa/Partials/pengajuan_pra_sidang',
+            $dataPengajuanPraSidang
+        ); ?>
 
     </div>
 
+    <!-- TAB 3: JADWAL SEMINAR PRASIDANG -->
+    <div class="tab-pane fade <?= $tabAktif === 'jadwal-prasidang' ? 'show active' : ''; ?>"
+         id="pane-jadwal-prasidang"
+         role="tabpanel"
+         aria-labelledby="tab-jadwal-prasidang">
 
+        <?= view(
+            'mahasiswa/Partials/jadwal_seminar_prasidang',
+            $dataJadwalSeminar
+        ); ?>
 
-    
-<!-- Modal Tambah Skripsi -->
-<div class="modal fade" id="tambahSkripsi" tabindex="-1" role="dialog"
-     aria-labelledby="tambahSkripsiLabel" aria-hidden="true">
-
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-
-            <div class="modal-header">
-                <h5 class="modal-title" id="tambahSkripsiLabel">
-                    Tambahkan Skripsi
-                </h5>
-                <button type="button" class="close" data-dismiss="modal"
-                        aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-
-            <form action="<?= base_url("mahasiswa/insertSkripsi") ?>"
-                  method="post" id="formTambahSkripsi">
-
-                <div class="modal-body">
-
-                    <input type="hidden" name="npm"
-                           value="<?= esc($mahasiswa['npm']) ?>">
-
-                    <div class="form-group">
-                        <label for="judul">Judul</label>
-                        <textarea class="form-control" id="judul"
-                                  name="judul" rows="2" required></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="bidang">Bidang</label>
-                        <select class="form-control" name="bidang"
-                                id="bidang" required>
-                            <option value="" selected disabled>
-                                - Pilih Bidang Penelitian -
-                            </option>
-                            <?php foreach ($bidang as $b): ?>
-                                <option value="<?= $b['id'] ?>">
-                                    <?= esc($b['inisial'] . ' | ' . $b['nama']) ?>
-                                </option>
-                            <?php endforeach; ?>
-                        </select>
-                    </div>
-
-                    <div class="form-group">
-                        <label for="sifat">Sifat Penelitian</label>
-                        <select class="form-control" id="sifat"
-                                name="sifat" required>
-                            <option value="" selected disabled>
-                                - Pilih Sifat Penelitian -
-                            </option>
-                            <option value="Baru">Baru</option>
-                            <option value="Lanjutan">Lanjutan</option>
-                        </select>
-                    </div>
-
-                    <div class="row">
-
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Rekomendasi Jenis Skripsi</label>
-                                <input type="text" class="form-control"
-                                       value="<?= esc($lastProposal['rekomendasi_jenis_skripsi'] ?? '') ?>"
-                                       readonly>
-                            </div>
-                        </div>
-
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="jenis_skripsi">
-                                    Pilihan Jenis Tugas Akhir
-                                </label>
-                                <select id="jenis_skripsi"
-                                        class="form-control" disabled>
-                                    <?php foreach ($jenisTugasAkhir as $jenisTA): ?>
-                                        <?php if ($jenisTugasAkhirTerpilih === $jenisTA['nama_jenis_tugas_akhir']): ?>
-                                            <option value="<?= esc($jenisTA['nama_jenis_tugas_akhir']) ?>" selected>
-                                                <?= esc($jenisTA['nama_jenis_tugas_akhir']) ?>
-                                            </option>
-                                        <?php endif; ?>
-                                    <?php endforeach; ?>
-                                </select>
-
-                                <input type="hidden" name="jenis_skripsi"
-                                       value="<?= esc($jenisTugasAkhirTerpilih ?? '') ?>">
-                            </div>
-                        </div>
-
-                        <?php if ($jenisTugasAkhirTerpilih === 'Proyek Akhir'): ?>
-                            <div class="col-md-12">
-                                <div class="form-group">
-                                    <label for="klien">Nama Klien/Nama Mitra</label>
-                                    <input type="text" class="form-control"
-                                           id="klien" name="klien"
-                                           placeholder="Masukkan nama klien/nama mitra"
-                                           required>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label>Sumber Penelitian</label>
-                                <input type="text" class="form-control"
-                                       value="<?= esc($lastProposal['sumber'] ?? '') ?>"
-                                       readonly>
-                            </div>
-                        </div>
-
-                        <?php if (($lastProposal['sumber'] ?? '') === 'Dosen'): ?>
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label>Detail Sumber</label>
-                                    <input type="text" class="form-control"
-                                           value="<?= esc($lastProposal['nama_dosen_sumber'] ?? '') ?>"
-                                           readonly>
-                                </div>
-                            </div>
-                        <?php elseif (($lastProposal['sumber'] ?? '') === 'Eksternal'): ?>
-                            <div class="col-md-6">
-                                <div class="form-group">
-                                    <label>Detail Sumber</label>
-                                    <input type="text" class="form-control"
-                                           value="<?= esc($lastProposal['nama_institusi'] ?? '') ?>"
-                                           readonly>
-                                </div>
-                            </div>
-                        <?php endif; ?>
-
-                    </div>
-                </div>
-
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary"
-                            data-dismiss="modal">
-                        Batal
-                    </button>
-                    <button type="submit" class="btn btn-primary">
-                        Simpan
-                    </button>
-                </div>
-
-            </form>
-
-        </div>
     </div>
+
+    <!-- TAB 4: DOKUMEN PERSYARATAN SIDANG AKHIR -->
+    <div class="tab-pane fade <?= $tabAktif === 'dokumen-persyaratan' ? 'show active' : ''; ?>"
+         id="dokumenPersyaratanSidangAkhir"
+         role="tabpanel"
+         aria-labelledby="tab-dokumen-persyaratan">
+
+        <?= $this->include('mahasiswa/Partials/dokumen_persyaratan_sidang_akhir'); ?>
+
+    </div>
+
+    <!-- TAB 5: PENGAJUAN SIDANG AKHIR -->
+    <div class="tab-pane fade <?= $tabAktif === 'pengajuan-sidang' ? 'show active' : ''; ?>"
+         id="pane-pengajuan-sidang"
+         role="tabpanel"
+         aria-labelledby="tab-pengajuan-sidang">
+
+        <?= view(
+            'mahasiswa/Partials/pengajuan_sidang_skripsi',
+            $dataPengajuanSidang
+        ); ?>
+
+    </div>
+
+    <!-- TAB 6: JADWAL SIDANG AKHIR -->
+    <div class="tab-pane fade <?= $tabAktif === 'jadwal-sidang' ? 'show active' : ''; ?>"
+         id="pane-jadwal-sidang"
+         role="tabpanel"
+         aria-labelledby="tab-jadwal-sidang">
+
+        <?= view(
+            'mahasiswa/Partials/jadwal_sidang_skripsi',
+            $dataJadwalSidang
+        ); ?>
+
+    </div>
+
 </div>
-
 
 <?= $this->endSection(); ?>
 
 
-
 <?= $this->section("scripts"); ?>
 
-    <script src="<?= base_url("assets/js/mahasiswa/skripsi.js");?>"></script>
-    <script src="<?= base_url('assets/js/mahasiswa/judul-uppercase.js'); ?>"></script>
+<!-- JavaScript Berkas Skripsi -->
+<script src="<?= base_url("assets/js/mahasiswa/skripsi.js"); ?>"></script>
+<script src="<?= base_url("assets/js/mahasiswa/judul-uppercase.js"); ?>"></script>
+
+<!-- JavaScript Pengajuan Seminar Prasidang -->
+<script src="<?= base_url("assets/js/mahasiswa/pengajuanPraSidang.js"); ?>"></script>
+
+<!-- JavaScript Jadwal Seminar Prasidang -->
+<script src="<?= base_url("assets/js/mahasiswa/seminarPrasidang.js"); ?>"></script>
+
+<!-- JavaScript Pengajuan Sidang Skripsi -->
+<script src="<?= base_url("assets/js/mahasiswa/pengajuanSidangSkripsi.js"); ?>"></script>
+
+<!-- JavaScript Jadwal Sidang Skripsi -->
+<script src="<?= base_url("assets/js/mahasiswa/sidangSkripsi.js"); ?>"></script>
+
+<script>
+    // Tutup panduan ketika modal pengajuan sidang dibuka.
+    $('#modalPengajuanSidang').on('show.bs.modal', function () {
+        $('#panduanSidang').collapse('hide');
+    });
+</script>
 
 <?= $this->endSection(); ?>

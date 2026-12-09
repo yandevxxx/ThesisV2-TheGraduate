@@ -28,75 +28,85 @@ class SkripsiModel extends Model
 
 
 
-    public function getSkripsiByNpm($npm) {
+    
+public function getSkripsiByNpm($npm)
+{
+    $db = \Config\Database::connect();
 
-        $db = \Config\Database::connect();
+    $sql = "SELECT
+        s.id,
+        s.judul,
+        s.sumber,
+        s.sifat,
+        s.npm,
+        s.id_bidang,
+        s.file_skripsi,
+        s.jenis,
+        s.klien,
 
-        
-        $sql = "SELECT
-            s.id,
-            s.judul,
-            s.sumber,
-            s.sifat,
-            s.npm,
-            s.id_bidang,
-            s.file_skripsi,
-            s.jenis,
-            s.klien,
+        pr.sumber AS sumber_proposal,
 
-            pr.sumber AS sumber_proposal,
+        CASE
+            WHEN pr.sumber = 'Dosen' THEN pr.nama_dosen_sumber
+            WHEN pr.sumber = 'Eksternal' THEN pr.nama_institusi
+            ELSE '-'
+        END AS detail_sumber,
 
-            CASE
-                WHEN pr.sumber = 'Dosen' THEN pr.nama_dosen_sumber
-                WHEN pr.sumber = 'Eksternal' THEN pr.nama_institusi
-                ELSE NULL
-            END AS detail_sumber,
+        pr.jenis_skripsi AS jenis_skripsi_proposal,
 
-            pr.jenis_skripsi AS jenis_skripsi_proposal,
-            pr.rekomendasi_jenis_skripsi AS rekomendasi_jenis_skripsi_proposal,
+        b.inisial AS inisial_bidang,
+        b.nama AS nama_bidang,
 
-            b.inisial AS inisial_bidang,
-            b.nama AS nama_bidang,
+        s.status,
 
-            s.status,
-            d1.nama AS nama_p1,
-            d2.nama AS nama_p2,
-            dagama.nama AS nama_pagama,
+        d1.nama AS nama_p1,
+        d2.nama AS nama_p2,
+        dagama.nama AS nama_pagama,
 
-            d1.inisial AS inisial_p1,
-            d2.inisial AS inisial_p2,
-            dagama.inisial AS inisial_pagama
+        d1.inisial AS inisial_p1,
+        d2.inisial AS inisial_p2,
+        dagama.inisial AS inisial_pagama
 
-        FROM skripsi AS s
+    FROM skripsi AS s
 
-        INNER JOIN bidang AS b ON b.id = s.id_bidang
+    INNER JOIN bidang AS b
+        ON b.id = s.id_bidang
 
-        LEFT JOIN proposal AS pr ON pr.id = (
+    LEFT JOIN proposal AS pr
+        ON pr.id = (
             SELECT MAX(p2.id)
             FROM proposal AS p2
             WHERE p2.npm = s.npm
-            AND p2.kode_semester = s.kode_semester
-            AND p2.status = 'DITERIMA'
+              AND p2.kode_semester = s.kode_semester
+              AND p2.status IN ('DITERIMA', 'REVISI')
         )
 
-        LEFT JOIN pembimbing AS p1 ON p1.id_skripsi = s.id
-        LEFT JOIN pembimbing AS p2 ON p2.id_skripsi = s.id
-        LEFT JOIN pembimbing AS pagama ON pagama.id_skripsi = s.id
+    LEFT JOIN pembimbing AS p1
+        ON p1.id_skripsi = s.id
+        AND p1.role = 'Pembimbing Ilmu 1'
 
-        LEFT JOIN dosen AS d1 ON d1.id = p1.id_dosen
-        LEFT JOIN dosen AS d2 ON d2.id = p2.id_dosen
-        LEFT JOIN dosen AS dagama ON dagama.id = pagama.id_dosen
+    LEFT JOIN pembimbing AS p2
+        ON p2.id_skripsi = s.id
+        AND p2.role = 'Pembimbing Ilmu 2'
 
-        WHERE s.npm = ?
-        AND (p1.role = 'Pembimbing Ilmu 1' OR p1.role IS NULL)
-        AND (p2.role = 'Pembimbing Ilmu 2' OR p2.role IS NULL)
-        AND (pagama.role = 'Pembimbing Agama' OR pagama.role IS NULL)";
+    LEFT JOIN pembimbing AS pagama
+        ON pagama.id_skripsi = s.id
+        AND pagama.role = 'Pembimbing Agama'
 
+    LEFT JOIN dosen AS d1
+        ON d1.id = p1.id_dosen
 
-        $result = $db->query($sql, [$npm]);
+    LEFT JOIN dosen AS d2
+        ON d2.id = p2.id_dosen
 
-        return $result->getResultArray();
+    LEFT JOIN dosen AS dagama
+        ON dagama.id = pagama.id_dosen
 
+    WHERE s.npm = ?";
+
+    $result = $db->query($sql, [$npm]);
+
+    return $result->getResultArray();
     }
 
 
@@ -441,63 +451,86 @@ class SkripsiModel extends Model
 
 
 
-    public function getDetailSkripsiById($idSkripsi) {
+    
+public function getDetailSkripsiById($idSkripsi)
+{
+    $db = \Config\Database::connect();
 
-        $db = \Config\Database::connect();
+    $sql = "SELECT
+        s.*,
 
-        $sql = "SELECT s.*, 
+        pr.sumber AS sumber_proposal,
 
-        (select pro.jenis_skripsi from proposal as pro where pro.npm = s.npm and pro.kode_semester = s.kode_semester and pro.status = 'DITERIMA') as rekomendasi_jenis,
+        CASE
+            WHEN pr.sumber = 'Dosen' THEN pr.nama_dosen_sumber
+            WHEN pr.sumber = 'Eksternal' THEN pr.nama_institusi
+            ELSE NULL
+        END AS detail_sumber,
 
-        d1.nama as nama_pembimbing1, d1.inisial as inisial_pembimbing1, 
+        pr.jenis_skripsi AS jenis_skripsi_proposal,
+        pr.rekomendasi_jenis_skripsi AS rekomendasi_jenis,
 
-        d2.nama as nama_pembimbing2, d2.inisial as inisial_pembimbing2,
+        d1.nama AS nama_pembimbing1,
+        d1.inisial AS inisial_pembimbing1,
 
-        d3.nama as nama_pembimbing3, d3.inisial as inisial_pembimbing3,
+        d2.nama AS nama_pembimbing2,
+        d2.inisial AS inisial_pembimbing2,
 
-        (select count(cb.id) from catatan_bimbingan as cb where cb.id_pembimbing = p1.id and cb.status = 'DISETUJUI') as total_bimbingan1,
+        d3.nama AS nama_pembimbing3,
+        d3.inisial AS inisial_pembimbing3,
 
-        (select count(cb.id) from catatan_bimbingan as cb where cb.id_pembimbing = p2.id and cb.status = 'DISETUJUI') as total_bimbingan2,
+        (
+            SELECT COUNT(cb.id)
+            FROM catatan_bimbingan AS cb
+            WHERE cb.id_pembimbing = p1.id
+            AND cb.status = 'DISETUJUI'
+        ) AS total_bimbingan1,
 
-        (select count(cb.id) from catatan_bimbingan as cb where cb.id_pembimbing = p3.id and cb.status = 'DISETUJUI') as total_bimbingan3
+        (
+            SELECT COUNT(cb.id)
+            FROM catatan_bimbingan AS cb
+            WHERE cb.id_pembimbing = p2.id
+            AND cb.status = 'DISETUJUI'
+        ) AS total_bimbingan2,
 
-        from skripsi as s
+        (
+            SELECT COUNT(cb.id)
+            FROM catatan_bimbingan AS cb
+            WHERE cb.id_pembimbing = p3.id
+            AND cb.status = 'DISETUJUI'
+        ) AS total_bimbingan3
 
-        left join pembimbing as p1 on p1.id_skripsi = s.id
+        FROM skripsi AS s
 
-        left join pembimbing as p2 on p2.id_skripsi = s.id
+        LEFT JOIN proposal AS pr ON pr.id = (
+            SELECT MAX(pro.id)
+            FROM proposal AS pro
+            WHERE pro.npm = s.npm
+            AND pro.kode_semester = s.kode_semester
+            AND pro.status IN ('DITERIMA', 'REVISI')
+        )
 
-        left join pembimbing as p3 on p3.id_skripsi = s.id
+        LEFT JOIN pembimbing AS p1
+            ON p1.id_skripsi = s.id
+            AND p1.role = 'Pembimbing Ilmu 1'
 
-        left join dosen as d1 on d1.id = p1.id_dosen
+        LEFT JOIN pembimbing AS p2
+            ON p2.id_skripsi = s.id
+            AND p2.role = 'Pembimbing Ilmu 2'
 
-        left join dosen as d2 on d2.id = p2.id_dosen
+        LEFT JOIN pembimbing AS p3
+            ON p3.id_skripsi = s.id
+            AND p3.role = 'Pembimbing Agama'
 
-        left join dosen as d3 on d3.id = p3.id_dosen
+        LEFT JOIN dosen AS d1 ON d1.id = p1.id_dosen
+        LEFT JOIN dosen AS d2 ON d2.id = p2.id_dosen
+        LEFT JOIN dosen AS d3 ON d3.id = p3.id_dosen
 
-        where s.id = ? and
+        WHERE s.id = ?";
 
-        (p1.role = 'Pembimbing Ilmu 1' or p1.role is NULL) and
+    return $db->query($sql, [$idSkripsi])->getRowArray();
+}
 
-        (p2.role = 'Pembimbing Ilmu 2'or p2.role is NULL) and
-
-        (p3.role = 'Pembimbing Agama' or p3.role is NULL)
-
-        ";
-
-        $result = $db->query($sql, [$idSkripsi]);
-
-        if (count($result->getResultArray()) == 0) {
-
-            return null;
-
-        }
-
-
-
-        return $result->getResultArray()[0];
-
-    }
 
     // [FITUR BARU] Mengambil Statistik Beban Kerja Dosen
     public function getStatistikBimbingan($idDosen) {

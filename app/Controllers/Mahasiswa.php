@@ -343,6 +343,24 @@ class Mahasiswa extends BaseController
             ]);
         }
 
+        // Validasi pernyataan kebenaran data.
+        $statusSaatIni = trim($mahasiswa['status_persetujuan_skripsi'] ?? '');
+
+        $pengajuanSudahDikirim =
+            !empty($mahasiswa['tanggal_pengajuan_skripsi']) &&
+            $statusSaatIni !== 'Ditolak';
+
+        $persetujuanKebenaran = $this->request->getPost('persetujuan_kebenaran');
+
+        // Pernyataan wajib dicentang untuk pengajuan pertama dan pengajuan ulang.
+        if (!$pengajuanSudahDikirim && $persetujuanKebenaran !== '1') {
+            return redirect()->back()->withInput()->with('message', [
+                'icon' => 'error',
+                'title' => 'Pernyataan Belum Disetujui',
+                'text' => 'Silakan centang Pernyataan Kebenaran Data sebelum mengirim pengajuan.'
+            ]);
+        }
+
         $db = \Config\Database::connect();
         $idJenisTugasAkhir = (int) $this->request->getPost("jenis_ta");
         $jenisTugasAkhir = $db->table('jenis_tugas_akhir')
@@ -631,7 +649,7 @@ class Mahasiswa extends BaseController
             "title" => "Upload Data Berhasil",
             "text" => "Data Pengajuan Penulisan Skripsi Berhasil diunggah"
         ]);
-        return redirect()->to(base_url("mahasiswa/pengajuanPenulisanSkripsi"));
+        return redirect()->to(base_url("mahasiswa/proposal"));
     }
 
 
@@ -913,79 +931,172 @@ class Mahasiswa extends BaseController
     }
 
 
-    public function proposal()
-    {
+    
+public function proposal()
+{
+    if (!$this->authenticate(["mahasiswa"])) {
+        return redirect()->to(base_url("auth/login"));
+    }
 
-        //autentikasi
+    $userSession = session()->get("user_session");
+    $mahasiswa = $this->mahasiswaModel->find($userSession['id'] ?? null);
 
+    if (!$mahasiswa) {
+        return redirect()->to(base_url("auth/login"));
+    }
 
+    $npm = $mahasiswa['npm'];
+    $idProdi = $mahasiswa['id_prodi'];
 
-        // [BARU] Cek Jadwal Sempro DISINI
-        $cek = $this->checkJadwal('sempro');
+    // DATA PENULISAN SKRIPSI
+    $dosen = $this->dosenModel->getDosenByProdi($idProdi);
 
-        $mahasiswa = $this->mahasiswaModel->find(session()->get("user_session")['id']);
+    $mataKuliahModel = new \App\Models\MataKuliahModel();
+    $mataKuliah = $mataKuliahModel->getMataKuliahByProdi(
+        (int) $idProdi
+    );
 
-        $proposal = $this->proposalModel->getProposalMahasiswa($mahasiswa['npm']);
+    $jenisTugasAkhir = \Config\Database::connect()
+        ->table('jenis_tugas_akhir')
+        ->where('id_prodi', (int) $idProdi)
+        ->orderBy('nama_jenis_tugas_akhir', 'ASC')
+        ->get()
+        ->getResultArray();
 
-        $lastProposal = $this->proposalModel->getMahasiswaLastProposal($mahasiswa['npm']);
+    $currentSemester = $this->semesterModel->getActiveSemester();
 
-        $dosen = $this->dosenModel->getDosenByProdi($mahasiswa['id_prodi']);
+    $lastProposal = $this->proposalModel->getMahasiswaLastProposal($npm);
 
-        $bidang = $this->bidangModel->getBidangByProdi($mahasiswa['id_prodi']);
-        $jenisTugasAkhir = \Config\Database::connect()
-            ->table('jenis_tugas_akhir')
-            ->where('id_prodi', (int) $mahasiswa['id_prodi'])
-            ->orderBy('nama_jenis_tugas_akhir', 'ASC')
-            ->get()
-            ->getResultArray();
+    $jalurKelulusan = 'Belum mengajukan';
+    $persyaratanTambahanJalur = [];
 
-        $prodi = $this->prodiModel->find($mahasiswa['id_prodi']);
+    if ($lastProposal && !empty($lastProposal['kode_semester'])) {
+        $angkatan = (int) $mahasiswa['angkatan'];
+        $bagianSemester = explode('-', $lastProposal['kode_semester']);
 
-        $lastSkripsi = $this->skripsiModel->getMahasiswaLastSkripsi($mahasiswa['npm']);
+        if ($angkatan > 0 && count($bagianSemester) === 2) {
+            $tahunAkademik = (int) $bagianSemester[0];
+            $semesterPengajuan = (int) $bagianSemester[1];
 
-        for ($i = 0; $i < count($proposal); $i++) {
+            if (in_array($semesterPengajuan, [1, 2], true)) {
+                $totalSemester =
+                    (($tahunAkademik - $angkatan) * 2)
+                    + $semesterPengajuan;
 
-            $proposal[$i]['editable'] = $this->proposalModel->isEditable($proposal[$i]['id']);
+                if ($totalSemester === 7) {
+                    $jalurKelulusan = '3,5 Tahun';
+                } elseif ($totalSemester === 8) {
+                    $jalurKelulusan = '4 Tahun';
+                } elseif ($totalSemester > 8) {
+                    $jalurKelulusan = 'Belum masuk jalur 3,5 atau 4 Tahun';
+                } else {
+                    $jalurKelulusan = 'Belum ditentukan';
+                }
+            } else {
+                $jalurKelulusan = 'Belum ditentukan';
+            }
+        } else {
+            $jalurKelulusan = 'Belum ditentukan';
         }
+    }
 
-        $currentSemester = $this->semesterModel->getActiveSemester();
+    $riwayatKomentar = $this->riwayatKomentarModel
+        ->where('npm', $npm)
+        ->orderBy('tanggal_pesan', 'ASC')
+        ->findAll();
 
-        $modeSempro = $this->modeSemproModel->getModeSempro($currentSemester['kode'], $prodi['id']);
+    // DATA BERKAS PROPOSAL
+    $cek = $this->checkJadwal('sempro');
 
+    $proposal = $this->proposalModel->getProposalMahasiswa($npm);
 
+    $bidang = $this->bidangModel->getBidangByProdi($idProdi);
+    $prodi = $this->prodiModel->find($idProdi);
 
-        $data = [
+    $lastSkripsi = $this->skripsiModel->getMahasiswaLastSkripsi($npm);
 
-            'title' => "Kelola Proposal Skripsi",
+    for ($i = 0; $i < count($proposal); $i++) {
+        $proposal[$i]['editable'] = $this->proposalModel
+            ->isEditable($proposal[$i]['id']);
+    }
 
-            "mahasiswa" => $mahasiswa,
+    $modeSempro = null;
 
-            "proposal" => $proposal,
+    if ($currentSemester !== null) {
+        $modeSempro = $this->modeSemproModel->getModeSempro(
+            $currentSemester['kode'],
+            $prodi['id']
+        );
+    }
 
-            "dosen" => $dosen,
+    // DATA SEMINAR PROPOSAL
+    $proposalSempro = $lastProposal;
+    $jadwalSempro = $this->semproModel->getJadwalByNPM($npm);
 
-            "prodi" => $prodi,
+    $dosenSempro = [];
 
-            "bidang" => $bidang,
+    if ($modeSempro !== null && $modeSempro['mode'] === 'Asinkronus') {
+        for ($i = 0; $i < count($jadwalSempro); $i++) {
+            $jadwalSempro[$i]['editable'] = $this->semproModel
+                ->isEditable($jadwalSempro[$i]['id']);
+        }
+    } elseif (
+        $modeSempro !== null &&
+        in_array($modeSempro['mode'], ['Sinkronus Daring', 'Sinkronus Luring'], true)
+    ) {
+        $dosenSempro = $this->dosenModel->getDosenByProdi($idProdi);
+    }
 
-            "jenisTugasAkhir" => $jenisTugasAkhir,
+    $data = [
+        'title' => 'Manajemen Tugas Akhir - Proposal',
 
-            "lastProposal" => $lastProposal,
+        'mahasiswa' => $mahasiswa,
 
-            "lastSkripsi" => $lastSkripsi,
+        'dataPenulisan' => [
+            'title' => 'Pengajuan Penulisan Skripsi',
+            'mahasiswa' => $mahasiswa,
+            'dosen' => $dosen,
+            'mataKuliah' => $mataKuliah,
+            'jenisTugasAkhir' => $jenisTugasAkhir,
+            'currentSemester' => $currentSemester,
+            'lastProposal' => $lastProposal,
+            'lastSkripsi' => $lastSkripsi,
+            'modeSempro' => $modeSempro,
+            'riwayatKomentar' => $riwayatKomentar,
+            'jalurKelulusan' => $jalurKelulusan,
+            'persyaratanTambahanJalur' => $persyaratanTambahanJalur,
+        ],
 
-            "currentSemester" => $currentSemester,
-
-            "modeSempro" => $modeSempro,
-
-            // [BARU] Kirim status jadwal ke view
+        'dataBerkas' => [
+            'title' => 'Kelola Proposal Skripsi',
+            'mahasiswa' => $mahasiswa,
+            'proposal' => $proposal,
+            'dosen' => $dosen,
+            'prodi' => $prodi,
+            'bidang' => $bidang,
+            'jenisTugasAkhir' => $jenisTugasAkhir,
+            'lastProposal' => $lastProposal,
+            'lastSkripsi' => $lastSkripsi,
+            'currentSemester' => $currentSemester,
+            'modeSempro' => $modeSempro,
             'is_open' => $cek['status'],
             'deadline' => ($cek['data']) ? $cek['data']['tanggal_selesai'] : null,
-            'pesan_tutup' => $cek['msg'] // Pesan jika tutup
-        ];
+            'pesan_tutup' => $cek['msg'],
+        ],
 
-        return view('mahasiswa/proposal', $data);
-    }
+        'dataSeminar' => [
+            'title' => 'Seminar Proposal',
+            'mahasiswa' => $mahasiswa,
+            'proposal' => $proposalSempro,
+            'prodi' => $prodi,
+            'modeSempro' => $modeSempro,
+            'jadwalSempro' => $jadwalSempro,
+            'dosen' => $dosenSempro,
+        ],
+    ];
+
+    return view('mahasiswa/proposal', $data);
+}
 
 
 
@@ -1335,7 +1446,7 @@ class Mahasiswa extends BaseController
 
         session()->setFlashdata("message", ["icon" => "success", "title" => "Tambah Proposal Berhasil", "text" => "Proposal berhasil ditambahkan"]);
 
-        return redirect()->to(base_url("mahasiswa/proposal"));
+        return redirect()->to(base_url("mahasiswa/proposal?tab=proposal"));
     }
 
 
@@ -2150,79 +2261,270 @@ class Mahasiswa extends BaseController
 
 
 
-    public function skripsi()
-    {
+   public function skripsi()
+{
+    // Ambil data mahasiswa yang sedang login
+    $mahasiswa = $this->mahasiswaModel->find(
+        session()->get("user_session")['id']
+    );
 
-        //autentikasi
-
-
-
-
-
-        $mahasiswa = $this->mahasiswaModel->find(session()->get("user_session")['id']);
-
-        $lastProposal = $this->proposalModel->getMahasiswaLastProposal($mahasiswa['npm']);
-
-        // Tentukan jenis tugas akhir yang dipilih mahasiswa
-        $jenisTugasAkhirTerpilih = null;
-
-        // Prioritaskan pilihan mahasiswa pada proposal terbaru
-        if (!empty($lastProposal['jenis_skripsi'])) {
-            $jenisTugasAkhirTerpilih = $lastProposal['jenis_skripsi'];
-        }
-        // Jika belum ada, ambil dari pengajuan penulisan skripsi
-        elseif (!empty($mahasiswa['id_jenis_tugas_akhir'])) {
-            $jenisTugasAkhirTerpilih = \Config\Database::connect()
-                ->table('jenis_tugas_akhir')
-                ->select('nama_jenis_tugas_akhir')
-                ->where('id_jenis_tugas_akhir', $mahasiswa['id_jenis_tugas_akhir'])
-                ->where('id_prodi', (int) $mahasiswa['id_prodi'])
-                ->get()
-                ->getRow('nama_jenis_tugas_akhir');
-        }
-
-        $lastSkripsi = $this->skripsiModel->getMahasiswaLastSkripsi($mahasiswa['npm']);
-
-        $bidang = $this->bidangModel->getBidangByProdi($mahasiswa['id_prodi']);
-
-        $skripsi = $this->skripsiModel->getSkripsiByNpm($mahasiswa['npm']);
-
-        $currentSemester = $this->semesterModel->getActiveSemester();
-
-        $jenisTugasAkhir = \Config\Database::connect()
-            ->table('jenis_tugas_akhir')
-            ->where('id_prodi', (int) $mahasiswa['id_prodi'])
-            ->orderBy('nama_jenis_tugas_akhir', 'ASC')
-            ->get()
-            ->getResultArray();
-
-        $data = [
-
-            'title' => 'Kelola Skripsi',
-
-            'lastProposal' => $lastProposal,
-
-            'lastSkripsi' => $lastSkripsi,
-
-            'mahasiswa' => $mahasiswa,
-
-            'bidang' => $bidang,
-
-            'skripsi' => $skripsi,
-
-            'currentSemester' => $currentSemester,
-
-            'jenisTugasAkhir' => $jenisTugasAkhir,
-
-            'jenisTugasAkhirTerpilih' => $jenisTugasAkhirTerpilih,
-
-
-        ];
-
-
-
-        return view("mahasiswa/skripsi", $data);
+    if (!$mahasiswa) {
+        return redirect()->to(base_url("auth/login"));
     }
+
+    $npm = $mahasiswa['npm'];
+
+    // Ambil persyaratan berkas fisik yang masih aktif dari Tendik
+    $persyaratanBerkasFisikModel = new \App\Models\PersyaratanBerkasFisikModel();
+
+    $daftarPersyaratan = $persyaratanBerkasFisikModel
+        ->where('aktif', 1)
+        ->orderBy('id', 'ASC')
+        ->findAll();
+
+    /*
+    |--------------------------------------------------------------------------
+    | TAB 1: BERKAS SKRIPSI
+    |--------------------------------------------------------------------------
+    */
+
+    $lastProposal = $this->proposalModel->getMahasiswaLastProposal($npm);
+
+    $jenisTugasAkhirTerpilih = null;
+
+    if (!empty($lastProposal['jenis_skripsi'])) {
+        $jenisTugasAkhirTerpilih = $lastProposal['jenis_skripsi'];
+    } elseif (!empty($mahasiswa['id_jenis_tugas_akhir'])) {
+        $jenisTugasAkhirTerpilih = \Config\Database::connect()
+            ->table('jenis_tugas_akhir')
+            ->select('nama_jenis_tugas_akhir')
+            ->where('id_jenis_tugas_akhir', $mahasiswa['id_jenis_tugas_akhir'])
+            ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+            ->get()
+            ->getRow('nama_jenis_tugas_akhir');
+    }
+
+    $lastSkripsi = $this->skripsiModel->getMahasiswaLastSkripsi($npm);
+    $bidang = $this->bidangModel->getBidangByProdi($mahasiswa['id_prodi']);
+    $skripsi = $this->skripsiModel->getSkripsiByNpm($npm);
+    $currentSemester = $this->semesterModel->getActiveSemester();
+
+    $jenisTugasAkhir = \Config\Database::connect()
+        ->table('jenis_tugas_akhir')
+        ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+        ->orderBy('nama_jenis_tugas_akhir', 'ASC')
+        ->get()
+        ->getResultArray();
+
+    $dataBerkasSkripsi = [
+        'title' => 'Berkas Skripsi',
+        'lastProposal' => $lastProposal,
+        'lastSkripsi' => $lastSkripsi,
+        'mahasiswa' => $mahasiswa,
+        'bidang' => $bidang,
+        'skripsi' => $skripsi,
+        'currentSemester' => $currentSemester,
+        'jenisTugasAkhir' => $jenisTugasAkhir,
+        'jenisTugasAkhirTerpilih' => $jenisTugasAkhirTerpilih,
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | TAB 2: PENGAJUAN SEMINAR PRASIDANG
+    |--------------------------------------------------------------------------
+    */
+
+    $cekPrasidang = $this->checkJadwal('prasidang');
+
+    $lastSkripsiPra = $this->skripsiModel->getMahasiswaLastSkripsi($npm);
+
+    $pembimbing = [];
+    $pengajuanPrasidang = [];
+    $seminarPrasidangPra = [];
+
+    if ($lastSkripsiPra != null) {
+        $lastSkripsiPra['nama_bidang'] =
+            $this->bidangModel->find($lastSkripsiPra['id_bidang'])['nama'];
+
+        $pembimbing = $this->pembimbingModel
+            ->getAllPembimbingByIdSkripsi($lastSkripsiPra['id']);
+
+        $pengajuanPrasidang = $this->pengajuanPrasidangModel
+            ->getPengajuanPrasidangByIdSkripsi($lastSkripsiPra['id']);
+
+        $seminarPrasidangPra = $this->seminarPrasidangModel
+            ->getJadwalByIdSkripsi($lastSkripsiPra['id']);
+    }
+
+    $dataPengajuanPraSidang = [
+        'title' => 'Pengajuan Seminar Prasidang',
+        'mahasiswa' => $mahasiswa,
+        'lastSkripsi' => $lastSkripsiPra,
+        'pengajuanPrasidang' => $pengajuanPrasidang,
+        'seminarPrasidang' => $seminarPrasidangPra,
+        'pembimbing' => $pembimbing,
+        'is_open' => $cekPrasidang['status'],
+        'deadline' => ($cekPrasidang['data'])
+            ? $cekPrasidang['data']['tanggal_selesai']
+            : null,
+        'pesan_tutup' => $cekPrasidang['msg'],
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | TAB 3: JADWAL SEMINAR PRASIDANG
+    |--------------------------------------------------------------------------
+    */
+
+    $lastSkripsiJadwalPra = $this->skripsiModel->getMahasiswaLastSkripsi($npm);
+
+    $pengajuanJadwalPra = null;
+
+    if ($lastSkripsiJadwalPra != null) {
+        $pengajuanJadwalPra = $this->pengajuanPrasidangModel
+            ->where('id_skripsi', $lastSkripsiJadwalPra['id'])
+            ->orderBy('tanggal_pengajuan', 'DESC')
+            ->limit(1)
+            ->findAll();
+    }
+
+    if ($pengajuanJadwalPra != null) {
+        $pengajuanJadwalPra = $pengajuanJadwalPra[0];
+    }
+
+    $jadwalSeminarPrasidang = $this->seminarPrasidangModel
+        ->getJadwalByNPM($npm);
+
+    $dataJadwalSeminar = [
+        'title' => 'Jadwal Seminar Prasidang',
+        'jadwalSeminarPrasidang' => $jadwalSeminarPrasidang,
+        'lastSkripsi' => $lastSkripsiJadwalPra,
+        'pengajuan' => $pengajuanJadwalPra,
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | TAB 4: PENGAJUAN SIDANG AKHIR
+    |--------------------------------------------------------------------------
+    */
+
+    $cekSidang = $this->checkJadwal('sidang');
+
+    $lastSkripsiSidang = $this->skripsiModel->getMahasiswaLastSkripsi($npm);
+
+    if ($lastSkripsiSidang != null) {
+        $lastSkripsiSidang['nama_bidang'] =
+            $this->bidangModel->find($lastSkripsiSidang['id_bidang'])['nama'];
+
+        $lastSkripsiSidang['jumlah_bimbingan_ilmu'] = 0;
+        $lastSkripsiSidang['jumlah_bimbingan_agama'] = 0;
+
+        foreach (
+            $this->catatanBimbinganModel
+                ->getAllCatatanByLastSkripsi($lastSkripsiSidang['id'])
+            as $catatan
+        ) {
+            if (
+                (
+                    $catatan['role'] == 'Pembimbing Ilmu 1' ||
+                    $catatan['role'] == 'Pembimbing Ilmu 2'
+                ) &&
+                $catatan['status'] == 'DISETUJUI'
+            ) {
+                $lastSkripsiSidang['jumlah_bimbingan_ilmu']++;
+            }
+
+            if (
+                $catatan['role'] == 'Pembimbing Agama' &&
+                $catatan['status'] == 'DISETUJUI'
+            ) {
+                $lastSkripsiSidang['jumlah_bimbingan_agama']++;
+            }
+        }
+    }
+
+    $seminarPrasidangSidang = null;
+
+    if ($lastSkripsiSidang != null) {
+        $hasilSeminar = $this->seminarPrasidangModel
+            ->where('id_skripsi', $lastSkripsiSidang['id'])
+            ->orderBy('tanggal', 'DESC')
+            ->limit(1)
+            ->find();
+
+        if (count($hasilSeminar) > 0) {
+            $seminarPrasidangSidang = $hasilSeminar[0];
+        }
+    }
+
+    $pengajuanSidangSkripsi = $this->pengajuanSidangModel
+        ->getPengajuanSidangByNpm($npm);
+
+    $dataPengajuanSidang = [
+        'title' => 'Pengajuan Sidang Akhir',
+        'dataAkun' => $mahasiswa,
+        'lastSkripsi' => $lastSkripsiSidang,
+        'seminarPrasidang' => $seminarPrasidangSidang,
+        'pengajuanSidangSkripsi' => $pengajuanSidangSkripsi,
+        'is_open' => $cekSidang['status'],
+        'deadline' => ($cekSidang['data'])
+            ? $cekSidang['data']['tanggal_selesai']
+            : null,
+        'pesan_tutup' => $cekSidang['msg'],
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | TAB 5: JADWAL SIDANG SKRIPSI
+    |--------------------------------------------------------------------------
+    */
+
+    $lastSkripsiJadwalSidang = $this->skripsiModel
+        ->getMahasiswaLastSkripsi($npm);
+
+    $pengajuanJadwalSidang = null;
+
+    if ($lastSkripsiJadwalSidang != null) {
+        $pengajuanJadwalSidang = $this->pengajuanSidangModel
+            ->getWhere([
+                'id_skripsi' => $lastSkripsiJadwalSidang['id']
+            ])
+            ->getResultArray();
+    }
+
+    if (
+        $pengajuanJadwalSidang != null &&
+        count($pengajuanJadwalSidang) == 1
+    ) {
+        $pengajuanJadwalSidang = $pengajuanJadwalSidang[0];
+    }
+
+    $jadwalSidangSkripsi = $this->sidangSkripsiModel
+        ->getJadwalByNPM($npm);
+
+    $dataJadwalSidang = [
+        'title' => 'Jadwal Sidang Skripsi',
+        'jadwalSidangSkripsi' => $jadwalSidangSkripsi,
+        'lastSkripsi' => $lastSkripsiJadwalSidang,
+        'pengajuan' => $pengajuanJadwalSidang,
+    ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | TAMPILKAN HALAMAN GABUNGAN
+    |--------------------------------------------------------------------------
+    */
+
+    return view('mahasiswa/skripsi', [
+        'title' => 'Kelola Skripsi',
+        'dataBerkasSkripsi' => $dataBerkasSkripsi,
+        'dataPengajuanPraSidang' => $dataPengajuanPraSidang,
+        'dataJadwalSeminar' => $dataJadwalSeminar,
+        'dataPengajuanSidang' => $dataPengajuanSidang,
+        'dataJadwalSidang' => $dataJadwalSidang,
+        'daftarPersyaratan' => $daftarPersyaratan,
+    ]);
+}
 
 
 
@@ -2498,8 +2800,9 @@ class Mahasiswa extends BaseController
         }
 
         // Simpan data skripsi
-        $berhasil = $this->skripsiModel->save([
+       $berhasil = $this->skripsiModel->save([
             'judul' => $judul,
+            'sumber' => $sumber,
             'sifat' => $sifat,
             'npm' => $mahasiswa['npm'],
             'id_bidang' => $idBidang,
@@ -2932,7 +3235,12 @@ class Mahasiswa extends BaseController
 
         session()->setFlashdata("message", ["icon" => "success", "title" => "Upload Pengajuan Prasidang Berhasil", "text" => "Pengajuan Seminar Prasidang Berhasil diunggah"]);
 
-        return redirect()->to(base_url("mahasiswa/pengajuanPraSidang"));
+        return redirect()->to(base_url("mahasiswa/skripsi?tab=pengajuan-prasidang"))
+    ->with('message', [
+        'icon'  => 'success',
+        'title' => 'Pengajuan Berhasil',
+        'text'  => 'Pengajuan Seminar Prasidang Anda berhasil dikirim.'
+    ]);
     }
 
 
@@ -3451,9 +3759,13 @@ class Mahasiswa extends BaseController
         ]);
 
 
-        session()->setFlashdata("message", ["icon" => "success", "title" => "Upload Pengajuan Sidang Berhasil", "text" => "Pengajuan Sidang Skripsi Berhasil diunggah"]);
+        session()->setFlashdata("message", [
+            "icon" => "success",
+            "title" => "Upload Pengajuan Sidang Berhasil",
+            "text" => "Pengajuan Sidang Skripsi berhasil dikirim."
+        ]);
 
-        return redirect()->to(base_url("mahasiswa/pengajuanSidangSkripsi"));
+        return redirect()->to(base_url('mahasiswa/skripsi?tab=pengajuan-sidang'));
     }
 
 

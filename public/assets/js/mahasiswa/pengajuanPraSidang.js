@@ -136,7 +136,7 @@ $(function () {
 
 
 
-  $("#tablePengajuan").DataTable({
+ $('#tablePengajuanPraSidang').DataTable();
 
     columnDefs: [
 

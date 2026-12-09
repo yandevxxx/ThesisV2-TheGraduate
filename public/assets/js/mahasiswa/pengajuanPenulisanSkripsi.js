@@ -311,17 +311,21 @@ $(function () {
 
 
   // =========================================
-  // SWEETALERT
-  // =========================================
+// SWEETALERT
+// =========================================
 
-  if ($("#flashdata").data("open") == true) {
+const flashdata = document.querySelector("#flashdata");
 
-    Swal.fire(
-      $("#flashdata #title").text(),
-      $("#flashdata #text").text(),
-      $("#flashdata #icon").text().trim()
-    );
+if (flashdata && flashdata.dataset.open === "true") {
+    const title = flashdata.querySelector("#title")?.textContent.trim() || "";
+    const text = flashdata.querySelector("#text")?.textContent.trim() || "";
+    const icon = flashdata.querySelector("#icon")?.textContent.trim() || "info";
 
-  }
+    Swal.fire({
+        icon: icon,
+        title: title,
+        text: text
+    });
+}
 
 });

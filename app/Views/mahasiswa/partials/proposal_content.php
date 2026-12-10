@@ -381,22 +381,20 @@
                                 </div>
                             </div>
 
-                            <!-- Informasi diletakkan tepat di bawah kedua pilihan -->
+                            <!-- Informasi Sifat Penelitian -->
                             <div class="col-lg-12">
-                                <div class="alert alert-success mb-3" role="alert">
-                                    <div class="d-flex align-items-start">
-                                        <i class="fas fa-info-circle mr-2 mt-1" style="font-size: 20px;"></i>
-                                        <div>
-                                            <strong>Informasi Sifat Penelitian</strong>
-                                            <ul class="mb-0 mt-2 pl-3">
-                                                <li>
-                                                    <strong>Baru:</strong> Projek atau penelitian yang benar-benar dikerjakan dari awal.
-                                                </li>
-                                                <li>
-                                                    <strong>Lanjutan:</strong> Projek atau penelitian yang belum selesai pada mata kuliah di trek dan dilanjutkan sebagai Tugas Akhir (Skripsi).
-                                                </li>
-                                            </ul>
-                                        </div>
+                                <div class="alert alert-success mb-3 d-flex align-items-start" role="alert">
+                                    <i class="fas fa-info-circle mr-2 mt-1" style="font-size: 20px; flex-shrink: 0;"></i>
+                                    <div>
+                                        <strong>Informasi Sifat Penelitian</strong>
+                                        <ul class="mb-0 mt-2 pl-3">
+                                            <li>
+                                                <strong>Baru:</strong> Mengajukan judul dan jenis Tugas Akhir untuk pertama kali pada semester tersebut.
+                                            </li>
+                                            <li>
+                                                <strong>Lanjutan:</strong> Sudah pernah mengambil Tugas Akhir dengan judul dan jenis Tugas Akhir yang sama pada semester sebelumnya.
+                                            </li>
+                                        </ul>
                                     </div>
                                 </div>
                             </div>
@@ -421,12 +419,12 @@
                                         id="kolomNamaDosen"
                                         style="display: none;">
                                         <div class="form-group">
-                                            <label for="nama_dosen_sumber">Nama Dosen</label>
+                                            <label for="nama_dosen_sumber">Nama Dosen Sumber Penelitian</label>
                                             <select class="form-control"
                                                 id="nama_dosen_sumber"
                                                 name="nama_dosen_sumber"
                                                 disabled>
-                                                <option value="" selected disabled>- Pilih Nama Dosen -</option>
+                                                <option value="" selected disabled>- Pilih Nama Dosen Sumber Penelitian -</option>
                                                 <?php foreach ($dosen as $d): ?>
                                                     <option value="<?= (int) $d['id'] ?>">
                                                         <?= esc($d['inisial'] . ' | ' . $d['nama']) ?>

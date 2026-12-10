@@ -269,6 +269,22 @@
                         </select>
                     </div>
 
+                    <!-- Informasi Sifat Penelitian -->
+                    <div class="alert alert-success mb-3 d-flex align-items-start" role="alert">
+                        <i class="fas fa-info-circle mr-2 mt-1" style="font-size: 20px; flex-shrink: 0;"></i>
+                        <div>
+                            <strong>Informasi Sifat Penelitian</strong>
+                            <ul class="mb-0 mt-2 pl-3">
+                                <li>
+                                    <strong>Baru:</strong> Mengajukan judul dan jenis Tugas Akhir untuk pertama kali pada semester tersebut.
+                                </li>
+                                <li>
+                                    <strong>Lanjutan:</strong> Sudah pernah mengambil Tugas Akhir dengan judul dan jenis Tugas Akhir yang sama pada semester sebelumnya.
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+
                     <div class="row">
 
                         <div class="col-md-12">

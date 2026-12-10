@@ -167,8 +167,10 @@
     /* ===== CHART ===== */
     .chart-container-pie {
         position: relative;
-        height: 250px;
+        height: 360px;
         width: 100%;
+        max-width: 420px;
+        margin: 0 auto;
     }
 
     .chart-container-bar {
@@ -208,36 +210,13 @@
         }
 
         .chart-container-pie {
-            height: 220px;
+            height: 280px;
         }
 
         .chart-container-bar {
             height: 230px;
         }
     }
-    .chart-legend {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 12px 18px;
-    margin-top: 15px;
-}
-
-.chart-legend-item {
-    display: flex;
-    align-items: center;
-    font-size: 12px;
-    color: #5a5c69;
-}
-
-.chart-legend-color {
-    width: 11px;
-    height: 11px;
-    border-radius: 3px;
-    margin-right: 6px;
-    flex-shrink: 0;
-}
-
     /* Scroll daftar mahasiswa */
     .status-table-wrapper {
         max-height: 450px;
@@ -251,6 +230,36 @@
         top: 0;
         z-index: 2;
     }
+
+    .summary-status-table {
+    font-size: 12px;
+    margin-top: 15px;
+}
+
+.summary-status-table th {
+    background: #f8f9fc;
+    color: #495057;
+    font-weight: 700;
+    padding: 9px;
+}
+
+.summary-status-table td {
+    padding: 9px;
+    vertical-align: middle;
+}
+
+.summary-status-table .color-indicator {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    margin-right: 7px;
+}
+
+.summary-status-table tfoot {
+    background: #f8f9fc;
+    font-weight: 700;
+}
 </style>
 
 <div class="container-fluid">
@@ -436,38 +445,84 @@
                     <div class="row align-items-center">
 
                         <!-- DONUT CHART -->
-                        <div class="col-lg-4 col-md-5 mb-4 mb-md-0">
+                        <div class="col-lg-5 col-md-5 mb-4 mb-md-0">
 
                             <div class="chart-container-pie">
                                 <canvas id="myPieChart"></canvas>
                             </div>
 
-                            <div class="chart-legend">
-                            <div class="chart-legend-item">
-                                <span class="chart-legend-color" style="background-color: #4e73df;"></span>
-                                Seminar Proposal
+                            <div class="table-responsive mt-3">
+    <table class="table table-bordered summary-status-table mb-0">
+        <thead>
+            <tr>
+                <th>Status</th>
+                <th class="text-center">Jumlah</th>
+                <th class="text-center">Persentase</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            <tr>
+                <td>
+                    <span class="color-indicator"
+                          style="background:#4e73df;"></span>
+                    Seminar Proposal
+                </td>
+                <td class="text-center">
+                    <?= $pie_sempro ?>
+                </td>
+                <td class="text-center">
+                    <?= number_format($p_sempro, 1) ?>%
+                </td>
+            </tr>
+
+            <tr>
+                <td>
+                    <span class="color-indicator"
+                          style="background:#f6c23e;"></span>
+                    Seminar Pra-Sidang
+                </td>
+                <td class="text-center">
+                    <?= $pie_prasidang ?>
+                </td>
+                <td class="text-center">
+                    <?= number_format($p_prasidang, 1) ?>%
+                </td>
+            </tr>
+
+            <tr>
+                <td>
+                    <span class="color-indicator"
+                          style="background:#1cc88a;"></span>
+                    Sidang Skripsi
+                </td>
+                <td class="text-center">
+                    <?= $pie_sidang ?>
+                </td>
+                <td class="text-center">
+                    <?= number_format($p_sidang, 1) ?>%
+                </td>
+            </tr>
+        </tbody>
+
+        <tfoot>
+            <tr>
+                <td>Total</td>
+                <td class="text-center">
+                    <?= $total_data ?>
+                </td>
+                <td class="text-center">
+                    <?= $total_data > 0 ? '100,0%' : '0,0%' ?>
+                </td>
+            </tr>
+        </tfoot>
+    </table>
                             </div>
 
-                            <div class="chart-legend-item">
-                                <span class="chart-legend-color" style="background-color: #f6c23e;"></span>
-                                Seminar Pra-Sidang
-                            </div>
-
-                            <div class="chart-legend-item">
-                                <span class="chart-legend-color" style="background-color: #1cc88a;"></span>
-                                Sidang Skripsi
-                            </div>
                         </div>
-
-                            <div class="text-center mt-3 font-weight-bold text-gray-800">
-                                Total: <?= $total_data ?> Mahasiswa
-                            </div>
-
-                        </div>
-
 
                         <!-- TAB & TABEL -->
-                        <div class="col-lg-8 col-md-7">
+                        <div class="col-lg-7 col-md-7">
 
                             <!-- TABS -->
                             <div class="mb-3">
@@ -633,67 +688,128 @@
 <script src="<?= base_url('assets/vendor/chart.js/Chart.min.js'); ?>"></script>
 
 <script>
-    // ==========================================
-    // 1. DONUT CHART STATUS TUGAS AKHIR
-    // ==========================================
+   
+// ==========================================
+// 1. DONUT CHART STATUS TUGAS AKHIR
+// ==========================================
 
-    var ctxPie = document.getElementById("myPieChart");
+// Plugin untuk menampilkan persentase di dalam diagram
 
-    var myPieChart = new Chart(ctxPie, {
-        type: 'doughnut',
+Chart.plugins.register({
+    afterDatasetsDraw: function(chart) {
+        const ctx = chart.chart.ctx;
+        const data = chart.data.datasets[0].data.map(Number);
+        const total = data.reduce((sum, value) => sum + value, 0);
 
-        data: {
-            labels: [
-                "Seminar Proposal",
-                "Seminar Pra-Sidang",
-                "Sidang Skripsi"
+        if (total <= 0) return;
+
+        const meta = chart.getDatasetMeta(0);
+
+        meta.data.forEach(function(arc, index) {
+            const jumlah = data[index];
+            if (jumlah <= 0) return;
+
+            const persentase = (jumlah / total) * 100;
+            const model = arc._model;
+            const sudutTengah = (model.startAngle + model.endAngle) / 2;
+            const teks = persentase.toFixed(1) + '%';
+
+            ctx.save();
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillStyle = '#ffffff';
+            ctx.strokeStyle = 'rgba(0, 0, 0, 0.30)';
+            ctx.lineJoin = 'round';
+
+            if (persentase >= 6) {
+                // Kategori besar: label berada di tengah ketebalan irisan.
+                const radiusLabel = (model.innerRadius + model.outerRadius) / 2;
+                const x = model.x + Math.cos(sudutTengah) * radiusLabel;
+                const y = model.y + Math.sin(sudutTengah) * radiusLabel;
+
+                ctx.font = 'bold 14px Arial';
+                ctx.lineWidth = 2;
+                ctx.strokeText(teks, x, y);
+                ctx.fillText(teks, x, y);
+            } else {
+                // Kategori kecil: label tetap di dalam irisan, dekat tepi luar.
+                // Ukuran kecil dan arah tangensial membantu label muat pada irisan tipis.
+                const radiusLabel = model.outerRadius - 9;
+                const x = model.x + Math.cos(sudutTengah) * radiusLabel;
+                const y = model.y + Math.sin(sudutTengah) * radiusLabel;
+
+                ctx.translate(x, y);
+                ctx.rotate(sudutTengah + Math.PI / 2);
+                ctx.font = 'bold 9px Arial';
+                ctx.lineWidth = 1.5;
+                ctx.strokeText(teks, 0, 0);
+                ctx.fillText(teks, 0, 0);
+            }
+
+            ctx.restore();
+        });
+    }
+});
+
+
+var ctxPie = document.getElementById("myPieChart");
+
+var myPieChart = new Chart(ctxPie, {
+    type: 'doughnut',
+
+    data: {
+        labels: [
+            "Seminar Proposal",
+            "Seminar Pra-Sidang",
+            "Sidang Skripsi"
+        ],
+
+        datasets: [{
+            data: [
+                <?= (int) $pie_sempro ?>,
+                <?= (int) $pie_prasidang ?>,
+                <?= (int) $pie_sidang ?>
             ],
 
-            datasets: [{
-                data: [
-                    <?= $pie_sempro ?>,
-                    <?= $pie_prasidang ?>,
-                    <?= $pie_sidang ?>
-                ],
+            backgroundColor: [
+                '#4e73df',
+                '#f6c23e',
+                '#1cc88a'
+            ],
 
-                backgroundColor: [
-                    '#4e73df',
-                    '#f6c23e',
-                    '#1cc88a'
-                ],
+            hoverBackgroundColor: [
+                '#2e59d9',
+                '#dda20a',
+                '#17a673'
+            ],
 
-                hoverBackgroundColor: [
-                    '#2e59d9',
-                    '#dda20a',
-                    '#17a673'
-                ],
+            hoverBorderColor: "rgba(234, 236, 244, 1)"
+        }]
+    },
 
-                hoverBorderColor: "rgba(234, 236, 244, 1)",
-            }]
+    options: {
+        responsive: true,
+        maintainAspectRatio: false,
+
+        tooltips: {
+            backgroundColor: "rgb(255,255,255)",
+            bodyFontColor: "#858796",
+            borderColor: '#dddfeb',
+            borderWidth: 1,
+            xPadding: 15,
+            yPadding: 15,
+            displayColors: true,
+            caretPadding: 10
         },
 
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
+        legend: {
+            display: false
+        },
 
-            tooltips: {
-                backgroundColor: "rgb(255,255,255)",
-                bodyFontColor: "#858796",
-                borderColor: '#dddfeb',
-                borderWidth: 1,
-                xPadding: 15,
-                yPadding: 15,
-                displayColors: true,
-                caretPadding: 10,
-            },
+        cutoutPercentage: 45
+    }
+});
 
-            legend: {
-                display: false
-            },
-
-            cutoutPercentage: 70,
-        }
-    });
 
 
     // ==========================================

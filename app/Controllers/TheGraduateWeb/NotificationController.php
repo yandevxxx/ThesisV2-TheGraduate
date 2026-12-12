@@ -107,6 +107,16 @@ class NotificationController extends BaseController
      */
     public function markAsRead()
     {
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return $this->response->setStatusCode(401)->setJSON(['status' => 'unauthorized']);
+        }
+
+        $roles = PortalRouter::normalizeRoles($userData);
+        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin'])) {
+            return $this->response->setStatusCode(403)->setJSON(['status' => 'forbidden']);
+        }
+
         session()->set('graduate_notif_last_read', date('Y-m-d H:i:s'));
         session()->set('graduate_notif_read_all', true);
 

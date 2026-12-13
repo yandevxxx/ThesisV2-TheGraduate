@@ -272,12 +272,17 @@
 
                     </div>
 
-                    <!-- Footer (di dalam form) -->
+                    
+                    <!-- Footer -->
                     <div class="text-center mt-2">
-                        <a href="<?= base_url("auth/logout") ?>" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2">
-                            <i class="fas fa-sign-out-alt fa-fw"></i> Keluar (Logout)
-                        </a>
-                    </div>
+                    <form action="<?= base_url('auth/logout') ?>" method="post">
+                    <?= csrf_field() ?>
+                    <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2">
+                    <i class="fas fa-sign-out-alt fa-fw"></i> Keluar (Logout)
+                    </button>
+                    </form>
+                </div>
+
 
                 </form>
 

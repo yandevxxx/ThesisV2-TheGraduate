@@ -63,6 +63,50 @@ foreach ($mataKuliah as $mk) {
 
 
 
+<?php
+$jalurKelulusan = $jalurKelulusan ?? 'Belum mengajukan';
+$persyaratanTambahanJalur = $persyaratanTambahanJalur ?? [];
+?>
+
+
+<?php
+$jalurKelulusan = $jalurKelulusan ?? 'Belum mengajukan';
+?>
+
+<!-- INFORMASI JALUR KELULUSAN US-37 -->
+<div class="card shadow-sm mb-3" id="informasiJalurKelulusan">
+    <div class="card-body py-2 px-3">
+        <div class="d-flex align-items-center">
+
+            <i class="fas fa-graduation-cap text-primary mr-3"
+               style="font-size: 22px;"></i>
+
+            <div class="flex-grow-1">
+                <div class="font-weight-bold text-gray-800">
+                    Informasi Periode Kelulusan Studi
+                </div>
+
+                <small class="text-muted">
+                    <?= $jalurKelulusan === 'Belum mengajukan'
+                        ? 'Ajukan Proposal terlebih dahulu untuk mengetahui Periode kelulusan.'
+                        : ($jalurKelulusan === 'Belum ditentukan'
+                            ? 'Semester pengajuan Proposal belum masuk kategori periode 3,5 atau 4 Tahun.'
+                            : 'Periode kelulusan berdasarkan semester pengajuan Proposal terakhir.') ?>
+                </small>
+            </div>
+
+            <div class="ml-3 text-right">
+                <span class="badge badge-primary px-2 py-2">
+                    <?= esc($jalurKelulusan) ?>
+                </span>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+
+
 
 <!-- STATUS PENGAJUAN -->
 <div class="row">
@@ -658,6 +702,43 @@ foreach ($mataKuliah as $mk) {
 
                 </div>
 
+                <!-- PERNYATAAN KEBENARAN DATA -->
+<?php if (!$disabled): ?>
+    <div class="col-lg-12 mt-3 mb-2">
+        <div class="card border-left-primary shadow-sm">
+            <div class="card-body py-3">
+
+                <h6 class="font-weight-bold text-gray-800 mb-2">
+                    <i class="fas fa-file-signature mr-2 text-primary"></i>
+                    Pernyataan Kebenaran Data
+                </h6>
+
+                <div class="custom-control custom-checkbox">
+                    <input
+                        type="checkbox"
+                        class="custom-control-input"
+                        id="persetujuanKebenaran"
+                        name="persetujuan_kebenaran"
+                        value="1"
+                        required
+                    >
+
+                    <label
+                        class="custom-control-label"
+                        for="persetujuanKebenaran"
+                    >
+                        Saya menyatakan bahwa seluruh data dan dokumen
+                        yang saya ajukan adalah benar, asli, dan dapat
+                        dipertanggungjawabkan.
+                    </label>
+                </div>
+
+            </div>
+        </div>
+    </div>
+<?php endif; ?>
+
+
 
                 <!-- PANDUAN PEMINDAIAN DOKUMEN -->
                 <div class="col-lg-12 my-2">
@@ -686,6 +767,45 @@ foreach ($mataKuliah as $mk) {
                                 <p class="mb-2">
                                     Agar dokumen dapat diperiksa dengan mudah, pastikan hasil pemindaian memenuhi ketentuan berikut:
                                 </p>
+
+                                <!-- Contoh Dokumen Benar dan Salah -->
+<div class="row mb-4">
+
+    <!-- Contoh Benar -->
+    <div class="col-md-6 mb-3">
+        <div class="text-center text-success font-weight-bold mb-2">
+            <i class="fas fa-check-circle"></i>
+            Contoh Dokumen yang Benar
+        </div>
+
+        <div class="border rounded p-2 text-center">
+            <img
+                src="<?= base_url('assets/img/Contoh_dokumen_penyusanan_tugas_akhir_benar.jpeg') ?>"
+                alt="Contoh dokumen yang benar"
+                class="img-fluid"
+                style="max-height: 350px;"
+            >
+        </div>
+    </div>
+
+    <!-- Contoh Salah -->
+    <div class="col-md-6 mb-3">
+        <div class="text-center text-danger font-weight-bold mb-2">
+            <i class="fas fa-times-circle"></i>
+            Contoh Dokumen yang Salah
+        </div>
+
+        <div class="border rounded p-2 text-center">
+            <img
+                src="<?= base_url('assets/img/Contoh_dokumen_penyusanan_tugas_akhir_salah.jpeg') ?>"
+                alt="Contoh dokumen yang salah"
+                class="img-fluid"
+                style="max-height: 350px;"
+            >
+        </div>
+    </div>
+
+</div>
                                 <ul class="mb-3 pl-4">
                                     <li>Gunakan aplikasi pemindai dokumen, seperti CamScanner atau aplikasi sejenis, atau download langsung file dari SISAKAD.</li>
                                     <li>Pastikan seluruh bagian dan halaman dokumen terlihat, tidak terpotong, serta tidak miring.</li>
@@ -856,6 +976,23 @@ foreach ($mataKuliah as $mk) {
 <?= $this->section("scripts"); ?>
 
 <style>
+
+#informasiJalurKelulusan {
+    border-left: 4px solid #1C476C !important;
+    border-radius: 5px;
+}
+
+#informasiJalurKelulusan .card-body {
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+}
+
+#informasiJalurKelulusan .badge-primary {
+    background-color: #1C476C;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
     /* Tata letak dropdown mata kuliah agar tetap rapi meskipun daftar panjang. */
     .dropdown-mk {
         position: relative;

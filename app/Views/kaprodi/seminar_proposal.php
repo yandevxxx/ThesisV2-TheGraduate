@@ -128,284 +128,215 @@
                 </div>
 
             </div>
+            <style>
+                #jadwalSempro th,
+                #jadwalSempro td {
+                    vertical-align: middle !important;
+                }
+
+                #jadwalSempro thead th:first-child,
+                #jadwalSempro tbody td:first-child {
+                    text-align: center !important;
+                    width: 50px;
+                    min-width: 50px;
+                }
+
+                #jadwalSempro tbody td {
+                    padding: 12px 10px;
+                }
+            </style>
 
 
 
-            <!-- table sempro -->
+            
+<!-- table sempro -->
+<div class="table-responsive">
+    <table class="table table-bordered" id="jadwalSempro" width="100%" cellspacing="0">
+        <thead>
+            <tr>
+                <th class="text-center align-middle" style="width: 50px;">No</th>
+                <th>NPM</th>
+                <th>Nama Mahasiswa</th>
+                <th>Judul</th>
+                <th>Bidang</th>
+                <th>
+                    <?= ($modeSempro != null && $modeSempro['mode'] == ASINKRONUS)
+                        ? 'Tanggal Pengumpulan'
+                        : 'Tanggal Seminar' ?>
+                </th>
 
-            <div class="table-responsive">
+                <?php if ($modeSempro != null && $modeSempro['mode'] == SINKRONUS_DARING): ?>
+                    <th>Link Konferensi</th>
+                <?php elseif ($modeSempro != null && $modeSempro['mode'] == SINKRONUS_LURING): ?>
+                    <th>Ruangan</th>
+                <?php elseif ($modeSempro != null && $modeSempro['mode'] == ASINKRONUS): ?>
+                    <th>Link Video</th>
+                <?php endif; ?>
 
-                <table class="table table-bordered" id="jadwalSempro" width="100%" cellspacing="0">
+                <?php if ($modeSempro != null && $modeSempro['mode'] != ASINKRONUS): ?>
+                    <th>Reviewer 1</th>
+                    <th>Reviewer 2</th>
+                <?php endif; ?>
 
-                    <thead>
+                <th>Status</th>
+                <th>Aksi</th>
+            </tr>
+        </thead>
 
-                        <tr>
+        <tbody>
+            <?php $counter = 1; ?>
 
-                            <th>No</th>
+            <?php foreach ($seminarProposal as $sm): ?>
+                <tr>
+                    <td class="text-center align-middle"><?= $counter++; ?></td>
+                    <td class="npm"><?= esc($sm['npm']); ?></td>
 
-                            <th>NPM</th>
+                    <td class="nama"><?= esc($sm['nama_mahasiswa']); ?></td>
 
-                            <th>Nama</th>
+                    <td><?= esc($sm['judul']); ?></td>
 
-                            <th>Judul</th>
+                    <td data-toggle="tooltip"
+                        data-placement="top"
+                        title="<?= esc($sm['nama_bidang']); ?>">
+                        <?= esc($sm['inisial_bidang']); ?>
+                    </td>
 
-                            <th>Bidang</th>
+                    <td class="tanggal" style="min-width: 130px;">
+                        <?= date_format(date_create($sm['tanggal']), 'd-m-Y H:i'); ?> WIB
+                    </td>
+                    <?php if ($modeSempro != null && $modeSempro['mode'] == SINKRONUS_DARING): ?>
+                        <td>
+                            <?php if ($sm['link_konferensi'] != null): ?>
+                                <a href="<?= esc($sm['link_konferensi']); ?>" target="_blank">
+                                    Lihat Link
+                                </a>
+                            <?php else: ?>
+                                -
+                            <?php endif; ?>
+                        </td>
 
-                        <?php if ($modeSempro != null && $modeSempro['mode'] == ASINKRONUS) : ?>
+                    <?php elseif ($modeSempro != null && $modeSempro['mode'] == SINKRONUS_LURING): ?>
+                        <td class="ruangan">
+                        <?= $sm['ruangan'] != null ? esc($sm['ruangan']) : '-'; ?>
+                    </td>
+                    <?php elseif ($modeSempro != null && $modeSempro['mode'] == ASINKRONUS): ?>
+                        <td>
+                            <?php if ($sm['link_video'] != null): ?>
+                                <a href="<?= esc($sm['link_video']); ?>" target="_blank">
+                                    Lihat Video
+                                </a>
+                            <?php else: ?>
+                                -
+                            <?php endif; ?>
+                        </td>
+                    <?php endif; ?>
 
-                            <th>Tanggal Pengumpulan</th>
+                    <?php if ($modeSempro != null && $modeSempro['mode'] != ASINKRONUS): ?>
 
+                        <?php
+                        $reviewer1 = '-';
+                        $reviewer2 = '-';
+
+                        foreach ($dosen as $d) {
+                            if ($d['id'] == $sm['dosen_penguji1']) {
+                                $reviewer1 = $d['inisial'];
+                            }
+
+                            if ($d['id'] == $sm['dosen_penguji2']) {
+                                $reviewer2 = $d['inisial'];
+                            }
+                        }
+                        ?>
+
+                       <td class="dosen_penguji1"
+                        data-id="<?= esc($sm['dosen_penguji1']); ?>">
+                        <?= esc($reviewer1); ?>
+                    </td>
+
+                    <td class="dosen_penguji2"
+                        data-id="<?= esc($sm['dosen_penguji2']); ?>">
+                        <?= esc($reviewer2); ?>
+                    </td>
+                    <?php endif; ?>
+
+                    <td>
+                        <?php if ($sm['status'] == 'TERTUNDA'): ?>
+                            <span class="badge badge-warning">Tertunda</span>
                         <?php else: ?>
-
-                            <th>Tanggal Seminar</th>
-
+                            <span class="badge badge-success">
+                                <?= esc($sm['status']); ?>
+                            </span>
                         <?php endif; ?>
+                    </td>
 
+                    <td style="min-width: 115px; white-space: nowrap;">
 
+                        <!-- Tombol Detail -->
+                        <a href="<?= base_url('Kaprodi/detailSeminarProposal/' . $sm['id']); ?>"
+                           class="btn btn-info btn-sm"
+                           data-toggle="tooltip"
+                           data-placement="top"
+                           title="Detail Seminar">
+                            <i class="fas fa-eye"></i>
+                        </a>
 
-                        <?php if ($modeSempro != null && $modeSempro['mode'] == SINKRONUS_DARING) : ?>
+                        <?php if ($modeSempro != null && $modeSempro['mode'] != ASINKRONUS): ?>
 
-                            <th>Link Konferensi</th>
+                            <?php if ($sm['status'] != 'TERTUNDA'): ?>
 
-                        <?php elseif ($modeSempro != null && $modeSempro['mode'] == SINKRONUS_LURING) : ?>
+                                <button class="btn btn-primary btn-sm"
+                                        data-toggle="tooltip"
+                                        data-placement="top"
+                                        title="Ubah"
+                                        disabled>
+                                    <i class="fas fa-pencil-alt"></i>
+                                </button>
 
-                            <th>Ruangan</th>
-
-                        <?php elseif ($modeSempro != null && $modeSempro['mode'] == ASINKRONUS) : ?>
-
-                            <th>Link Video</th>
-
-                        <?php endif; ?>
-
-
-
-                        <?php if ($modeSempro != null && $modeSempro['mode'] == ASINKRONUS) : ?>
-
-                            <th hidden>Reviewer 1</th>
-
-                            <th hidden>Reviewer 2</th>
-
-                        <?php else: ?>
-
-                            <th>Reviewer 1</th>
-
-                            <th>Reviewer 2</th>
-
-                        <?php endif; ?>
-
-                            
-
-                            <th>Status</th>
-
-                            <th>Komentar</th>
-
-                            <th>Pembuat Komentar</th>
-
-                        <?php if ($modeSempro != null && $modeSempro['mode'] == ASINKRONUS) : ?>
-
-                            <th hidden>Aksi</th>
-
-                        <?php else: ?>
-
-                            <th>Aksi</th>
-
-                        <?php endif; ?>
-
-                        </tr>
-
-                    </thead>
-
-
-
-                    <tbody>
-
-                    <?php $counter = 1; ?>
-
-                    <?php foreach($seminarProposal as $sm): ?>
-
-                        <tr>
-
-                            <td><?= $counter; ?></td>
-
-                            <td class="npm"><?= $sm['npm'] ?></td>
-
-                            <td class="nama"><?= $sm['nama_mahasiswa'] ?></td>
-
-                            <td><?= $sm['judul'] ?></td>
-
-                            <td data-toggle="tooltip" data-placement="top" title="<?= $sm['nama_bidang'] ?>"><?= $sm['inisial_bidang'] ?></td>
-
-                        
-
-                        
-
-                            <td class="tanggal" style="min-width: 8vw"><?= date_format(date_create($sm['tanggal']), 'd-m-Y H:i') ?> WIB</td>
-
-
-
-                        <?php if ($modeSempro != null && $modeSempro['mode'] == SINKRONUS_DARING) : ?>
-
-                            <?php if ($sm['link_konferensi'] == null): ?>
-
-                                <td>-</td>
+                                <button type="button"
+                                        class="btn btn-danger btn-sm"
+                                        data-toggle="tooltip"
+                                        data-placement="top"
+                                        title="Hapus"
+                                        disabled>
+                                    <i class="fa fa-trash"></i>
+                                </button>
 
                             <?php else: ?>
 
-                                <td class="link_konferensi"><a href="<?= $sm['link_konferensi'] ?>">Klik disini!</td>
+                                <!-- Tombol Edit -->
+                                <button class="btn btn-primary btn-sm ubah-jadwal"
+                                        data-toggle="tooltip"
+                                        data-placement="top"
+                                        title="Ubah"
+                                        data-id="<?= $sm['id']; ?>">
+                                    <i class="fas fa-pencil-alt"></i>
+                                </button>
+
+                                <!-- Tombol Hapus -->
+                                <form action="<?= base_url('Kaprodi/deleteJadwalSempro/' . $sm['id']); ?>"
+                                      method="post"
+                                      class="d-inline"
+                                      id="formHapusJadwal">
+
+                                    <button type="submit"
+                                            class="btn btn-danger btn-sm"
+                                            data-toggle="tooltip"
+                                            data-placement="top"
+                                            title="Hapus">
+                                        <i class="fa fa-trash"></i>
+                                    </button>
+                                </form>
 
                             <?php endif; ?>
-
-                        <?php elseif ($modeSempro != null && $modeSempro['mode'] == SINKRONUS_LURING) : ?>
-
-                            <?php if ($sm['ruangan'] == null): ?>
-
-                                <td>-</td>
-
-                            <?php else: ?>
-
-                                <td class="ruangan"><?= $sm['ruangan'] ?></td>
-
-                            <?php endif; ?>
-
-                        <?php elseif ($modeSempro != null && $modeSempro['mode'] == ASINKRONUS) : ?>
-
-                            <?php if ($sm['link_video'] == null): ?>
-
-                                <td>-</td>
-
-                            <?php else: ?>
-
-                                <td class="link_video"><a href="<?= $sm['link_video'] ?>">Klik disini!</td>
-
-                            <?php endif; ?>
-
                         <?php endif; ?>
 
+                    </td>
+                </tr>
+            <?php endforeach; ?>
+        </tbody>
+    </table>
+</div>
 
-
-                        <?php if ($modeSempro != null && $modeSempro['mode'] == ASINKRONUS) : ?>
-
-                            <td hidden>-</td>
-
-                            <td hidden>-</td>
-
-                        <?php else: ?>
-
-                            <?php if ($sm['dosen_penguji1'] == null) : ?>
-
-                                <td>-</td>
-
-                            <?php else: ?>
-
-                                <?php foreach($dosen as $d) : ?>
-
-                                    <?php if ($d['id'] == $sm['dosen_penguji1']) : ?>
-
-                                        <td data-toggle="tooltip" data-placement="top" title="<?= $d['nama'] ?>" class="dosen_penguji1" data-id="<?= $d['id'] ?>"><?= $d['inisial'] ?></td>
-
-                                    <?php endif; ?>
-
-                                <?php endforeach; ?>
-
-                            <?php endif; ?>
-
-                            
-
-
-
-                            <?php if ($sm['dosen_penguji2'] == null): ?>
-
-                                <td>-</td>
-
-                            <?php else: ?>
-
-                                <?php foreach($dosen as $d) : ?>
-
-                                    <?php if ($d['id'] == $sm['dosen_penguji2']) : ?>
-
-                                        <td data-toggle="tooltip" data-placement="top" title="<?= $d['nama'] ?>" class="dosen_penguji2" data-id="<?= $d['id'] ?>"><?= $d['inisial'] ?></td>
-
-                                    <?php endif; ?>
-
-                                <?php endforeach; ?>
-
-                            <?php endif;?>
-
-                        <?php endif; ?>
-
-                        
-
-                            <td><?= $sm['status'] != 'TERTUNDA' ? $sm['status'] : "-" ?></td>
-
-                            <td><?= $sm['komentar'] != null ? $sm['komentar'] : "-" ?></td>
-
-
-
-                        <?php if ($sm['pembuat_komentar'] != null) :?>
-
-                            <?php foreach($dosen as $d) : ?>
-
-                                <?php if ($d['id'] == $sm['pembuat_komentar']) : ?>
-
-                                    <td data-toggle="tooltip" data-placement="top" title="<?= $d['nama'] ?>" class="pembuat_komentar" data-id="<?= $d['id'] ?>"><?= $d['inisial'] ?></td>
-
-                                <?php endif; ?>
-
-                            <?php endforeach; ?>
-
-                        <?php else:?>
-
-                            <td>-</td>
-
-                        <?php endif; ?>
-
-
-
-                        <?php if ($modeSempro != null && $modeSempro['mode'] == ASINKRONUS) : ?>
-
-                            <td hidden>-</td>
-
-                        <?php else: ?>
-
-                            <td style="min-width: 7vw">
-
-                                <?php if ($sm['status'] != 'TERTUNDA'): ?>
-
-                                    <button class="btn btn-primary" data-toggle="tooltip" data-placement="top" title="Ubah" disabled><i class="fas fa-pencil-alt"></i></button>
-
-                                    <button type="button" class="btn btn-danger" data-toggle="tooltip" data-placement="top" title="Hapus" disabled><i class="fa fa-trash"></i></button>
-
-                                <?php else: ?>
-
-                                    <button class="btn btn-primary ubah-jadwal" data-toggle="tooltip" data-placement="top" title="Ubah" data-id="<?= $sm['id'] ?>"><i class="fas fa-pencil-alt"></i></button>
-
-                                    <form action="<?= base_url("Kaprodi/deleteJadwalSempro/" . $sm['id']) ?>" method="post" class="d-inline" id="formHapusJadwal">
-
-                                        <button type="submit" class="btn btn-danger" data-toggle="tooltip" data-placement="top" title="Hapus"><i class="fa fa-trash"></i></button>
-
-                                    </form>
-
-                                <?php endif; ?>
-
-                            </td>
-
-                        <?php endif; ?>
-
-                        </tr>
-
-                        <?php $counter++; ?>
-
-                    <?php endforeach; ?>
-
-                    </tbody>
-
-                </table>
-
-            </div>
-
-        </div>
-
-    </div>
 
 
 
@@ -715,7 +646,11 @@
 
                                     <label for="mahasiswa">Mahasiswa</label>
 
-                                    <input class="form-control" id="mahasiswa" name="mahasiswa" type="text" disabled>
+                                    <input class="form-control"
+                                        id="mahasiswa"
+                                        name="mahasiswa"
+                                        type="text"
+                                        readonly>
 
                                 </div>
 

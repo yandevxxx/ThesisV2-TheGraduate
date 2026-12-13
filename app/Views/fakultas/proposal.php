@@ -167,6 +167,16 @@
                                             <button class="btn btn-primary" type="submit" data-toggle="tooltip" title="Unduh" data-placement="top"><i class="fas fa-download"></i></button>
                                         </form>
                                     <?php endif; ?>
+                                    <?php if (!empty($p['file_proposal_revisi'])): ?>
+                                        <a class="btn btn-outline-primary btn-sm mt-1"
+                                            href="<?= base_url('Mahasiswa/tinjauDokumenRevisi/' . $p['id'] . '/proposal') ?>"
+                                            target="_blank" rel="noopener">Tinjau Revisi</a>
+                                    <?php endif; ?>
+                                    <?php if (!empty($p['file_keterangan_revisi'])): ?>
+                                        <a class="btn btn-outline-info btn-sm mt-1"
+                                            href="<?= base_url('Mahasiswa/tinjauDokumenRevisi/' . $p['id'] . '/keterangan') ?>"
+                                            target="_blank" rel="noopener">Tinjau Keterangan</a>
+                                    <?php endif; ?>
 
                                 </td>
 

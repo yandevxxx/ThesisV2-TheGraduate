@@ -690,4 +690,25 @@ public function getMahasiswaBelumDapatSidangByProdi($idProdi) {
 
     }
 
+    public function getEmailMahasiswaAktifByProdi($idProdi)
+{
+    if (empty($idProdi)) {
+        return [];
+    }
+
+    // Pastikan ID prodi selalu berbentuk array
+    $idProdi = (array) $idProdi;
+
+    return $this->db->table('mahasiswa m')
+        ->distinct()
+        ->select('m.nama, m.email')
+        ->join('akun a', 'a.email = m.email', 'inner')
+        ->whereIn('m.id_prodi', $idProdi)
+        ->where('a.status', 'ACTIVE')
+        ->where('m.email IS NOT NULL')
+        ->where('m.email !=', '')
+        ->get()
+        ->getResultArray();
+}
+
 }

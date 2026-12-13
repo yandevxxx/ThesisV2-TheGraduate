@@ -1022,7 +1022,7 @@
 
             <div class="col-lg-12 my-2 d-flex justify-content-end">
 
-                <a class="btn btn-secondary mr-2" role="button" href="<?= base_url("fakultas/skripsi") ?>">Kembali</a>
+                <a href="<?= esc($returnUrl ?? base_url('fakultas/skripsi')) ?>"class="btn btn-secondary">Kembali</a>
 
             </div>
 

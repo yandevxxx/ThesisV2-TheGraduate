@@ -28,46 +28,85 @@ class SkripsiModel extends Model
 
 
 
-    public function getSkripsiByNpm($npm) {
+    
+public function getSkripsiByNpm($npm)
+{
+    $db = \Config\Database::connect();
 
-        $db = \Config\Database::connect();
+    $sql = "SELECT
+        s.id,
+        s.judul,
+        s.sumber,
+        s.sifat,
+        s.npm,
+        s.id_bidang,
+        s.file_skripsi,
+        s.jenis,
+        s.klien,
 
-        $sql = "SELECT s.id, s.judul, s.sumber, s.sifat, s.npm, s.id_bidang, s.file_skripsi, s.jenis, s.klien,
+        pr.sumber AS sumber_proposal,
 
-        b.inisial as inisial_bidang, b.nama as nama_bidang, 
+        CASE
+            WHEN pr.sumber = 'Dosen' THEN pr.nama_dosen_sumber
+            WHEN pr.sumber = 'Eksternal' THEN pr.nama_institusi
+            ELSE '-'
+        END AS detail_sumber,
 
-        s.status, d1.nama as nama_p1, d2.nama as nama_p2, dagama.nama as nama_pagama, 
+        pr.jenis_skripsi AS jenis_skripsi_proposal,
 
-        d1.inisial as inisial_p1, d2.inisial as inisial_p2, dagama.inisial as inisial_pagama
+        b.inisial AS inisial_bidang,
+        b.nama AS nama_bidang,
 
-        from skripsi as s
+        s.status,
 
-        inner join bidang as b on b.id = s.id_bidang
+        d1.nama AS nama_p1,
+        d2.nama AS nama_p2,
+        dagama.nama AS nama_pagama,
 
-        left join pembimbing as p1 on p1.id_skripsi = s.id
+        d1.inisial AS inisial_p1,
+        d2.inisial AS inisial_p2,
+        dagama.inisial AS inisial_pagama
 
-        left join pembimbing as p2 on p2.id_skripsi = s.id
+    FROM skripsi AS s
 
-        left join pembimbing as pagama on pagama.id_skripsi = s.id
+    INNER JOIN bidang AS b
+        ON b.id = s.id_bidang
 
-        left join dosen as d1 on d1.id = p1.id_dosen
+    LEFT JOIN proposal AS pr
+        ON pr.id = (
+            SELECT MAX(p2.id)
+            FROM proposal AS p2
+            WHERE p2.npm = s.npm
+              AND p2.kode_semester = s.kode_semester
+              AND p2.status IN ('DITERIMA', 'REVISI')
+        )
 
-        left join dosen as d2 on d2.id = p2.id_dosen
+    LEFT JOIN pembimbing AS p1
+        ON p1.id_skripsi = s.id
+        AND p1.role = 'Pembimbing Ilmu 1'
 
-        left join dosen as dagama on dagama.id = pagama.id_dosen
+    LEFT JOIN pembimbing AS p2
+        ON p2.id_skripsi = s.id
+        AND p2.role = 'Pembimbing Ilmu 2'
 
-        where s.npm = ? and
+    LEFT JOIN pembimbing AS pagama
+        ON pagama.id_skripsi = s.id
+        AND pagama.role = 'Pembimbing Agama'
 
-        (p1.role = 'Pembimbing Ilmu 1' or p1.role is null) and
+    LEFT JOIN dosen AS d1
+        ON d1.id = p1.id_dosen
 
-        (p2.role = 'Pembimbing Ilmu 2' or p2.role is null) and
+    LEFT JOIN dosen AS d2
+        ON d2.id = p2.id_dosen
 
-        (pagama.role = 'Pembimbing Agama' or pagama.role is null)";
+    LEFT JOIN dosen AS dagama
+        ON dagama.id = pagama.id_dosen
 
-        $result = $db->query($sql, [$npm]);
+    WHERE s.npm = ?";
 
-        return $result->getResultArray();
+    $result = $db->query($sql, [$npm]);
 
+    return $result->getResultArray();
     }
 
 
@@ -412,63 +451,86 @@ class SkripsiModel extends Model
 
 
 
-    public function getDetailSkripsiById($idSkripsi) {
+    
+public function getDetailSkripsiById($idSkripsi)
+{
+    $db = \Config\Database::connect();
 
-        $db = \Config\Database::connect();
+    $sql = "SELECT
+        s.*,
 
-        $sql = "SELECT s.*, 
+        pr.sumber AS sumber_proposal,
 
-        (select pro.jenis_skripsi from proposal as pro where pro.npm = s.npm and pro.kode_semester = s.kode_semester and pro.status = 'DITERIMA') as rekomendasi_jenis,
+        CASE
+            WHEN pr.sumber = 'Dosen' THEN pr.nama_dosen_sumber
+            WHEN pr.sumber = 'Eksternal' THEN pr.nama_institusi
+            ELSE NULL
+        END AS detail_sumber,
 
-        d1.nama as nama_pembimbing1, d1.inisial as inisial_pembimbing1, 
+        pr.jenis_skripsi AS jenis_skripsi_proposal,
+        pr.rekomendasi_jenis_skripsi AS rekomendasi_jenis,
 
-        d2.nama as nama_pembimbing2, d2.inisial as inisial_pembimbing2,
+        d1.nama AS nama_pembimbing1,
+        d1.inisial AS inisial_pembimbing1,
 
-        d3.nama as nama_pembimbing3, d3.inisial as inisial_pembimbing3,
+        d2.nama AS nama_pembimbing2,
+        d2.inisial AS inisial_pembimbing2,
 
-        (select count(cb.id) from catatan_bimbingan as cb where cb.id_pembimbing = p1.id and cb.status = 'DISETUJUI') as total_bimbingan1,
+        d3.nama AS nama_pembimbing3,
+        d3.inisial AS inisial_pembimbing3,
 
-        (select count(cb.id) from catatan_bimbingan as cb where cb.id_pembimbing = p2.id and cb.status = 'DISETUJUI') as total_bimbingan2,
+        (
+            SELECT COUNT(cb.id)
+            FROM catatan_bimbingan AS cb
+            WHERE cb.id_pembimbing = p1.id
+            AND cb.status = 'DISETUJUI'
+        ) AS total_bimbingan1,
 
-        (select count(cb.id) from catatan_bimbingan as cb where cb.id_pembimbing = p3.id and cb.status = 'DISETUJUI') as total_bimbingan3
+        (
+            SELECT COUNT(cb.id)
+            FROM catatan_bimbingan AS cb
+            WHERE cb.id_pembimbing = p2.id
+            AND cb.status = 'DISETUJUI'
+        ) AS total_bimbingan2,
 
-        from skripsi as s
+        (
+            SELECT COUNT(cb.id)
+            FROM catatan_bimbingan AS cb
+            WHERE cb.id_pembimbing = p3.id
+            AND cb.status = 'DISETUJUI'
+        ) AS total_bimbingan3
 
-        left join pembimbing as p1 on p1.id_skripsi = s.id
+        FROM skripsi AS s
 
-        left join pembimbing as p2 on p2.id_skripsi = s.id
+        LEFT JOIN proposal AS pr ON pr.id = (
+            SELECT MAX(pro.id)
+            FROM proposal AS pro
+            WHERE pro.npm = s.npm
+            AND pro.kode_semester = s.kode_semester
+            AND pro.status IN ('DITERIMA', 'REVISI')
+        )
 
-        left join pembimbing as p3 on p3.id_skripsi = s.id
+        LEFT JOIN pembimbing AS p1
+            ON p1.id_skripsi = s.id
+            AND p1.role = 'Pembimbing Ilmu 1'
 
-        left join dosen as d1 on d1.id = p1.id_dosen
+        LEFT JOIN pembimbing AS p2
+            ON p2.id_skripsi = s.id
+            AND p2.role = 'Pembimbing Ilmu 2'
 
-        left join dosen as d2 on d2.id = p2.id_dosen
+        LEFT JOIN pembimbing AS p3
+            ON p3.id_skripsi = s.id
+            AND p3.role = 'Pembimbing Agama'
 
-        left join dosen as d3 on d3.id = p3.id_dosen
+        LEFT JOIN dosen AS d1 ON d1.id = p1.id_dosen
+        LEFT JOIN dosen AS d2 ON d2.id = p2.id_dosen
+        LEFT JOIN dosen AS d3 ON d3.id = p3.id_dosen
 
-        where s.id = ? and
+        WHERE s.id = ?";
 
-        (p1.role = 'Pembimbing Ilmu 1' or p1.role is NULL) and
+    return $db->query($sql, [$idSkripsi])->getRowArray();
+}
 
-        (p2.role = 'Pembimbing Ilmu 2'or p2.role is NULL) and
-
-        (p3.role = 'Pembimbing Agama' or p3.role is NULL)
-
-        ";
-
-        $result = $db->query($sql, [$idSkripsi]);
-
-        if (count($result->getResultArray()) == 0) {
-
-            return null;
-
-        }
-
-
-
-        return $result->getResultArray()[0];
-
-    }
 
     // [FITUR BARU] Mengambil Statistik Beban Kerja Dosen
     public function getStatistikBimbingan($idDosen) {
@@ -509,6 +571,116 @@ class SkripsiModel extends Model
             'prasidang' => $prasidang,
             'sidang' => $sidang,
             'total' => $sempro + $prasidang + $sidang
+        ];
+    }
+
+
+    /**
+     * Mengambil progres tahapan skripsi mahasiswa pada semester aktif.
+     * current_step bernilai 1-9 dan checkbox dibuat kumulatif di view.
+     */
+    public function getThesisProgress($npm)
+    {
+        $skripsi = $this->getMahasiswaLastSkripsi($npm);
+
+        if (!$skripsi) {
+            return [
+                'skripsi' => null,
+                'current_step' => 0,
+                'tahapan' => [
+                    "Penyusunan", "Draft Proposal", "Jadwal Sempro", "Judul Final",
+                    "Draft Prasidang", "Pra Sidang", "Draft Sidang", "Jadwal Sidang", "Sidang Akhir"
+                ]
+            ];
+        }
+
+        $db = \Config\Database::connect();
+        $idSkripsi = $skripsi['id'];
+        $kodeSemester = $skripsi['kode_semester'];
+
+        // Proposal mahasiswa pada semester skripsi yang aktif.
+        $proposal = $db->query(
+            "SELECT * FROM proposal WHERE npm = ? AND kode_semester = ? ORDER BY id DESC LIMIT 1",
+            [$npm, $kodeSemester]
+        )->getRowArray();
+
+        $hasDraftProposal = !empty($proposal['file_proposal']);
+        // jika statusnya DITERIMA atau REVISI.
+        $proposalAccepted = isset($proposal['status'])&& in_array($proposal['status'], ['DITERIMA', 'REVISI'], true);
+
+        // Jadwal Sempro tersimpan melalui id_proposal.
+        $hasSemproSchedule = false;
+        if ($proposal) {
+            $hasSemproSchedule = (bool) $db->query(
+                "SELECT id FROM seminar_proposal WHERE id_proposal = ? LIMIT 1",
+                [$proposal['id']]
+            )->getRowArray();
+        }
+
+        // Pengajuan Prasidang.
+        $pengajuanPrasidang = $db->query(
+            "SELECT * FROM pengajuan_prasidang WHERE id_skripsi = ? ORDER BY id DESC LIMIT 1",
+            [$idSkripsi]
+        )->getRowArray();
+        $hasDraftPrasidang = !empty($pengajuanPrasidang['file_draft']);
+        $prasidangApproved = isset($pengajuanPrasidang['status']) && $pengajuanPrasidang['status'] === 'DISETUJUI';
+
+        // Pelaksanaan / hasil Prasidang.
+        $seminarPrasidang = $db->query(
+            "SELECT * FROM seminar_prasidang WHERE id_skripsi = ? ORDER BY id DESC LIMIT 1",
+            [$idSkripsi]
+        )->getRowArray();
+        $hasPrasidang = !empty($seminarPrasidang)
+            && isset($seminarPrasidang['status'])
+            && $seminarPrasidang['status'] !== 'TERTUNDA';
+
+        // Pengajuan Sidang.
+        $pengajuanSidang = $db->query(
+            "SELECT * FROM pengajuan_sidang WHERE id_skripsi = ? ORDER BY id DESC LIMIT 1",
+            [$idSkripsi]
+        )->getRowArray();
+        $hasDraftSidang = !empty($pengajuanSidang['file_draft_final']);
+        $sidangApproved = isset($pengajuanSidang['status']) && $pengajuanSidang['status'] === 'DISETUJUI';
+
+        // Jadwal dan hasil Sidang Skripsi.
+        $sidang = $db->query(
+            "SELECT * FROM sidang_skripsi WHERE id_skripsi = ? ORDER BY id DESC LIMIT 1",
+            [$idSkripsi]
+        )->getRowArray();
+        $hasSidangSchedule = !empty($sidang['tanggal']);
+        $sidangLulus = isset($sidang['status']) && $sidang['status'] === 'LULUS';
+
+        // Tahap yang sudah tercapai. Progres bersifat kumulatif.
+        $completed = [
+            1 => true, // Data skripsi sudah terbentuk.
+            2 => $hasDraftProposal,
+            3 => $hasSemproSchedule,
+            4 => $proposalAccepted,
+            5 => $hasDraftPrasidang,
+            6 => $hasPrasidang,
+            7 => $hasDraftSidang,
+            8 => $hasSidangSchedule,
+            9 => $sidangLulus || (isset($skripsi['status']) && $skripsi['status'] === 'Lulus')
+        ];
+
+        // Cari tahap tertinggi yang tercapai secara berurutan.
+        $currentStep = 0;
+        for ($i = 1; $i <= 9; $i++) {
+            if (!empty($completed[$i])) {
+                $currentStep = $i;
+            } else {
+                break;
+            }
+        }
+
+        return [
+            'skripsi' => $skripsi,
+            'current_step' => $currentStep,
+            'tahapan' => [
+                "Penyusunan", "Draft Proposal", "Jadwal Sempro", "Judul Final",
+                "Draft Prasidang", "Pra Sidang", "Draft Sidang", "Jadwal Sidang", "Sidang Akhir"
+            ],
+            'progress_detail' => $completed
         ];
     }
 

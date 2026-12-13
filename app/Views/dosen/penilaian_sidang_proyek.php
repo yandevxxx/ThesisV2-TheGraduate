@@ -78,7 +78,7 @@
                     <label for="bidang">Bidang</label>
 
                     <input class="form-control" id="bidang" name="bidang"
-                        value="<?= $detailSidangSkripsi['nama_bidang'] ?>" disabled>
+                        value="<?= esc($detailSidangSkripsi['nama_bidang'] ?? '-') ?>" disabled>
 
                 </div>
 
@@ -265,65 +265,88 @@
                 <h4 class="text-center">Penilaian Sidang</h4>
 
             </div>
+           
 
-            <div class="table-responsive">
-                <table class="table table-striped table-bordered table-hover" id="tableRubrik" cellspacing="0">
-                    <thead>
-                        <tr>
-                            <th class="text-center align-middle">No</th>
-                            <th class="text-center align-middle">Cakupan</th>
-                            <th class="text-center align-middle">Bobot</th>
-                            <th class="text-center align-middle" colspan="12">Indikator</th>
-                            <th class="text-center align-middle">Nilai</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <form action="<?= base_url("dosen/insertNilaiSidangSkripsiN") ?>" method="post"
-                            id="formPenilaianSidang">
+<form action="<?= base_url("dosen/insertNilaiSidangSkripsiN") ?>" method="post"
+    id="formPenilaianSidang">
 
-                            <input type="hidden" value="<?= $dataAkun['id'] ?>" name="id_penilai">
-                            <input type="hidden" value="<?= $peranPenilai ?>" name="peran_penilai">
-                            <input type="hidden" value="<?= $detailSidangSkripsi['id'] ?>" name="id_sidang_skripsi">
-                            <input type="hidden" value="<?= $detailSidangSkripsi['jenis_skripsi'] ?>"
-                                name="jenis_skripsi">
+    <input type="hidden" value="<?= $dataAkun['id'] ?>" name="id_penilai">
+    <input type="hidden" value="<?= $peranPenilai ?>" name="peran_penilai">
+    <input type="hidden" value="<?= $detailSidangSkripsi['id'] ?>" name="id_sidang_skripsi">
+    <input type="hidden" value="<?= $detailSidangSkripsi['jenis_skripsi'] ?>" name="jenis_skripsi">
 
-                            <?php $counter = 1; ?>
-                            <?php foreach ($rubrik as $rub): ?>
-                                <tr>
-                                    <td class="text-center align-middle">
-                                        <?= $counter++; ?>
-                                    </td>
-                                    <td class="align-middle">
-                                        <?= $rub['deskripsi'] ?>
-                                    </td>
-                                    <td class="text-center align-middle">
-                                        <?= $rub['bobot'] ?>%
-                                    </td>
-                                    <?php $arrIndikator = explode(";", $rub['indikator']); ?>
-                                    <?php foreach ($arrIndikator as $b): ?>
-                                        <td class="text-center align-middle" colspan="<?= 12 / count($arrIndikator) ?>">
-                                            <p class="mb-1"><?= explode("~", $b)[0] ?></p>
-                                            <small><?= explode("~", $b)[1] ?></small>
-                                        </td>
-                                    <?php endforeach; ?>
-                                    <td class="text-center align-middle">
-                                        <?php $indexNilai = array_search($rub['urutan'], array_column($nilaiSaatIni, 'id_rubrik')) ?>
+    <div class="table-responsive">
+        <table class="table table-striped table-bordered table-hover" id="tableRubrik" cellspacing="0">
+            <thead>
+                <tr>
+                    <th class="text-center align-middle">No</th>
+                    <th class="text-center align-middle">Cakupan</th>
+                    <th class="text-center align-middle">Bobot</th>
+                    <th class="text-center align-middle" colspan="12">Indikator</th>
+                    <th class="text-center align-middle">Nilai</th>
+                </tr>
+            </thead>
 
-                                        <input type="number" name="nilai_<?= $rub["urutan"] ?>" min="0" max="100" step="1"
-                                            value="<?= $indexNilai >= 0 && $indexNilai !== false ? $nilaiSaatIni[$indexNilai]['nilai'] : "" ?>"
-                                            required>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                            <tr>
-                                <td colspan="17" style="text-align: center">
-                                    <button type="submit" class="btn btn-primary">Simpan</button>
-                                </td>
-                            </tr>
-                        </form>
-                    </tbody>
-                </table>
-            </div>
+            <tbody>
+                <?php $counter = 1; ?>
+
+                <?php foreach ($rubrik as $rub): ?>
+                    <tr>
+                        <td class="text-center align-middle">
+                            <?= $counter++; ?>
+                        </td>
+
+                        <td class="align-middle">
+                            <?= $rub['deskripsi'] ?>
+                        </td>
+
+                        <td class="text-center align-middle">
+                            <?= $rub['bobot'] ?>%
+                        </td>
+
+                        <?php $arrIndikator = explode(";", $rub['indikator']); ?>
+
+                        <?php foreach ($arrIndikator as $b): ?>
+                            <td class="text-center align-middle"
+                                colspan="<?= 12 / count($arrIndikator) ?>">
+                                <p class="mb-1"><?= explode("~", $b)[0] ?></p>
+                                <small><?= explode("~", $b)[1] ?></small>
+                            </td>
+                        <?php endforeach; ?>
+
+                        <td class="text-center align-middle">
+                            <?php
+                            $indexNilai = array_search(
+                                $rub['urutan'],
+                                array_column($nilaiSaatIni, 'id_rubrik')
+                            );
+                            ?>
+
+                            <input
+                                type="number"
+                                name="nilai_<?= $rub['urutan'] ?>"
+                                min="0"
+                                max="100"
+                                step="1"
+                                value="<?= $indexNilai !== false ? $nilaiSaatIni[$indexNilai]['nilai'] : '' ?>"
+                                required>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+
+<tr>
+    <td colspan="16" style="text-align: center">
+        <button type="submit" class="btn btn-primary">
+            Simpan
+        </button>
+    </td>
+</tr>
+</tbody>
+</table>
+</div>
+</form>
+
+
 
 
             <div class="col-lg-12 mb-3">

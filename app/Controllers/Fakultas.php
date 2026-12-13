@@ -25,6 +25,15 @@ class Fakultas extends BaseController
     protected $dashboardModel;
     protected $semproModel;
 
+
+    // MODE TESTING EMAIL
+// true  = email hanya dikirim ke alamat testing
+// false = email dikirim ke mahasiswa aktif sesuai prodi
+private $modeTestingEmail = true;
+
+private $emailTesting = 'khansanabilah541@gmail.com';
+
+
     public function __construct()
     {
         $this->kalenderSkripsiModel = new \App\Models\KalenderSkripsiModel();
@@ -297,6 +306,107 @@ class Fakultas extends BaseController
         return redirect()->to(base_url('fakultas/dashboard'));
     }
 
+    
+
+
+public function jalurKelulusanMahasiswa()
+{
+    if (!$this->authenticate(["fakultas"])) {
+        return redirect()->to(base_url("unauthorized.php"));
+    }
+
+    $db = \Config\Database::connect();
+
+    // Ambil daftar semester untuk dropdown.
+    $semesterList = $this->semesterModel
+        ->orderBy("status", "ASC")
+        ->orderBy("kode", "DESC")
+        ->findAll();
+
+    // Ambil semester yang dipilih atau semester aktif.
+    $selectedSemester = $this->request->getGet("semester");
+    $currentSemester = $this->semesterModel->getActiveSemester();
+
+    if ($selectedSemester !== null && $selectedSemester !== '') {
+        $currentSemester = $this->semesterModel->find($selectedSemester);
+
+        if (!$currentSemester) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+    }
+
+    $daftarJalurKelulusan = [];
+
+    // Ambil mahasiswa yang memiliki Proposal pada semester terpilih.
+    if ($currentSemester !== null) {
+        $daftarJalurKelulusan = $db->query("
+            SELECT
+                m.npm,
+                m.nama,
+                m.angkatan,
+                ps.nama AS prodi,
+                p.kode_semester AS semester_pengajuan
+            FROM mahasiswa m
+            INNER JOIN (
+                SELECT npm, MAX(id) AS id_proposal
+                FROM proposal
+                WHERE kode_semester = ?
+                GROUP BY npm
+            ) data_proposal ON data_proposal.npm = m.npm
+            INNER JOIN proposal p ON p.id = data_proposal.id_proposal
+            LEFT JOIN program_studi ps ON ps.id = m.id_prodi
+            ORDER BY m.angkatan DESC, m.nama ASC
+        ", [$currentSemester['kode']])->getResultArray();
+    }
+
+    $hasilJalurKelulusan = [];
+
+    foreach ($daftarJalurKelulusan as $mahasiswa) {
+
+        $angkatan = (int) $mahasiswa['angkatan'];
+        $kodeSemester = $mahasiswa['semester_pengajuan'];
+
+        if (empty($kodeSemester) || $angkatan <= 0) {
+            $mahasiswa['jalur_kelulusan'] = 'Belum ditentukan';
+        } else {
+            $bagianSemester = explode('-', $kodeSemester);
+
+            if (count($bagianSemester) !== 2) {
+                $mahasiswa['jalur_kelulusan'] = 'Belum ditentukan';
+            } else {
+                $tahunAkademik = (int) $bagianSemester[0];
+                $semester = (int) $bagianSemester[1];
+
+                $totalSemester =
+                    (($tahunAkademik - $angkatan) * 2) + $semester;
+
+                if ($totalSemester === 7) {
+                    $mahasiswa['jalur_kelulusan'] = '3,5 Tahun';
+                } elseif ($totalSemester === 8) {
+                    $mahasiswa['jalur_kelulusan'] = '4 Tahun';
+               } elseif ($totalSemester > 8) {
+                    $mahasiswa['jalur_kelulusan'] = 'Melebihi 4 Tahun';
+                } else {
+                    $mahasiswa['jalur_kelulusan'] = 'Belum ditentukan';
+                }
+            }
+        }
+
+        $hasilJalurKelulusan[] = $mahasiswa;
+    }
+
+    $data = [
+        "title" => "Jalur Kelulusan Mahasiswa",
+        "daftarJalurKelulusan" => $hasilJalurKelulusan,
+        "semesterList" => $semesterList,
+        "currentSemester" => $currentSemester
+    ];
+
+    return view("fakultas/jalur_kelulusan_mahasiswa", $data);
+}
+
+
+
     public function semester()
     {
          
@@ -516,6 +626,63 @@ class Fakultas extends BaseController
             return view("fakultas/hasil_sempro", $data);
         }
 
+        public function hasilSidangSkripsiList()
+{
+    // Memastikan hanya Fakultas yang dapat mengakses.
+    if (!$this->authenticate(["fakultas"])) {
+        return redirect()->to(base_url("unauthorized.php"));
+    }
+
+    // Mengambil data Fakultas dari sesi login.
+    $userSession = session()->get("user_session");
+    $dataFakultas = $this->fakultasModel->find($userSession['id'] ?? null);
+
+    if (!$dataFakultas) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
+
+    // Mengambil semester yang dipilih atau semester aktif.
+    $kodeSemester = $this->request->getGet("semester");
+
+    $currentSemester = $this->semesterModel->getActiveSemester();
+
+    if ($kodeSemester !== null && $kodeSemester !== '') {
+        $currentSemester = $this->semesterModel->find($kodeSemester);
+
+        if (!$currentSemester) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+    }
+
+    // Mengambil hasil Sidang Skripsi berdasarkan semester.
+    $hasilSidangSkripsi = [];
+
+if ($currentSemester !== null) {
+    $hasilSidangSkripsi = $this->sidangSkripsiModel
+        ->getAllSidangSkripsiByFakultasAndKodeSemester(
+            $dataFakultas['id'],
+            $currentSemester['kode']
+        );
+}
+
+    // Mengambil daftar semester untuk filter.
+    $allSemester = $this->semesterModel
+        ->orderBy("status", "ASC")
+        ->orderBy("kode", "DESC")
+        ->get()
+        ->getResultArray();
+
+    $data = [
+        "title" => "Hasil Sidang Skripsi",
+        "hasilSidangSkripsi" => $hasilSidangSkripsi,
+        "semesterList" => $allSemester,
+        "currentSemester" => $currentSemester,
+        "dataFakultas" => $dataFakultas
+    ];
+
+    return view("fakultas/hasil_sidang_skripsi_list", $data);
+}
+
         
         public function proposal()
     {
@@ -664,6 +831,20 @@ class Fakultas extends BaseController
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
+        $returnUrl = $this->request->getGet('return');
+
+            $defaultReturnUrl = base_url('fakultas/skripsi');
+
+            // Hanya izinkan kembali ke halaman rekapitulasi yang ditentukan
+            $allowedReturnUrl = base_url('fakultas/hasil-sidang-skripsi');
+
+            if (
+                !is_string($returnUrl) ||
+                strpos($returnUrl, $allowedReturnUrl) !== 0
+            ) {
+                $returnUrl = $defaultReturnUrl;
+            }
+
 
         $mahasiswa = $this->mahasiswaModel->find($lastSkripsi['npm']);
         $prodi = $this->prodiModel->find($mahasiswa['id_prodi']);
@@ -679,13 +860,13 @@ class Fakultas extends BaseController
         $semester = explode("-", $lastSkripsi['kode_semester'])[1];
 
         if ($tahunAkademik <= BATAS_TAHUN_AKADEMIK_LAMA && $semester <= BATAS_SEMESTER_LAMA) {
-            return $this->hasilSidangSkripsiOld($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi);
+            return $this->hasilSidangSkripsiOld($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi, $returnUrl);
         } else {
-            return $this->hasilSidangSkripsiNew($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi);
+            return $this->hasilSidangSkripsiNew($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi, $returnUrl);
         }
     }
 
-    private function hasilSidangSkripsiOld($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi)
+    private function hasilSidangSkripsiOld($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi, $returnUrl)
     {
         $idSidangSkripsi = $sidangSkripsi['id'];
 
@@ -715,12 +896,13 @@ class Fakultas extends BaseController
             'nilaiPembimbing2' => $nilaiPembimbing2,
             'nilaiPembimbingAgama' => $nilaiPembimbingAgama,
             'nilaiPenguji' => $nilaiPenguji,
+            'returnUrl' => $returnUrl,
         ];
 
         return view("fakultas/hasil_sidang_skripsi", $data);
     }
 
-    private function hasilSidangSkripsiNew($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi)
+    private function hasilSidangSkripsiNew($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi, $returnUrl)
     {
         $idSidangSkripsi = $sidangSkripsi['id'];
         $detailSidangSkripsi = $this->sidangSkripsiModel->getDetailSidangSkripsiById($idSidangSkripsi);
@@ -730,13 +912,29 @@ class Fakultas extends BaseController
         }
 
         if ($lastSkripsi['jenis'] == JENIS_SKRIPSI_REGULER) {
-            return $this->hasilSidangSkripsiNonProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi);
-        } else {
-            return $this->hasilSidangSkripsiProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi);
-        }
+    return $this->hasilSidangSkripsiNonProyek(
+        $idSidangSkripsi,
+        $sidangSkripsi,
+        $lastSkripsi,
+        $detailSidangSkripsi,
+        $mahasiswa,
+        $prodi,
+        $returnUrl
+    );
+} else {
+    return $this->hasilSidangSkripsiProyek(
+        $idSidangSkripsi,
+        $sidangSkripsi,
+        $lastSkripsi,
+        $detailSidangSkripsi,
+        $mahasiswa,
+        $prodi,
+        $returnUrl
+    );
+}
     }
 
-    private function hasilSidangSkripsiNonProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi)
+    private function hasilSidangSkripsiNonProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi, $returnUrl)
     {
         $nilaiPenguji = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['dosen_penguji'], 'Dosen Penguji', $sidangSkripsi["id"]);
         $nilaiPembimbing1 = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['id_pembimbing1'], 'Pembimbing Ilmu 1', $sidangSkripsi["id"]);
@@ -767,12 +965,13 @@ class Fakultas extends BaseController
             'nilaiPenguji' => $nilaiPenguji,
             'rubrikNilai' => $rubrikNilai,
             'avgNilai' => $rataRataNilai,
+            'returnUrl' => $returnUrl,
         ];
 
         return view("fakultas/hasil_sidang_skripsi_non_proyek", $data);
     }
 
-    private function hasilSidangSkripsiProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi)
+    private function hasilSidangSkripsiProyek($idSidangSkripsi, $sidangSkripsi, $lastSkripsi, $detailSidangSkripsi, $mahasiswa, $prodi, $returnUrl)
     {
         $nilaiPenguji = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['dosen_penguji'], 'Penguji', $sidangSkripsi["id"]);
         $nilaiPembimbing = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['id_pembimbing1'], 'Pembimbing Ilmu', $sidangSkripsi["id"]);
@@ -804,10 +1003,107 @@ class Fakultas extends BaseController
             'rubrikKlien' => $rubrikKlien,
             'totalBobot' => $totalBobot,
             'totalNilai' => $totalNilai,
+            'returnUrl' => $returnUrl,
         ];
 
         return view("fakultas/hasil_sidang_skripsi_proyek", $data);
     }
+private function kirimNotifikasiKalender(
+    $idProdi,
+    $namaKegiatan,
+    $jenisKegiatan,
+    $tanggalMulai,
+    $tanggalSelesai,
+    $status
+) {
+    // MODE TESTING: hanya kirim ke email milik sendiri
+    if ($this->modeTestingEmail) {
+
+        $mahasiswa = [
+            [
+                'nama' => 'Testing',
+                'email' => $this->emailTesting
+            ]
+        ];
+
+    } else {
+
+        // MODE PRODUKSI: ambil mahasiswa aktif berdasarkan prodi
+        $mahasiswa = $this->mahasiswaModel
+            ->getEmailMahasiswaAktifByProdi($idProdi);
+    }
+
+    if (empty($mahasiswa)) {
+        log_message(
+            'warning',
+            'Tidak ada penerima notifikasi untuk prodi: ' . implode(',', (array) $idProdi)
+        );
+
+        return;
+    }
+
+    $email = \Config\Services::email();
+
+    $berhasil = 0;
+    $gagal = 0;
+
+    foreach ($mahasiswa as $mhs) {
+
+        $email->clear(true);
+
+        $email->setTo($mhs['email']);
+
+        $email->setSubject(
+            'Pemberitahuan Jadwal ' . $namaKegiatan
+        );
+
+        $namaPenerima = esc($mhs['nama']);
+        $namaKegiatanEmail = esc($namaKegiatan);
+        $jenisKegiatanEmail = esc($jenisKegiatan ?? '-');
+        $tanggalMulaiEmail = esc($tanggalMulai);
+        $tanggalSelesaiEmail = esc($tanggalSelesai);
+        $statusEmail = esc($status);
+
+        $pesan = "
+            <h3>Pemberitahuan Kalender Skripsi</h3>
+
+            <p>Halo {$namaPenerima},</p>
+
+            <p>Berikut informasi jadwal kegiatan skripsi:</p>
+
+            <p><b>Status:</b> {$statusEmail}</p>
+            <p><b>Kegiatan:</b> {$namaKegiatanEmail}</p>
+            <p><b>Jenis:</b> {$jenisKegiatanEmail}</p>
+            <p><b>Tanggal Mulai:</b> {$tanggalMulaiEmail}</p>
+            <p><b>Tanggal Selesai:</b> {$tanggalSelesaiEmail}</p>
+
+            <p>Silakan perhatikan informasi jadwal tersebut melalui sistem Thesis-NG.</p>
+
+            <p>Salam,<br>TheSIS Graduate</p>
+        ";
+
+        $email->setMessage($pesan);
+
+        if ($email->send()) {
+            $berhasil++;
+        } else {
+            $gagal++;
+
+            log_message(
+                'error',
+                'Gagal mengirim notifikasi kalender ke: ' . $mhs['email']
+            );
+        }
+    }
+
+    log_message(
+        'info',
+        'Notifikasi kalender: ' . $status .
+        ' | Berhasil: ' . $berhasil .
+        ' | Gagal: ' . $gagal .
+        ' | Mode testing: ' . ($this->modeTestingEmail ? 'AKTIF' : 'NONAKTIF')
+    );
+}
 
 
     public function kalender()
@@ -869,148 +1165,313 @@ class Fakultas extends BaseController
 
 
 
-    public function insertKalender()
-    {
-
-         
-
-
-
-        //buat mencegah access langsung dari link
-
-        if ($this->request->getMethod() != 'post') {
-
-            return redirect()->back();
-        }
-
-// 1. Ambil Semester Aktif
-        $semesterAktif = $this->semesterModel->where('status', 'AKTIF')->first();
-        
-        if (!$semesterAktif) {
-            session()->setFlashdata("message", ["icon" => "error", "title" => "Gagal", "text" => "Tidak ada Semester Aktif! Harap aktifkan semester terlebih dahulu."]);
-            return redirect()->to(base_url("fakultas/kalender"));
-        }
-
-        // Ambil Data Input
-        $nama       = $this->request->getPost("namaKegiatan", FILTER_SANITIZE_SPECIAL_CHARS);
-        $tglMulai   = $this->request->getPost("tanggalMulai");
-        $tglSelesai = $this->request->getPost("tanggalSelesai");
-        $prodiDipilih = $this->request->getPost("prodi"); 
-        
-        $jenis = $this->request->getPost("jenis_kegiatan");
-        if (empty($jenis)) $jenis = null;
-
-        if (!$prodiDipilih || count($prodiDipilih) == 0) {
-             session()->setFlashdata("message", ["icon" => "error", "title" => "Gagal", "text" => "Pilih minimal satu Prodi!"]);
-             return redirect()->to(base_url("fakultas/kalender"));
-        }
-
-        // 2. Simpan dengan KODE SEMESTER AKTIF
-        foreach ($prodiDipilih as $idProdi) {
-            $this->kalenderSkripsiModel->save([
-                'nama_kegiatan'   => $nama,
-                'jenis_kegiatan'  => $jenis,
-                'id_prodi'        => $idProdi,
-                'kode_semester'   => $semesterAktif['kode'], // Simpan kode semester
-                'tanggal_mulai'   => $tglMulai,
-                'tanggal_selesai' => $tglSelesai
-            ]);
-        }
-
-        session()->setFlashdata("message", ["icon" => "success", "title" => "Berhasil", "text" => "Jadwal Berhasil ditambahkan pada Semester Aktif"]);
-        return redirect()->to(base_url("fakultas/kalender"));
-
+   public function insertKalender()
+{
+    if ($this->request->getMethod() != 'post') {
+        return redirect()->back();
     }
 
+    // Ambil semester aktif
+    $semesterAktif = $this->semesterModel
+        ->where('status', 'AKTIF')
+        ->first();
+
+    if (!$semesterAktif) {
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Gagal",
+            "text" => "Tidak ada Semester Aktif! Harap aktifkan semester terlebih dahulu."
+        ]);
+
+        return redirect()->to(base_url("fakultas/kalender"));
+    }
+
+    // Ambil data input
+    $nama = $this->request->getPost(
+        "namaKegiatan",
+        FILTER_SANITIZE_SPECIAL_CHARS
+    );
+
+    $tglMulai = $this->request->getPost("tanggalMulai");
+    $tglSelesai = $this->request->getPost("tanggalSelesai");
+    $prodiDipilih = $this->request->getPost("prodi");
+    $jenis = $this->request->getPost("jenis_kegiatan");
+
+    if (empty($jenis)) {
+        $jenis = null;
+    }
+
+    if (empty($prodiDipilih)) {
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Gagal",
+            "text" => "Pilih minimal satu Prodi!"
+        ]);
+
+        return redirect()->to(base_url("fakultas/kalender"));
+    }
+
+    // Simpan jadwal
+    $db = \Config\Database::connect();
+    $db->transBegin();
+
+    foreach ($prodiDipilih as $idProdi) {
+        $berhasilSimpan = $this->kalenderSkripsiModel->insert([
+            'nama_kegiatan'   => $nama,
+            'jenis_kegiatan'  => $jenis,
+            'id_prodi'        => $idProdi,
+            'kode_semester'   => $semesterAktif['kode'],
+            'tanggal_mulai'   => $tglMulai,
+            'tanggal_selesai' => $tglSelesai
+        ]);
+
+        if ($berhasilSimpan === false) {
+            $db->transRollback();
+
+            session()->setFlashdata("message", [
+                "icon" => "error",
+                "title" => "Gagal",
+                "text" => "Jadwal gagal disimpan."
+            ]);
+
+            return redirect()->to(base_url("fakultas/kalender"));
+        }
+    }
+
+    if ($db->transStatus() === false) {
+        $db->transRollback();
+
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Gagal",
+            "text" => "Terjadi kesalahan saat menyimpan jadwal."
+        ]);
+
+        return redirect()->to(base_url("fakultas/kalender"));
+    }
+
+    $db->transCommit();
+
+    // Kirim notifikasi setelah seluruh jadwal berhasil disimpan
+    foreach ($prodiDipilih as $idProdi) {
+        $this->kirimNotifikasiKalender(
+            $idProdi,
+            $nama,
+            $jenis,
+            $tglMulai,
+            $tglSelesai,
+            'Jadwal Baru'
+        );
+    }
+
+    session()->setFlashdata("message", [
+        "icon" => "success",
+        "title" => "Berhasil",
+        "text" => "Jadwal berhasil ditambahkan pada Semester Aktif."
+    ]);
+
+    return redirect()->to(base_url("fakultas/kalender"));
+}
 
 
     public function updateKalender()
-    {
+{
+    if ($this->request->getMethod() != 'post') {
+        return redirect()->back();
+    }
 
-        if ($this->request->getMethod() != 'post') return redirect()->back();
+    // 1. Ambil data input
+    $idRef = $this->request->getPost('id');
 
-        // 1. Ambil Data Input
-        $idRef      = $this->request->getPost('id'); // ID salah satu record (referensi)
-        $namaBaru   = $this->request->getPost("namaKegiatan", FILTER_SANITIZE_SPECIAL_CHARS);
-        $jenisBaru  = $this->request->getPost("jenis_kegiatan");
-        $mulaiBaru  = $this->request->getPost("tanggalMulai");
-        $selesaiBaru= $this->request->getPost("tanggalSelesai");
-        $prodiInput = $this->request->getPost("prodi"); // Array ID Prodi [1, 2]
+    $namaBaru = $this->request->getPost(
+        "namaKegiatan",
+        FILTER_SANITIZE_SPECIAL_CHARS
+    );
 
-        if (!$prodiInput || count($prodiInput) == 0) {
-            session()->setFlashdata("message", ["icon" => "error", "title" => "Gagal", "text" => "Minimal satu prodi harus dipilih!"]);
-            return redirect()->back();
-        }
+    $jenisBaru = $this->request->getPost("jenis_kegiatan");
+    $mulaiBaru = $this->request->getPost("tanggalMulai");
+    $selesaiBaru = $this->request->getPost("tanggalSelesai");
+    $prodiInput = $this->request->getPost("prodi");
 
-        // 2. Ambil Data Referensi Lama dari Database
-        $oldData = $this->kalenderSkripsiModel->find($idRef);
-        if (!$oldData) {
-            return redirect()->back();
-        }
+    if (empty($prodiInput)) {
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Gagal",
+            "text" => "Minimal satu prodi harus dipilih!"
+        ]);
 
-        // 3. Cari Semua Record "Saudara" (Satu Group)
-        // Kita cari semua record yang punya Nama, Jenis, Waktu SAMA dengan data lama
-        // Gunanya untuk tahu record mana saja yang sedang kita edit "batch"-nya
-        $siblings = $this->kalenderSkripsiModel
-                         ->where('nama_kegiatan', $oldData['nama_kegiatan'])
-                         ->where('jenis_kegiatan', $oldData['jenis_kegiatan'])
-                         ->where('tanggal_mulai', $oldData['tanggal_mulai'])
-                         ->where('tanggal_selesai', $oldData['tanggal_selesai'])
-                         ->where('kode_semester', $oldData['kode_semester'])
-                         ->findAll();
+        return redirect()->back();
+    }
 
-        // Siapkan array ID record yang ada di database berdasarkan ID Prodinya
-        // Format: [ id_prodi => id_record_kalender ]
-        $existingRecordsMap = [];
-        foreach ($siblings as $sib) {
-            $existingRecordsMap[$sib['id_prodi']] = $sib['id'];
-        }
+    // Hilangkan ID prodi duplikat
+    $prodiInput = array_unique($prodiInput);
 
-        // 4. LOGIC SINKRONISASI (Insert/Update/Delete)
+    // 2. Ambil data lama
+    $oldData = $this->kalenderSkripsiModel->find($idRef);
 
-        // LOOP A: Cek Input User vs Existing DB
-        foreach ($prodiInput as $idProdi) {
-            if (array_key_exists($idProdi, $existingRecordsMap)) {
-                // KASUS 1: Prodi dicentang user DAN sudah ada di DB.
-                // Action: UPDATE datanya (siapa tahu nama/tanggal berubah)
-                $idToUpdate = $existingRecordsMap[$idProdi];
-                $this->kalenderSkripsiModel->update($idToUpdate, [
+    if (!$oldData) {
+        return redirect()->back();
+    }
+
+    // Simpan informasi jadwal lama untuk notifikasi pembatalan
+    $namaLama = $oldData['nama_kegiatan'];
+    $jenisLama = $oldData['jenis_kegiatan'];
+    $mulaiLama = $oldData['tanggal_mulai'];
+    $selesaiLama = $oldData['tanggal_selesai'];
+
+    // 3. Cari semua record dalam satu kelompok jadwal
+    $siblings = $this->kalenderSkripsiModel
+        ->where('nama_kegiatan', $oldData['nama_kegiatan'])
+        ->where('jenis_kegiatan', $oldData['jenis_kegiatan'])
+        ->where('tanggal_mulai', $oldData['tanggal_mulai'])
+        ->where('tanggal_selesai', $oldData['tanggal_selesai'])
+        ->where('kode_semester', $oldData['kode_semester'])
+        ->findAll();
+
+    // Format: [id_prodi => id_record_kalender]
+    $existingRecordsMap = [];
+
+    foreach ($siblings as $sib) {
+        $existingRecordsMap[$sib['id_prodi']] = $sib['id'];
+    }
+
+    // Simpan daftar prodi lama sebelum map diubah
+    $prodiLama = array_keys($existingRecordsMap);
+
+    // Tentukan prodi yang dihapus
+    $prodiDihapus = array_diff($prodiLama, $prodiInput);
+
+    // 4. Proses sinkronisasi database
+    $db = \Config\Database::connect();
+    $db->transBegin();
+
+    foreach ($prodiInput as $idProdi) {
+
+        if (array_key_exists($idProdi, $existingRecordsMap)) {
+
+            // Prodi lama yang tetap dipilih: UPDATE
+            $idToUpdate = $existingRecordsMap[$idProdi];
+
+            $berhasil = $this->kalenderSkripsiModel->update(
+                $idToUpdate,
+                [
                     'nama_kegiatan'   => $namaBaru,
                     'jenis_kegiatan'  => $jenisBaru,
                     'tanggal_mulai'   => $mulaiBaru,
                     'tanggal_selesai' => $selesaiBaru
+                ]
+            );
+
+            if ($berhasil === false) {
+                $db->transRollback();
+
+                session()->setFlashdata("message", [
+                    "icon" => "error",
+                    "title" => "Gagal",
+                    "text" => "Gagal memperbarui jadwal."
                 ]);
-                
-                // Hapus dari map agar sisa map nanti adalah yang perlu dihapus
-                unset($existingRecordsMap[$idProdi]); 
-            } else {
-                // KASUS 2: Prodi dicentang user TAPI belum ada di DB.
-                // Action: INSERT baru
-                $this->kalenderSkripsiModel->insert([
-                    'nama_kegiatan'   => $namaBaru,
-                    'jenis_kegiatan'  => $jenisBaru,
-                    'id_prodi'        => $idProdi,
-                    'kode_semester'   => $oldData['kode_semester'], // Ikut semester lama
-                    'tanggal_mulai'   => $mulaiBaru,
-                    'tanggal_selesai' => $selesaiBaru
+
+                return redirect()->to(base_url("fakultas/kalender"));
+            }
+
+            unset($existingRecordsMap[$idProdi]);
+
+        } else {
+
+            // Prodi baru: INSERT
+            $berhasil = $this->kalenderSkripsiModel->insert([
+                'nama_kegiatan'   => $namaBaru,
+                'jenis_kegiatan'  => $jenisBaru,
+                'id_prodi'        => $idProdi,
+                'kode_semester'   => $oldData['kode_semester'],
+                'tanggal_mulai'   => $mulaiBaru,
+                'tanggal_selesai' => $selesaiBaru
+            ]);
+
+            if ($berhasil === false) {
+                $db->transRollback();
+
+                session()->setFlashdata("message", [
+                    "icon" => "error",
+                    "title" => "Gagal",
+                    "text" => "Gagal menambahkan jadwal untuk prodi baru."
                 ]);
+
+                return redirect()->to(base_url("fakultas/kalender"));
             }
         }
+    }
 
-        // LOOP B: Sisanya di Map (Ada di DB, tapi TIDAK dicentang user)
-        // KASUS 3: Prodi di-uncheck user.
-        // Action: DELETE
-        if (!empty($existingRecordsMap)) {
-            foreach ($existingRecordsMap as $idProdi => $idToDelete) {
-                $this->kalenderSkripsiModel->delete($idToDelete);
-            }
+    // Hapus prodi lama yang tidak lagi dipilih
+    foreach ($existingRecordsMap as $idProdi => $idToDelete) {
+
+        $berhasil = $this->kalenderSkripsiModel->delete($idToDelete);
+
+        if ($berhasil === false) {
+            $db->transRollback();
+
+            session()->setFlashdata("message", [
+                "icon" => "error",
+                "title" => "Gagal",
+                "text" => "Gagal menghapus jadwal prodi."
+            ]);
+
+            return redirect()->to(base_url("fakultas/kalender"));
         }
+    }
 
-        session()->setFlashdata("message", ["icon" => "success", "title" => "Berhasil", "text" => "Jadwal kegiatan berhasil diperbarui!"]);
+    if ($db->transStatus() === false) {
+        $db->transRollback();
+
+        session()->setFlashdata("message", [
+            "icon" => "error",
+            "title" => "Gagal",
+            "text" => "Terjadi kesalahan saat memperbarui jadwal."
+        ]);
+
         return redirect()->to(base_url("fakultas/kalender"));
     }
 
+    $db->transCommit();
 
+    // 5. Kirim notifikasi kepada prodi yang tetap dipilih dan prodi baru
+    foreach ($prodiInput as $idProdi) {
+
+        $statusNotifikasi = in_array($idProdi, $prodiLama)
+            ? 'Jadwal Diperbarui'
+            : 'Jadwal Baru';
+
+        $this->kirimNotifikasiKalender(
+            $idProdi,
+            $namaBaru,
+            $jenisBaru,
+            $mulaiBaru,
+            $selesaiBaru,
+            $statusNotifikasi
+        );
+    }
+
+    // 6. Kirim notifikasi pembatalan kepada prodi yang dihapus
+    foreach ($prodiDihapus as $idProdi) {
+
+        $this->kirimNotifikasiKalender(
+            $idProdi,
+            $namaLama,
+            $jenisLama,
+            $mulaiLama,
+            $selesaiLama,
+            'Jadwal Dibatalkan'
+        );
+    }
+
+    session()->setFlashdata("message", [
+        "icon" => "success",
+        "title" => "Berhasil",
+        "text" => "Jadwal kegiatan berhasil diperbarui!"
+    ]);
+
+    return redirect()->to(base_url("fakultas/kalender"));
+}
 
     public function deleteKalender($id)
     {

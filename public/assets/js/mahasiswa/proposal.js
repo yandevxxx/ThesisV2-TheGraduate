@@ -171,6 +171,35 @@ $(function () {
     ],
 
   });
+  // Menampilkan kolom tambahan berdasarkan sumber penelitian
+function updateSumberPenelitian() {
+    const sumber = $('#sumber').val();
 
+    // Atur tampilan kolom
+    $('#kolomNamaDosen').toggle(sumber === 'Dosen');
+    $('#kolomNamaInstitusi').toggle(sumber === 'Eksternal');
+
+    // Aktifkan hanya input sesuai pilihan
+    $('#nama_dosen_sumber')
+        .prop('disabled', sumber !== 'Dosen')
+        .prop('required', sumber === 'Dosen');
+
+    $('#nama_institusi')
+        .prop('disabled', sumber !== 'Eksternal')
+        .prop('required', sumber === 'Eksternal');
+
+    // Kosongkan input yang tidak dipilih
+    if (sumber !== 'Dosen') {
+        $('#nama_dosen_sumber').val('');
+    }
+
+    if (sumber !== 'Eksternal') {
+        $('#nama_institusi').val('');
+    }
+}
+
+$('#sumber').on('change', updateSumberPenelitian);
+
+// Jalankan saat halaman dimuat
+updateSumberPenelitian();
 });
-

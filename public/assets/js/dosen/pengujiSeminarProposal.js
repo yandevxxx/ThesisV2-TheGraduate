@@ -8,25 +8,12 @@ $(function () {
     $("#semesterForm").submit();
   });
 
-  $("#status").on("change", function () {
-    const status = $("#status").val();
-
-    if (status == "REVISI" || status == "DITERIMA") {
-      $("#jenis_skripsi").prop("disabled", false);
-    } else {
-      $("#jenis_skripsi").prop("disabled", true);
-    }
-  });
-
   $("#formPenilaianSempro").validate({
     rules: {
       komentar: {
         required: true,
       },
       status: {
-        required: true,
-      },
-      jenis_skripsi: {
         required: true,
       },
     },
@@ -43,22 +30,6 @@ $(function () {
     },
 
     submitHandler: function (form) {
-      const status = $("#status").val();
-      const jenisTA = $("#jenis_skripsi").val();
-
-      if (status === "DITERIMA" || status === "REVISI") {
-        if (!jenisTA || jenisTA === "none") {
-          Swal.fire(
-            "Peringatan",
-            "Silakan pilih Jenis Tugas Akhir terlebih dahulu.",
-            "warning"
-          );
-          return false;
-        }
-
-        $("#jenis_skripsi").prop("disabled", false);
-      }
-
       form.submit();
     },
   });
@@ -68,22 +39,12 @@ $(function () {
 
     const status = $(this).parent().parent().children(".status").text();
 
-    const jenisSkripsi = $(this)
-      .parent()
-      .parent()
-      .children(".jenis_skripsi")
-      .text();
-
     const komentar = $(this).parent().parent().children(".komentar").text();
 
     $("#penilaianSempro").modal("show");
 
     if (status == "DITERIMA" || status == "DITOLAK" || status == "REVISI") {
       $("#formPenilaianSempro #status").val(status);
-    }
-
-    if (jenisSkripsi && jenisSkripsi.trim() !== "") {
-      $("#formPenilaianSempro #jenis_skripsi").val(jenisSkripsi.trim());
     }
 
     $("#formPenilaianSempro #komentar").text(komentar);
@@ -96,8 +57,6 @@ $(function () {
       "action",
       `${BASE_URL}dosen/insertPenilaianSempro/${idSempro}`
     );
-
-    $("#status").trigger("change");
   });
 
   // Untuk SweetAlert

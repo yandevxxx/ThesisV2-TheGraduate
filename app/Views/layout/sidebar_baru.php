@@ -202,92 +202,60 @@ $isActive = function ($path) use ($currentPath) {
 
         </div>
 
-
-
         <li class="nav-item">
+    <a class="nav-link py-2" href="<?= base_url("Mahasiswa") ?>">
+        <i class="fas fa-fw fa-tachometer-alt"></i>
+        <span>Dashboard</span>
+    </a>
+</li>
 
-            <a class="nav-link collapsed py-2" href="#" data-toggle="collapse" data-target="#collapsePengajuan"
+        
+<li class="nav-item">
 
-                aria-expanded="true" aria-controls="collapsePengajuan">
+    <a class="nav-link collapsed py-2"
+       href="#"
+       data-toggle="collapse"
+       data-target="#collapseManajemenTA"
+       aria-expanded="false"
+       aria-controls="collapseManajemenTA">
 
-                <i class="fas fa-fw fa-folder"></i>
+        <i class="fas fa-fw fa-folder"></i>
+        <span>Manajemen Tugas Akhir</span>
 
-                <span>Pengajuan</span>
+    </a>
 
+    <div id="collapseManajemenTA"
+         class="collapse"
+         aria-labelledby="headingPages"
+         data-parent="#accordionSidebar">
+
+        <div class="bg-white py-2 collapse-inner rounded">
+
+            <a class="collapse-item"
+               href="<?= base_url("Mahasiswa/proposal") ?>">
+                Proposal
             </a>
 
-            <div id="collapsePengajuan" class="collapse" aria-labelledby="headingPages" data-parent="#accordionSidebar">
-
-                <div class="bg-white py-2 collapse-inner rounded">
-
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/pengajuanPenulisanSkripsi") ?>">Penulisan Skripsi</a>
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/pengajuanPraSidang") ?>">Seminar Prasidang</a>
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/pengajuanSidangSkripsi") ?>">Sidang Skripsi</a>
-
-                </div>
-
-            </div>
-
-        </li>
-
-
-
-        <li class="nav-item">
-
-            <a class="nav-link collapsed py-2" href="#" data-toggle="collapse" data-target="#collapseBerkas"
-
-                aria-expanded="true" aria-controls="collapseBerkas">
-
-                <i class="fas fa-fw fa-folder"></i>
-
-                <span>Berkas</span>
-
+            <a class="collapse-item"
+               href="<?= base_url("Mahasiswa/skripsi") ?>">
+                Tugas Akhir
             </a>
 
-            <div id="collapseBerkas" class="collapse" aria-labelledby="headingPages" data-parent="#accordionSidebar">
-
-                <div class="bg-white py-2 collapse-inner rounded">
-
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/proposal") ?>">Proposal</a>
-
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/skripsi") ?>">Skripsi</a>
-
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/makalah") ?>">Makalah</a>
-
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/pengajuanHardcover") ?>">Hard Cover</a>
-                </div>
-
-            </div>
-
-        </li>
-
-
-
-        <li class="nav-item">
-
-            <a class="nav-link collapsed py-2" href="#" data-toggle="collapse" data-target="#collapseJadwal"
-
-                aria-expanded="true" aria-controls="collapseJadwal">
-
-                <i class="fas fa-fw fa-calendar-alt"></i>
-
-                <span>Jadwal</span>
-
+            <a class="collapse-item"
+               href="<?= base_url("Mahasiswa/makalah") ?>">
+                Makalah
             </a>
 
-            <div id="collapseJadwal" class="collapse" aria-labelledby="headingPages" data-parent="#accordionSidebar">
+            <a class="collapse-item"
+               href="<?= base_url("Mahasiswa/pengajuanHardcover") ?>">
+                Hardcover
+            </a>
 
-                <div class="bg-white py-2 collapse-inner rounded">
+        </div>
+    </div>
 
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/seminarProposal") ?>">Seminar Proposal</a>
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/seminarPrasidang") ?>">Seminar Prasidang</a>
-                    <a class="collapse-item" href="<?= base_url("Mahasiswa/sidangSkripsi") ?>">Sidang Skripsi</a>
+</li>
 
-                </div>
-
-            </div>
-
-        </li>
 
 
 
@@ -353,32 +321,47 @@ $isActive = function ($path) use ($currentPath) {
             </div>
         </li>
 
+        <!-- Menu Jalur Kelulusan Mahasiswa -->
+<li class="nav-item">
+    <a class="nav-link py-2"
+       href="<?= base_url("Fakultas/jalurKelulusanMahasiswa") ?>">
+        <i class="fas fa-fw fa-graduation-cap"></i>
+        <span>Periode Kelulusan Mahasiswa</span>
+    </a>
+</li>
 
-                <!-- Menu Rekapitulasi Hasil -->
-        <li class="nav-item">
-            <a class="nav-link collapsed py-2" href="#"
-                data-toggle="collapse"
-                data-target="#collapseRekapitulasiHasil"
-                aria-expanded="false"
-                aria-controls="collapseRekapitulasiHasil">
+                <!-- Menu Rekapitulasi Jadwal dan Hasil -->
+<li class="nav-item">
+    <a class="nav-link collapsed py-2" href="#"
+        data-toggle="collapse"
+        data-target="#collapseRekapitulasiHasil"
+        aria-expanded="false"
+        aria-controls="collapseRekapitulasiHasil">
 
-                <i class="fas fa-fw fa-chart-pie"></i>
-                <span>Rekapitulasi Hasil</span>
+        <i class="fas fa-fw fa-chart-pie"></i>
+        <span>Rekapitulasi Jadwal dan Hasil</span>
+    </a>
+
+    <div id="collapseRekapitulasiHasil"
+        class="collapse"
+        data-parent="#accordionSidebar">
+
+        <div class="bg-white py-2 collapse-inner rounded">
+
+            <a class="collapse-item"
+                href="<?= base_url("fakultas/hasil-sempro") ?>">
+                Hasil Seminar Proposal
             </a>
 
-            <div id="collapseRekapitulasiHasil"
-                class="collapse"
-                data-parent="#accordionSidebar">
+            <a class="collapse-item"
+                href="<?= base_url("fakultas/hasil-sidang-skripsi") ?>">
+                Hasil Sidang Skripsi
+            </a>
 
-                <div class="bg-white py-2 collapse-inner rounded">
-                    <a class="collapse-item"
-                        href="<?= base_url("fakultas/hasil-sempro") ?>">
-                        Hasil Seminar Proposal
-                    </a>
-                </div>
-            </div>
-        </li>
-            <?php endif; ?>
+        </div>
+    </div>
+</li>
+<?php endif; ?>
 
 
 
@@ -406,6 +389,7 @@ $isActive = function ($path) use ($currentPath) {
                     <a class="collapse-item" href="<?= base_url('Kaprodi/bidang') ?>">Data Bidang</a>
                     <a class="collapse-item" href="<?= base_url('Kaprodi/mataKuliah') ?>">Mata Kuliah</a>
                     <a class="collapse-item" href="<?= base_url('Kaprodi/jenisTugasAkhir') ?>">Jenis Tugas Akhir</a>
+                    <a class="collapse-item" href="<?= base_url('Kaprodi/rubrik') ?>">Rubrik Penilaian</a>
 
                 </div>
             </div>
@@ -635,6 +619,8 @@ $isActive = function ($path) use ($currentPath) {
                     <a class="collapse-item" href="<?= base_url("TenagaKependidikan/pengajuanSidangSkripsi") ?>">Sidang Skripsi</a>
 
                     <a class="collapse-item" href="<?= base_url("TenagaKependidikan/verifikasiHardcover") ?>">Hard Cover</a>
+                    
+                    <a class="collapse-item" href="<?= base_url("TenagaKependidikan/verifikasiBerkasFisik") ?>">Verifikasi Berkas Fisik</a>
                 </div>
 
             </div>

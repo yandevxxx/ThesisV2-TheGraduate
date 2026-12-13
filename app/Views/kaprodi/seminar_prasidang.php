@@ -162,7 +162,13 @@
 
                             <td><?= $sp['status'] ?></td>
 
-                            <td style="min-width: 7vw;">
+                            <td style="min-width: 9vw;">
+
+                                <a href="<?= base_url('Kaprodi/detailSeminarPrasidang/' . $sp['id']) ?>"
+                                   class="btn btn-info btn-sm"
+                                   data-toggle="tooltip" data-placement="top" title="Detail">
+                                    <i class="fas fa-eye"></i>
+                                </a>
 
                                 <?php if ($sp['status'] == 'TERTUNDA'): ?>
 
@@ -483,7 +489,13 @@
 
                                     <label for="mahasiswa">Mahasiswa</label>
 
-                                    <input class="form-control" id="mahasiswa" name="mahasiswa" type="text" disabled>
+                                    <input type="hidden" id="mahasiswa" name="mahasiswa">
+
+                                    <input class="form-control"
+                                        id="mahasiswa_display"
+                                        name="mahasiswa_display"
+                                        type="text"
+                                        disabled>
 
                                 </div>
 
@@ -633,7 +645,8 @@
                 var modal = $('#ubahJadwal'); 
 
                 // C. Isi Data Visual
-                modal.find('input[name="mahasiswa"]').val(npm + ' | ' + nama);
+                modal.find('input[name="mahasiswa"]').val(npm);
+                modal.find('input[name="mahasiswa_display"]').val(npm + ' | ' + nama);
                 modal.find('input[name="bidang"]').val(bidang);
 
                 // D. Isi Form

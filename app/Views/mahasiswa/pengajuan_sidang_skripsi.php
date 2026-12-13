@@ -255,9 +255,38 @@
 
 
 
+    <style>
+        /* Modal pengajuan sidang: lebih lebar dan isi bisa di-scroll */
+        #tambahPengajuan .modal-dialog {
+            max-width: 900px;
+            width: calc(100% - 30px);
+        }
+
+        #tambahPengajuan .modal-content {
+            max-height: calc(100vh - 40px);
+        }
+
+        #tambahPengajuan .modal-body {
+            max-height: calc(100vh - 160px);
+            overflow-y: auto;
+        }
+
+        @media (max-width: 767.98px) {
+            #tambahPengajuan .modal-dialog {
+                max-width: 100%;
+                width: calc(100% - 20px);
+                margin: 10px auto;
+            }
+
+            #tambahPengajuan .modal-body {
+                max-height: calc(100vh - 145px);
+            }
+        }
+    </style>
+
     <div class="modal fade" id="tambahPengajuan" tabindex="-1" role="dialog" aria-labelledby="tambahPengajuanLabel" aria-hidden="true">
 
-        <div class="modal-dialog" role="document">
+        <div class="modal-dialog modal-lg" role="document">
 
             <div class="modal-content">
 
@@ -444,6 +473,40 @@
                     disiapkan telah memenuhi ketentuan berikut:
                 </p>
 
+                <!-- Contoh Dokumen Sidang Skripsi -->
+                <div class="row mb-4">
+                    <div class="col-md-6 mb-3">
+                        <div class="text-center text-success font-weight-bold mb-2">
+                            <i class="fas fa-check-circle"></i>
+                            Contoh Dokumen yang Benar
+                        </div>
+                        <div class="border rounded p-2 text-center">
+                            <img
+                                src="<?= base_url('assets/img/Contoh_dokumen_sidang_yang_benar.jpeg') ?>"
+                                alt="Contoh dokumen sidang skripsi yang benar"
+                                class="img-fluid"
+                                style="width: 100%; max-height: 300px; object-fit: contain;"
+                            >
+                        </div>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <div class="text-center text-danger font-weight-bold mb-2">
+                            <i class="fas fa-times-circle"></i>
+                            Contoh Dokumen yang Salah
+                        </div>
+                        <div class="border rounded p-2 text-center">
+                            <img
+                                src="<?= base_url('assets/img/Contoh_dokumen_sidang_yang_salah.jpeg') ?>"
+                                alt="Contoh dokumen sidang skripsi yang salah"
+                                class="img-fluid"
+                                style="width: 100%; max-height: 300px; object-fit: contain;"
+                            >
+                        </div>
+                    </div>
+                </div>
+
+
                 <p class="font-weight-bold mb-1">
                     1. Draft Final Skripsi
                 </p>
@@ -515,5 +578,19 @@
 <?= $this->section("scripts"); ?>
 
     <script src="<?= base_url("assets/js/mahasiswa/pengajuanSidangSkripsi.js");?>"></script>
+
+    <script>
+        // Tutup panduan setiap kali modal pengajuan sidang dibuka.
+        $('#tambahPengajuan').on('show.bs.modal', function () {
+            var $panduan = $('#panduanSidang');
+            var $tombolPanduan = $('[data-target="#panduanSidang"]');
+
+            // Pastikan isi panduan kembali tertutup.
+            $panduan.removeClass('show').addClass('collapse').css('height', '');
+            $tombolPanduan
+                .addClass('collapsed')
+                .attr('aria-expanded', 'false');
+        });
+    </script>
 
 <?= $this->endSection(); ?>

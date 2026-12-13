@@ -115,66 +115,42 @@ $(function () {
     "Format jam tidak valid"
   );
 
-  $("#jadwalSempro .ubah-jadwal").on("click", function (e) {
+  $("#jadwalSempro .ubah-jadwal").on("click", function () {
     const id = $(this).data("id");
+    const parent = $(this).closest("tr");
 
-    const parent = $(this).parent().parent();
+    const npm = parent.children(".npm").text().trim();
+    const nama = parent.children(".nama").text().trim();
 
-    const npm = parent.children(".npm").text();
+    const tanggalWaktu = parent.children(".tanggal").text().trim();
+    const tanggal = tanggalWaktu.split(/\s+/)[0];
+    const jam = tanggalWaktu.split(/\s+/)[1].substring(0, 5);
 
-    const nama = parent.children(".nama").text();
+    const ruangan = parent.children(".ruangan").text().trim();
 
-    const tanggal = parent.children(".tanggal").text().split(" ")[0];
-
-    const jam = parent
-
-      .children(".tanggal")
-
-      .text()
-
-      .split(" ")[1]
-      .substring(0, 5);
-
-    const link_konferensi = parent.children(".link_konferensi").text();
-
-    const ruangan = parent.children(".ruangan").text();
-
-    const dosen_penguji1 = parent.children(".dosen_penguji1").data("id");
-
-    const dosen_penguji2 = parent.children(".dosen_penguji2").data("id");
+    const dosenPenguji1 = parent.children(".dosen_penguji1").data("id");
+    const dosenPenguji2 = parent.children(".dosen_penguji2").data("id");
 
     $("#ubahJadwal").modal("show");
 
     $("#formUbahJadwal").attr(
-      "action",
-
-      `${BASE_URL}Kaprodi/updateJadwalSempro/${id}`
+        "action",
+        `${BASE_URL}Kaprodi/updateJadwalSempro/${id}`
     );
 
     $("#formUbahJadwal #mahasiswa").val(`${npm} | ${nama}`);
-
-    $("#formUbahJadwal #link_konferensi").val(link_konferensi);
-
     $("#formUbahJadwal #ruangan").val(ruangan);
 
     $("#formUbahJadwal #tanggal").daterangepicker({
-      singleDatePicker: true,
-
-      drops: "up",
-
-      startDate: moment(tanggal, "DD-MM-YYYY").format("MM/DD/YYYY"),
+        singleDatePicker: true,
+        drops: "up",
+        startDate: moment(tanggal, "DD-MM-YYYY").format("MM/DD/YYYY")
     });
 
     $("#formUbahJadwal #jam").val(jam);
-
-    $("#formUbahJadwal #dosen_penguji1").val(dosen_penguji1);
-
-    if (dosen_penguji2 == undefined) {
-      $("#formUbahJadwal #dosen_penguji2").val("none");
-    } else {
-      $("#formUbahJadwal #dosen_penguji2").val(dosen_penguji2);
-    }
-  });
+    $("#formUbahJadwal #dosen_penguji1").val(dosenPenguji1);
+    $("#formUbahJadwal #dosen_penguji2").val(dosenPenguji2);
+});
 
   $("#jadwalSempro #formHapusJadwal").on("submit", function (e) {
     e.preventDefault();
@@ -226,6 +202,9 @@ $(function () {
     });
   }
 
+  
+
+
   $("#jadwalSempro").DataTable({
     dom:
       "<'row mt-3'<'col-sm-12 col-md-4'B><'col-sm-12 col-md-4'l><'col-sm-12 col-md-4'f>>" +
@@ -233,81 +212,40 @@ $(function () {
       "<'row'<'col-sm-12 col-md-5'i><'col-sm-12 col-md-7'p>>",
 
     buttons: [
-      // {
-
-      //   extend: "copyHtml5",
-
-      //   className: "btn-dark",
-
-      //   exportOptions: {
-
-      //     columns: ":visible",
-
-      //   },
-
-      // },
-
       {
         extend: "excelHtml5",
-
         className: "btn-dark",
-
         exportOptions: {
           columns: ":visible",
         },
       },
-
-      // {
-
-      //   extend: "csvHtml5",
-
-      //   className: "btn-dark",
-
-      //   exportOptions: {
-
-      //     columns: ":visible",
-
-      //   },
-
-      // },
-
       {
         extend: "pdfHtml5",
-
         className: "btn-dark",
-
         orientation: "landscape",
-
         exportOptions: {
           columns: ":visible",
         },
       },
-
       {
         extend: "colvis",
-
         className: "btn-dark",
       },
     ],
 
     columnDefs: [
       {
-        targets: [0, 1, 4, 5, 6, 7, 8, 9, 11, 12],
-
-        className: "text-center",
+        targets: [0, 1, 4, 5, 6, 7, 8, 9],
+        className: "text-center align-middle",
       },
-
       {
-        target: 12,
-
+        targets: -1,
         searchable: false,
-
         orderable: false,
+        className: "text-center align-middle",
       },
-
       {
         targets: "_all",
-
         className: "align-middle",
       },
     ],

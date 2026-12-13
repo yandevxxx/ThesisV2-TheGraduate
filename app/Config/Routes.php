@@ -51,12 +51,26 @@ $routes->get('admin/dashboard', 'Admin::dashboard');
 $routes->get('admin/users', 'Admin::manageUsers');
 $routes->post('admin/changeRole', 'Admin::changeRole');
 
-// ROUTE KHUSUS FAKULTAS (
+// ROUTE KHUSUS FAKULTAS
 $routes->group('fakultas', function ($routes) {
     $routes->get('/', 'Fakultas::dashboard');
     $routes->get('dashboard', 'Fakultas::dashboard');
     $routes->get('repository', 'Fakultas::dashboard');
     $routes->get('hasil-sempro', 'Fakultas::hasilSempro');
+
+    // Rekapitulasi Hasil Sidang Skripsi (US-45 dan US-46)
+    $routes->get('hasil-sidang-skripsi', 'Fakultas::hasilSidangSkripsiList');
+
+    // Jalur Kelulusan Mahasiswa
+    $routes->get(
+        'jalurKelulusanMahasiswa',
+        'Fakultas::jalurKelulusanMahasiswa'
+    );
+
+    $routes->get(
+        'jalur-kelulusan-mahasiswa',
+        'Fakultas::jalurKelulusanMahasiswa'
+    );
 });
 
 // JALUR UNTUK RESET PASSWORD PAKSA
@@ -257,6 +271,32 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
 |--------------------------------------------------------------------------
 */
 
+// Detail Seminar Proposal
+$routes->get(
+    'Kaprodi/detailSeminarProposal/(:num)',
+    'Kaprodi::detailSeminarProposal/$1'
+);
+
+// ==========================================
+// ROUTE NOTIFIKASI KHUSUS KAPRODI
+// ==========================================
+$routes->get('Kaprodi/fetchNotif', 'Kaprodi::fetchNotif');
+$routes->post('Kaprodi/markAsRead', 'Kaprodi::markAsRead');
+$routes->get('Kaprodi/semua_notifikasi', 'Kaprodi::semua_notifikasi');
+
+// Detail Seminar Prasidang
+$routes->get(
+    'Kaprodi/detailSeminarPrasidang/(:num)',
+    'Kaprodi::detailSeminarPrasidang/$1'
+);
+
+// Detail Sidang Skripsi
+$routes->get(
+    'Kaprodi/detailSidangSkripsi/(:num)',
+    'Kaprodi::detailSidangSkripsi/$1'
+);
+
+
 // Halaman daftar mata kuliah
 $routes->get('Kaprodi/mataKuliah', 'Kaprodi::mataKuliah');
 
@@ -376,6 +416,15 @@ $routes->delete(
     'Kaprodi::apiHapusJenisTugasAkhir/$1'
 );
 
+// ==========================================
+// ROUTE RUBRIK PENILAIAN KAPRODI
+// ==========================================
+
+$routes->get(
+    'Kaprodi/rubrik',
+    'Kaprodi::rubrik'
+);
+
 
 /*
 |--------------------------------------------------------------------------
@@ -401,6 +450,20 @@ $routes->get(
     'Mahasiswa::apiAlasanPenolakan'
 );
 
+// POST: Mengajukan ulang proposal setelah revisi
+$routes->post(
+    'Mahasiswa/ajukanUlangRevisi/(:num)',
+    'Mahasiswa::ajukanUlangRevisi/$1'
+);
+$routes->get(
+    'Mahasiswa/tinjauDokumenRevisi/(:num)/(:segment)',
+    'Mahasiswa::tinjauDokumenRevisi/$1/$2'
+);
+$routes->post(
+    'Mahasiswa/unduhDokumenRevisi/(:num)/(:segment)',
+    'Mahasiswa::unduhDokumenRevisi/$1/$2'
+);
+
 // API POST: Menyimpan keputusan pengajuan penulisan skripsi oleh Tendik
 $routes->post(
     'api/tendik/pengajuan-skripsi/(:segment)/keputusan',
@@ -409,10 +472,10 @@ $routes->post(
 );
 
 // POST: Download file KRS mahasiswa
-    $routes->post(
-        'Mahasiswa/downloadKrs/(:segment)',
-        'Mahasiswa::downloadKrs/$1'
-    );
+$routes->post(
+    'Mahasiswa/downloadKrs/(:segment)',
+    'Mahasiswa::downloadKrs/$1'
+);
 
 /*
  * --------------------------------------------------------------------
@@ -434,18 +497,18 @@ if (file_exists(APPPATH . 'Config/' . ENVIRONMENT . '/Routes.php')) {
 
 
 
-$routes->group('TenagaKependidikan', ['filter' => 'role:tendik'], function($routes) {
+$routes->group('TenagaKependidikan', ['filter' => 'role:tendik'], function ($routes) {
     // Rute Halaman Utama (US 13, 14, 15)
     $routes->get('pengajuanSkripsi', 'TenagaKependidikan::pengajuanSkripsi');
     $routes->get(
-    'detailPengajuanSkripsi/(:segment)',
-    'TenagaKependidikan::detailPengajuanSkripsi/$1'
-);
+        'detailPengajuanSkripsi/(:segment)',
+        'TenagaKependidikan::detailPengajuanSkripsi/$1'
+    );
 
-$routes->post(
-    'balasKomentarPengajuanSkripsi/(:segment)',
-    'TenagaKependidikan::balasKomentarPengajuanSkripsi/$1'
-);
+    $routes->post(
+        'balasKomentarPengajuanSkripsi/(:segment)',
+        'TenagaKependidikan::balasKomentarPengajuanSkripsi/$1'
+    );
     $routes->get('pengajuanPrasidang', 'TenagaKependidikan::pengajuanPrasidang');
     $routes->get('pengajuanSidangSkripsi', 'TenagaKependidikan::pengajuanSidangSkripsi');
 
@@ -460,6 +523,37 @@ $routes->post(
     $routes->get('verifikasiHardcover', 'TenagaKependidikan::verifikasiHardcover');
     $routes->get('detailVerifikasiHardcover/(:num)', 'TenagaKependidikan::detailVerifikasiHardcover/$1');
     $routes->get('unggahHardcover', 'TenagaKependidikan::unggahHardcover');
+    $routes->get('verifikasiBerkasFisik', 'TenagaKependidikan::verifikasiBerkasFisik');
+    $routes->get('detailVerifikasiBerkasFisik/(:segment)', 'TenagaKependidikan::detailVerifikasiBerkasFisik/$1');
+
+
+    // ==========================================
+    // KELOLA PERSYARATAN BERKAS FISIK
+    // ==========================================
+
+    // Halaman daftar persyaratan
+    $routes->get(
+        'kelolaPersyaratanBerkasFisik',
+        'TenagaKependidikan::kelolaPersyaratanBerkasFisik'
+    );
+
+    // Tambah persyaratan
+    $routes->post(
+        'tambahPersyaratanBerkasFisik',
+        'TenagaKependidikan::tambahPersyaratanBerkasFisik'
+    );
+
+    // Ubah persyaratan
+    $routes->post(
+        'ubahPersyaratanBerkasFisik/(:num)',
+        'TenagaKependidikan::ubahPersyaratanBerkasFisik/$1'
+    );
+
+    // Nonaktifkan persyaratan
+    $routes->post(
+        'nonaktifkanPersyaratanBerkasFisik/(:num)',
+        'TenagaKependidikan::nonaktifkanPersyaratanBerkasFisik/$1'
+    );
 
     // Pembimbing Eksternal
     $routes->get('pembimbingEksternal', 'TenagaKependidikan::pembimbingEksternal');
@@ -476,6 +570,11 @@ $routes->post(
     $routes->post('cetakBeritaAcaraSidang', 'TenagaKependidikan::cetakBeritaAcaraSidang');
     $routes->post('updateAndCetakBASidang', 'TenagaKependidikan::updateAndCetakBASidang');
 });
+
+$routes->post(
+    'TenagaKependidikan/api/verifikasi-berkas-fisik/(:segment)',
+    'TenagaKependidikan::apiSimpanVerifikasiBerkasFisik/$1'
+);
 
 /* * ====================================================================
  * SOLUSI: TARUH ROUTE POST DI LUAR GROUP (Global Route)

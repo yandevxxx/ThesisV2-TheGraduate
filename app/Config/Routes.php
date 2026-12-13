@@ -420,11 +420,66 @@ $routes->delete(
 // ROUTE RUBRIK PENILAIAN KAPRODI
 // ==========================================
 
+// Halaman Rubrik Penilaian
 $routes->get(
     'Kaprodi/rubrik',
     'Kaprodi::rubrik'
 );
 
+// Membuat rubrik awal untuk jenis tugas akhir
+$routes->post(
+    'api/kaprodi/rubrik/buat',
+    'Kaprodi::apiBuatRubrikAwal'
+);
+
+// Menyimpan rentang skor tingkat penilaian
+$routes->post(
+    'api/kaprodi/rubrik/tingkat',
+    'Kaprodi::apiSimpanTingkatRubrik'
+);
+
+// CRUD KELOMPOK
+$routes->post(
+    'api/kaprodi/rubrik/kelompok',
+    'Kaprodi::apiSimpanKelompokRubrik'
+);
+
+$routes->post(
+    'api/kaprodi/rubrik/kelompok/(:num)',
+    'Kaprodi::apiUpdateKelompokRubrik/$1'
+);
+
+$routes->delete(
+    'api/kaprodi/rubrik/kelompok/(:num)',
+    'Kaprodi::apiHapusKelompokRubrik/$1'
+);
+
+// CRUD KRITERIA
+$routes->post(
+    'api/kaprodi/rubrik/kriteria',
+    'Kaprodi::apiSimpanKriteriaRubrik'
+);
+
+$routes->post(
+    'api/kaprodi/rubrik/kriteria/(:num)',
+    'Kaprodi::apiUpdateKriteriaRubrik/$1'
+);
+
+$routes->delete(
+    'api/kaprodi/rubrik/kriteria/(:num)',
+    'Kaprodi::apiHapusKriteriaRubrik/$1'
+);
+
+// VERSI DAN KONVERSI
+$routes->post(
+    'api/kaprodi/rubrik/versi',
+    'Kaprodi::apiBuatVersiRubrik'
+);
+
+$routes->post(
+    'api/kaprodi/rubrik/konversi',
+    'Kaprodi::apiSimpanKonversiRubrik'
+);
 
 /*
 |--------------------------------------------------------------------------

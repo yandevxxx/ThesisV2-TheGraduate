@@ -59,6 +59,20 @@ class Kaprodi extends BaseController
 
     protected $sidangAkhirModel;
 
+    protected $rubrikPenilaianModel;
+
+    protected $rubrikVersiModel;
+
+    protected $rubrikKelompokModel;
+
+    protected $rubrikKriteriaModel;
+
+    protected $rubrikTingkatModel;
+
+    protected $rubrikDeskripsiTingkatModel;
+
+    protected $rubrikKonversiNilaiModel;
+
     public function __construct()
     {
 
@@ -107,6 +121,20 @@ class Kaprodi extends BaseController
         $this->dashboardModel = new \App\Models\DashboardModel();
 
         $this->sidangAkhirModel = model('App\Models\SidangAkhirModel');
+
+        $this->rubrikPenilaianModel = new \App\Models\RubrikPenilaianModel();
+
+        $this->rubrikVersiModel = new \App\Models\RubrikVersiModel();
+
+        $this->rubrikKelompokModel = new \App\Models\RubrikKelompokModel();
+
+        $this->rubrikKriteriaModel = new \App\Models\RubrikKriteriaModel();
+
+        $this->rubrikTingkatModel = new \App\Models\RubrikTingkatModel();
+
+        $this->rubrikDeskripsiTingkatModel = new \App\Models\RubrikDeskripsiTingkatModel();
+        
+        $this->rubrikKonversiNilaiModel = new \App\Models\RubrikKonversiNilaiModel();
     }
 
 
@@ -4508,16 +4536,1265 @@ public function apiHapusJenisTugasAkhir($id)
 }
 
 
+
+
 public function rubrik()
 {
     if (!$this->authenticate(['kaprodi'])) {
         return redirect()->to(base_url('login'));
     }
 
+    $session = session()->get('user_session');
+    $prodi = $this->prodiModel->find($session['id'] ?? null);
+    $idProdi = $prodi['id'] ?? null;
+
+    if (!$idProdi) {
+        return redirect()->back()->with('message', [
+            'icon' => 'error',
+            'title' => 'Gagal',
+            'text' => 'Program studi tidak ditemukan.'
+        ]);
+    }
+
+    $db = \Config\Database::connect();
+
+    $jenis = $db->table('jenis_tugas_akhir')
+        ->where('id_prodi', $idProdi)
+        ->orderBy('id_jenis_tugas_akhir', 'ASC')
+        ->get()->getResultArray();
+
+    $rubrikData = [];
+
+    foreach ($jenis as $j) {
+        $rubrik = $db->table('rubrik_penilaian')
+            ->where(
+                'id_jenis_tugas_akhir',
+                $j['id_jenis_tugas_akhir']
+            )
+            ->get()->getRowArray();
+
+        $data = [
+            'id_rubrik' => $rubrik['id_rubrik'] ?? null,
+            'nama_jenis_tugas_akhir' => $j['nama_jenis_tugas_akhir'],
+            'versi' => [],
+            'versi_aktif' => null,
+            'kelompok' => [],
+            'tingkat' => [],
+            'konversi' => []
+        ];
+
+        if ($rubrik) {
+            $versi = $db->table('rubrik_versi')
+                ->where('id_rubrik', $rubrik['id_rubrik'])
+                ->orderBy('nomor_versi', 'DESC')
+                ->get()->getResultArray();
+
+            // Prioritaskan draft terbaru.
+            $versiAktif = null;
+
+            foreach ($versi as $v) {
+                if (strtolower($v['status']) === 'draft') {
+                    $versiAktif = $v;
+                    break;
+                }
+            }
+
+            // Jika tidak ada draft, gunakan versi aktif.
+            if (!$versiAktif) {
+                foreach ($versi as $v) {
+                    if (strtolower($v['status']) === 'aktif') {
+                        $versiAktif = $v;
+                        break;
+                    }
+                }
+            }
+
+            $data['versi'] = $versi;
+            $data['versi_aktif'] = $versiAktif;
+
+            
+if ($versiAktif) {
+    $idVersi = $versiAktif['id_versi'];
+
+    // Ambil tingkat capaian yang sudah tersedia.
+    $tingkat = $db->table('rubrik_tingkat')
+        ->where('id_versi', $idVersi)
+        ->orderBy('urutan', 'ASC')
+        ->get()->getResultArray();
+
+    // Jika belum ada, buat empat tingkat capaian.
+    if (count($tingkat) === 0) {
+        $namaTingkat = [
+            'Sangat Memuaskan',
+            'Memuaskan',
+            'Kurang Memuaskan',
+            'Tidak Memuaskan'
+        ];
+
+        foreach ($namaTingkat as $i => $nama) {
+            $db->table('rubrik_tingkat')->insert([
+                'id_versi' => $idVersi,
+                'nama_tingkat' => $nama,
+                'skor_min' => null,
+                'skor_max' => null,
+                'nilai_huruf' => null,
+                'urutan' => $i + 1
+            ]);
+        }
+
+        // Ambil ulang data setelah dibuat.
+        $tingkat = $db->table('rubrik_tingkat')
+            ->where('id_versi', $idVersi)
+            ->orderBy('urutan', 'ASC')
+            ->get()->getResultArray();
+    }
+
+    $data['tingkat'] = $tingkat;
+
+
+                $data['konversi'] = $db->table('rubrik_konversi_nilai')
+                    ->where('id_versi', $idVersi)
+                    ->orderBy('urutan', 'ASC')
+                    ->get()->getResultArray();
+
+                $kelompok = $db->table('rubrik_kelompok')
+                    ->where('id_versi', $idVersi)
+                    ->orderBy('urutan', 'ASC')
+                    ->get()->getResultArray();
+
+                foreach ($kelompok as &$k) {
+                    $kriteria = $db->table('rubrik_kriteria')
+                        ->where('id_kelompok', $k['id_kelompok'])
+                        ->orderBy('urutan', 'ASC')
+                        ->get()->getResultArray();
+
+                    foreach ($kriteria as &$kr) {
+                        $deskripsi = $db->table('rubrik_deskripsi_tingkat')
+                            ->where('id_kriteria', $kr['id_kriteria'])
+                            ->get()->getResultArray();
+
+                        $kr['deskripsi_tingkat'] = [];
+
+                        foreach ($deskripsi as $d) {
+                            $kr['deskripsi_tingkat'][$d['id_tingkat']] =
+                                $d['deskripsi'];
+                        }
+                    }
+
+                    unset($kr);
+                    $k['kriteria'] = $kriteria;
+                }
+
+                unset($k);
+
+                $data['kelompok'] = $kelompok;
+            }
+        }
+
+        $rubrikData[$j['id_jenis_tugas_akhir']] = $data;
+    }
+
     return view('kaprodi/rubrik', [
-        'title' => 'Rubrik Penilaian'
+        'title' => 'Rubrik Penilaian',
+        'prodi' => $prodi,
+        'rubrikData' => $rubrikData
     ]);
 }
+
+
+
+
+/**
+ * Mengambil ID prodi dari akun Kaprodi yang sedang login.
+ */
+private function getProdiRubrik()
+{
+    if (!$this->authenticate(['kaprodi'])) {
+        return null;
+    }
+
+    $session = session()->get('user_session');
+    $prodi = $this->prodiModel->find($session['id'] ?? null);
+
+    return $prodi['id'] ?? null;
+}
+
+/**
+ * Memastikan versi rubrik milik prodi Kaprodi.
+ */
+private function cekVersiRubrik($idVersi, $idProdi)
+{
+    $db = \Config\Database::connect();
+
+    return $db->table('rubrik_versi v')
+        ->join('rubrik_penilaian r', 'r.id_rubrik = v.id_rubrik')
+        ->join(
+            'jenis_tugas_akhir j',
+            'j.id_jenis_tugas_akhir = r.id_jenis_tugas_akhir'
+        )
+        ->where('v.id_versi', $idVersi)
+        ->where('j.id_prodi', $idProdi)
+        ->get()->getRowArray();
+}
+
+
+
+/**
+ * Memastikan versi rubrik masih berstatus draft.
+ */
+private function cekVersiDraftRubrik($idVersi, $idProdi)
+{
+    $db = \Config\Database::connect();
+
+    return $db->table('rubrik_versi v')
+        ->join('rubrik_penilaian r', 'r.id_rubrik = v.id_rubrik')
+        ->join(
+            'jenis_tugas_akhir j',
+            'j.id_jenis_tugas_akhir = r.id_jenis_tugas_akhir'
+        )
+        ->where('v.id_versi', $idVersi)
+        ->where('j.id_prodi', $idProdi)
+        ->where('v.status', 'draft')
+        ->get()
+        ->getRowArray();
+}
+
+
+
+
+/**
+ * MEMBUAT RUBRIK PERTAMA KALI
+ */
+public function apiBuatRubrikAwal()
+{
+    $idProdi = $this->getProdiRubrik();
+    $db = \Config\Database::connect();
+
+    if (!$idProdi) {
+        return $this->response->setStatusCode(403)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Akses ditolak.'
+            ]);
+    }
+
+    $idJenis = (int) $this->request->getPost(
+        'id_jenis_tugas_akhir'
+    );
+
+    $jenis = $db->table('jenis_tugas_akhir')
+        ->where('id_jenis_tugas_akhir', $idJenis)
+        ->where('id_prodi', $idProdi)
+        ->get()->getRowArray();
+
+    if (!$jenis) {
+        return $this->response->setStatusCode(404)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Jenis tugas akhir tidak ditemukan.'
+            ]);
+    }
+
+    $sudahAda = $db->table('rubrik_penilaian')
+        ->where('id_jenis_tugas_akhir', $idJenis)
+        ->countAllResults();
+
+    if ($sudahAda > 0) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Rubrik untuk jenis tugas akhir ini sudah tersedia.'
+        ]);
+    }
+
+    $db->transBegin();
+
+    $db->table('rubrik_penilaian')->insert([
+        'id_jenis_tugas_akhir' => $idJenis,
+        'nama_rubrik' => 'Rubrik ' . $jenis['nama_jenis_tugas_akhir'],
+        'deskripsi' => null
+    ]);
+
+    $idRubrik = $db->insertID();
+
+    $db->table('rubrik_versi')->insert([
+        'id_rubrik' => $idRubrik,
+        'nomor_versi' => 1,
+        'nama_versi' => 'Versi 1',
+        'status' => 'draft'
+    ]);
+
+    $idVersi = $db->insertID();
+
+    $namaTingkat = [
+        'Sangat Memuaskan',
+        'Memuaskan',
+        'Kurang Memuaskan',
+        'Tidak Memuaskan'
+    ];
+
+    foreach ($namaTingkat as $i => $nama) {
+        $db->table('rubrik_tingkat')->insert([
+            'id_versi' => $idVersi,
+            'nama_tingkat' => $nama,
+            'skor_min' => null,
+            'skor_max' => null,
+            'nilai_huruf' => null,
+            'urutan' => $i + 1
+        ]);
+    }
+
+    if ($db->transStatus() === false) {
+        $db->transRollback();
+
+        return $this->response->setStatusCode(500)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Gagal membuat rubrik.'
+            ]);
+    }
+
+    $db->transCommit();
+
+    return $this->response->setJSON([
+        'status' => 'success',
+        'message' => 'Rubrik berhasil dibuat.',
+        'id_rubrik' => $idRubrik,
+        'id_versi' => $idVersi
+    ]);
+}
+
+
+/**
+ * TAMBAH KELOMPOK
+ */
+
+public function apiSimpanKelompokRubrik()
+{
+    $idProdi = $this->getProdiRubrik();
+    $db = \Config\Database::connect();
+
+    if (!$idProdi) {
+        return $this->response->setStatusCode(403)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Akses ditolak.'
+            ]);
+    }
+
+    $idVersi = (int) $this->request->getPost('id_versi');
+    $nama = trim((string) $this->request->getPost('nama_kelompok'));
+    $bobotInput = $this->request->getPost('bobot');
+
+    if (!$this->cekVersiDraftRubrik($idVersi, $idProdi)) {
+        return $this->response->setStatusCode(403)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Kelompok hanya dapat ditambahkan pada versi draft.'
+            ]);
+    }
+
+    if (
+        $nama === '' ||
+        !is_numeric($bobotInput) ||
+        (float) $bobotInput <= 0 ||
+        (float) $bobotInput > 100
+    ) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Nama dan bobot kelompok tidak valid.'
+        ]);
+    }
+
+    $bobot = (float) $bobotInput;
+
+    $total = $db->table('rubrik_kelompok')
+        ->selectSum('bobot')
+        ->where('id_versi', $idVersi)
+        ->get()
+        ->getRowArray();
+
+    if ((float) ($total['bobot'] ?? 0) + $bobot > 100) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Total bobot kelompok tidak boleh melebihi 100%.'
+        ]);
+    }
+
+    $urutan = $db->table('rubrik_kelompok')
+        ->where('id_versi', $idVersi)
+        ->countAllResults() + 1;
+
+    $ok = $db->table('rubrik_kelompok')->insert([
+        'id_versi' => $idVersi,
+        'nama_kelompok' => $nama,
+        'bobot' => $bobot,
+        'urutan' => $urutan
+    ]);
+
+    return $this->response->setJSON([
+        'status' => $ok ? 'success' : 'error',
+        'message' => $ok
+            ? 'Kelompok berhasil ditambahkan.'
+            : 'Gagal menyimpan kelompok.'
+    ]);
+}
+
+
+/**
+ * UPDATE KELOMPOK
+ */
+public function apiUpdateKelompokRubrik($id)
+{
+    $idProdi = $this->getProdiRubrik();
+    $db = \Config\Database::connect();
+
+    $kelompok = $db->table('rubrik_kelompok')
+        ->where('id_kelompok', $id)
+        ->get()->getRowArray();
+
+    if (
+    !$idProdi ||
+    !$kelompok ||
+    !$this->cekVersiDraftRubrik($kelompok['id_versi'], $idProdi)) {
+        return $this->response->setStatusCode(404)
+            ->setJSON(['status' => 'error', 'message' => 'Kelompok tidak ditemukan.']);
+    }
+
+    $nama = trim((string) $this->request->getPost('nama_kelompok'));
+    $bobot = (float) $this->request->getPost('bobot');
+
+    if ($nama === '' || $bobot <= 0 || $bobot > 100) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Data kelompok tidak valid.'
+        ]);
+    }
+
+    $total = $db->table('rubrik_kelompok')
+        ->selectSum('bobot')
+        ->where('id_versi', $kelompok['id_versi'])
+        ->where('id_kelompok !=', $id)
+        ->get()->getRowArray();
+
+    if ((float) ($total['bobot'] ?? 0) + $bobot > 100) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Total bobot kelompok tidak boleh melebihi 100%.'
+        ]);
+    }
+
+    $db->table('rubrik_kelompok')
+        ->where('id_kelompok', $id)
+        ->update([
+            'nama_kelompok' => $nama,
+            'bobot' => $bobot
+        ]);
+
+    return $this->response->setJSON([
+        'status' => 'success',
+        'message' => 'Kelompok berhasil diperbarui.'
+    ]);
+}
+
+/**
+ * HAPUS KELOMPOK
+ */
+
+public function apiHapusKelompokRubrik($id)
+{
+    $idProdi = $this->getProdiRubrik();
+    $db = \Config\Database::connect();
+
+    $kelompok = $db->table('rubrik_kelompok')
+        ->where('id_kelompok', $id)
+        ->get()->getRowArray();
+
+    if (
+        !$idProdi ||
+        !$kelompok ||
+        !$this->cekVersiRubrik($kelompok['id_versi'], $idProdi)
+    ) {
+        return $this->response->setStatusCode(404)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Kelompok tidak ditemukan.'
+            ]);
+    }
+
+    $kriteria = $db->table('rubrik_kriteria')
+        ->select('id_kriteria')
+        ->where('id_kelompok', $id)
+        ->get()->getResultArray();
+
+    $db->transBegin();
+
+    foreach ($kriteria as $kr) {
+        $db->table('rubrik_deskripsi_tingkat')
+            ->where('id_kriteria', $kr['id_kriteria'])
+            ->delete();
+    }
+
+    $db->table('rubrik_kriteria')
+        ->where('id_kelompok', $id)
+        ->delete();
+
+    $db->table('rubrik_kelompok')
+        ->where('id_kelompok', $id)
+        ->delete();
+
+    if ($db->transStatus() === false) {
+        $db->transRollback();
+
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Gagal menghapus kelompok.'
+        ]);
+    }
+
+    $db->transCommit();
+
+    return $this->response->setJSON([
+        'status' => 'success',
+        'message' => 'Kelompok berhasil dihapus.'
+    ]);
+}
+
+/**
+ * TAMBAH KRITERIA BESERTA DESKRIPSI TINGKAT
+ */
+public function apiSimpanKriteriaRubrik()
+{
+    $idProdi = $this->getProdiRubrik();
+    $db = \Config\Database::connect();
+
+    if (!$idProdi) {
+        return $this->response->setStatusCode(403)
+            ->setJSON(['status' => 'error', 'message' => 'Akses ditolak.']);
+    }
+
+    $idKelompok = (int) $this->request->getPost('id_kelompok');
+
+    $kelompok = $db->table('rubrik_kelompok')
+        ->where('id_kelompok', $idKelompok)
+        ->get()->getRowArray();
+
+    if (!$kelompok ||
+        !$this->cekVersiRubrik($kelompok['id_versi'], $idProdi)) {
+        return $this->response->setStatusCode(404)
+            ->setJSON(['status' => 'error', 'message' => 'Kelompok tidak ditemukan.']);
+    }
+
+    $kode = trim((string) $this->request->getPost('kode_kriteria'));
+    $nama = trim((string) $this->request->getPost('nama_kriteria'));
+    $deskripsi = $this->request->getPost('deskripsi');
+
+    if ($kode === '' || $nama === '') {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Kode dan nama kriteria wajib diisi.'
+        ]);
+    }
+
+    $tingkat = $db->table('rubrik_tingkat')
+        ->where('id_versi', $kelompok['id_versi'])
+        ->orderBy('urutan', 'ASC')
+        ->get()->getResultArray();
+
+    if (count($tingkat) === 0) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Versi rubrik belum memiliki tingkat capaian.'
+        ]);
+    }
+
+    $db->transBegin();
+
+    $urutan = $db->table('rubrik_kriteria')
+        ->where('id_kelompok', $idKelompok)
+        ->countAllResults() + 1;
+
+    $db->table('rubrik_kriteria')->insert([
+        'id_kelompok' => $idKelompok,
+        'kode_kriteria' => $kode,
+        'nama_kriteria' => $nama,
+        'urutan' => $urutan
+    ]);
+
+    $idKriteria = $db->insertID();
+
+    foreach ($tingkat as $t) {
+        $isi = trim((string) ($deskripsi[$t['id_tingkat']] ?? ''));
+
+        $db->table('rubrik_deskripsi_tingkat')->insert([
+            'id_kriteria' => $idKriteria,
+            'id_tingkat' => $t['id_tingkat'],
+            'deskripsi' => $isi !== '' ? $isi : '-'
+        ]);
+    }
+
+    if ($db->transStatus() === false) {
+        $db->transRollback();
+
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Gagal menyimpan kriteria.'
+        ]);
+    }
+
+    $db->transCommit();
+
+    return $this->response->setJSON([
+        'status' => 'success',
+        'message' => 'Kriteria berhasil ditambahkan.'
+    ]);
+}
+
+/**
+ * UPDATE KRITERIA
+ */
+public function apiUpdateKriteriaRubrik($id)
+{
+    $idProdi = $this->getProdiRubrik();
+    $db = \Config\Database::connect();
+
+    $kriteria = $db->table('rubrik_kriteria')
+        ->where('id_kriteria', $id)
+        ->get()->getRowArray();
+
+    if (!$idProdi || !$kriteria) {
+        return $this->response->setStatusCode(404)
+            ->setJSON(['status' => 'error', 'message' => 'Kriteria tidak ditemukan.']);
+    }
+
+    $kelompok = $db->table('rubrik_kelompok')
+        ->where('id_kelompok', $kriteria['id_kelompok'])
+        ->get()->getRowArray();
+
+    if (!$kelompok ||
+        !$this->cekVersiRubrik($kelompok['id_versi'], $idProdi)) {
+        return $this->response->setStatusCode(403)
+            ->setJSON(['status' => 'error', 'message' => 'Akses ditolak.']);
+    }
+
+    $kode = trim((string) $this->request->getPost('kode_kriteria'));
+    $nama = trim((string) $this->request->getPost('nama_kriteria'));
+    $deskripsi = $this->request->getPost('deskripsi');
+
+    if ($kode === '' || $nama === '') {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Kode dan nama kriteria wajib diisi.'
+        ]);
+    }
+
+    $db->transBegin();
+
+    $db->table('rubrik_kriteria')
+        ->where('id_kriteria', $id)
+        ->update([
+            'kode_kriteria' => $kode,
+            'nama_kriteria' => $nama
+        ]);
+
+    $tingkat = $db->table('rubrik_tingkat')
+        ->where('id_versi', $kelompok['id_versi'])
+        ->get()->getResultArray();
+
+    foreach ($tingkat as $t) {
+        $isi = trim((string) ($deskripsi[$t['id_tingkat']] ?? ''));
+
+        $ada = $db->table('rubrik_deskripsi_tingkat')
+            ->where('id_kriteria', $id)
+            ->where('id_tingkat', $t['id_tingkat'])
+            ->countAllResults();
+
+        $data = [
+            'deskripsi' => $isi !== '' ? $isi : '-'
+        ];
+
+        if ($ada) {
+            $db->table('rubrik_deskripsi_tingkat')
+                ->where('id_kriteria', $id)
+                ->where('id_tingkat', $t['id_tingkat'])
+                ->update($data);
+        } else {
+            $db->table('rubrik_deskripsi_tingkat')->insert([
+                'id_kriteria' => $id,
+                'id_tingkat' => $t['id_tingkat'],
+                'deskripsi' => $data['deskripsi']
+            ]);
+        }
+    }
+
+    if ($db->transStatus() === false) {
+        $db->transRollback();
+
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Gagal memperbarui kriteria.'
+        ]);
+    }
+
+    $db->transCommit();
+
+    return $this->response->setJSON([
+        'status' => 'success',
+        'message' => 'Kriteria berhasil diperbarui.'
+    ]);
+}
+
+/**
+ * HAPUS KRITERIA
+ */
+
+public function apiHapusKriteriaRubrik($id)
+{
+    $idProdi = $this->getProdiRubrik();
+    $db = \Config\Database::connect();
+
+    $kriteria = $db->table('rubrik_kriteria')
+        ->where('id_kriteria', $id)
+        ->get()->getRowArray();
+
+    if (!$idProdi || !$kriteria) {
+        return $this->response->setStatusCode(404)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Kriteria tidak ditemukan.'
+            ]);
+    }
+
+    $kelompok = $db->table('rubrik_kelompok')
+        ->where('id_kelompok', $kriteria['id_kelompok'])
+        ->get()->getRowArray();
+
+    if (
+        !$kelompok ||
+        !$this->cekVersiRubrik($kelompok['id_versi'], $idProdi)
+    ) {
+        return $this->response->setStatusCode(403)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Akses ditolak.'
+            ]);
+    }
+
+    $db->transBegin();
+
+    $db->table('rubrik_deskripsi_tingkat')
+        ->where('id_kriteria', $id)
+        ->delete();
+
+    $db->table('rubrik_kriteria')
+        ->where('id_kriteria', $id)
+        ->delete();
+
+    if ($db->transStatus() === false) {
+        $db->transRollback();
+
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Gagal menghapus kriteria.'
+        ]);
+    }
+
+    $db->transCommit();
+
+    return $this->response->setJSON([
+        'status' => 'success',
+        'message' => 'Kriteria berhasil dihapus.'
+    ]);
+}
+
+
+/**
+ * TAMBAH VERSI RUBRIK
+ */
+
+
+public function apiBuatVersiRubrik()
+{
+    $idProdi = $this->getProdiRubrik();
+    $db = \Config\Database::connect();
+
+    $idRubrik = (int) $this->request->getPost('id_rubrik');
+
+    $rubrik = $db->table('rubrik_penilaian r')
+        ->join(
+            'jenis_tugas_akhir j',
+            'j.id_jenis_tugas_akhir = r.id_jenis_tugas_akhir'
+        )
+        ->where('r.id_rubrik', $idRubrik)
+        ->where('j.id_prodi', $idProdi)
+        ->get()->getRowArray();
+
+    if (!$idProdi || !$rubrik) {
+        return $this->response->setStatusCode(404)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Rubrik tidak ditemukan.'
+            ]);
+    }
+
+    $versiLama = $db->table('rubrik_versi')
+        ->where('id_rubrik', $idRubrik)
+        ->orderBy('nomor_versi', 'DESC')
+        ->get()->getRowArray();
+
+    if (!$versiLama) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Versi sebelumnya tidak ditemukan.'
+        ]);
+    }
+
+    // Cegah pembuatan versi baru jika masih ada draft.
+    $draft = $db->table('rubrik_versi')
+        ->where('id_rubrik', $idRubrik)
+        ->where('status', 'draft')
+        ->countAllResults();
+
+    if ($draft > 0) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Selesaikan versi draft sebelumnya terlebih dahulu.'
+        ]);
+    }
+
+    $nomor = (int) $versiLama['nomor_versi'] + 1;
+
+    $tingkatLama = $db->table('rubrik_tingkat')
+        ->where('id_versi', $versiLama['id_versi'])
+        ->orderBy('urutan', 'ASC')
+        ->get()->getResultArray();
+
+    if (count($tingkatLama) !== 4) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Versi sebelumnya belum memiliki empat tingkat capaian.'
+        ]);
+    }
+
+    $db->transBegin();
+
+    $db->table('rubrik_versi')->insert([
+        'id_rubrik' => $idRubrik,
+        'nomor_versi' => $nomor,
+        'nama_versi' => 'Versi ' . $nomor,
+        'status' => 'draft'
+    ]);
+
+    $idVersiBaru = $db->insertID();
+
+    // Salin empat tingkat dan catat ID lama ke ID baru.
+    $pemetaanTingkat = [];
+
+    foreach ($tingkatLama as $i => $tingkat) {
+        $db->table('rubrik_tingkat')->insert([
+            'id_versi' => $idVersiBaru,
+            'nama_tingkat' => $tingkat['nama_tingkat'],
+            'skor_min' => $tingkat['skor_min'],
+            'skor_max' => $tingkat['skor_max'],
+            'nilai_huruf' => $tingkat['nilai_huruf'],
+            'urutan' => $tingkat['urutan']
+        ]);
+
+        $pemetaanTingkat[$tingkat['id_tingkat']] = $db->insertID();
+    }
+
+    // Salin kelompok.
+    $kelompokLama = $db->table('rubrik_kelompok')
+        ->where('id_versi', $versiLama['id_versi'])
+        ->orderBy('urutan', 'ASC')
+        ->get()->getResultArray();
+
+    foreach ($kelompokLama as $kelompok) {
+        $db->table('rubrik_kelompok')->insert([
+            'id_versi' => $idVersiBaru,
+            'nama_kelompok' => $kelompok['nama_kelompok'],
+            'bobot' => $kelompok['bobot'],
+            'urutan' => $kelompok['urutan']
+        ]);
+
+        $idKelompokBaru = $db->insertID();
+
+        // Salin kriteria dalam kelompok.
+        $kriteriaLama = $db->table('rubrik_kriteria')
+            ->where('id_kelompok', $kelompok['id_kelompok'])
+            ->orderBy('urutan', 'ASC')
+            ->get()->getResultArray();
+
+        foreach ($kriteriaLama as $kriteria) {
+            $db->table('rubrik_kriteria')->insert([
+                'id_kelompok' => $idKelompokBaru,
+                'kode_kriteria' => $kriteria['kode_kriteria'],
+                'nama_kriteria' => $kriteria['nama_kriteria'],
+                'urutan' => $kriteria['urutan']
+            ]);
+
+            $idKriteriaBaru = $db->insertID();
+
+            // Salin deskripsi sesuai tingkat baru.
+            $deskripsiLama = $db->table('rubrik_deskripsi_tingkat')
+                ->where('id_kriteria', $kriteria['id_kriteria'])
+                ->get()->getResultArray();
+
+            foreach ($deskripsiLama as $deskripsi) {
+                $idTingkatBaru = $pemetaanTingkat[
+                    $deskripsi['id_tingkat']
+                ] ?? null;
+
+                if ($idTingkatBaru) {
+                    $db->table('rubrik_deskripsi_tingkat')->insert([
+                        'id_kriteria' => $idKriteriaBaru,
+                        'id_tingkat' => $idTingkatBaru,
+                        'deskripsi' => $deskripsi['deskripsi']
+                    ]);
+                }
+            }
+        }
+    }
+
+    // Salin konversi nilai.
+    $konversiLama = $db->table('rubrik_konversi_nilai')
+        ->where('id_versi', $versiLama['id_versi'])
+        ->orderBy('urutan', 'ASC')
+        ->get()->getResultArray();
+
+    foreach ($konversiLama as $konversi) {
+        $db->table('rubrik_konversi_nilai')->insert([
+            'id_versi' => $idVersiBaru,
+            'skor_min' => $konversi['skor_min'],
+            'skor_max' => $konversi['skor_max'],
+            'nilai_angka' => $konversi['nilai_angka'],
+            'nilai_huruf' => $konversi['nilai_huruf'],
+            'status_kelulusan' => $konversi['status_kelulusan'],
+            'urutan' => $konversi['urutan']
+        ]);
+    }
+
+    if ($db->transStatus() === false) {
+        $db->transRollback();
+
+        return $this->response->setStatusCode(500)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Gagal membuat dan menyalin versi rubrik.'
+            ]);
+    }
+
+    $db->transCommit();
+
+    return $this->response->setJSON([
+        'status' => 'success',
+        'message' => 'Versi baru berhasil dibuat dengan menyalin isi versi sebelumnya.',
+        'id_versi' => $idVersiBaru
+    ]);
+}
+
+
+/**
+ * MENYIMPAN RENTANG SKOR EMPAT TINGKAT CAPAIAN
+ */
+
+public function apiSimpanTingkatRubrik()
+{
+    $idProdi = $this->getProdiRubrik();
+    $db = \Config\Database::connect();
+
+    $idVersi = (int) $this->request->getPost('id_versi');
+    $data = $this->request->getPost('tingkat');
+
+    if (!$idProdi || !$this->cekVersiDraftRubrik($idVersi, $idProdi)) {
+        return $this->response->setStatusCode(403)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Versi tidak ditemukan atau sudah aktif.'
+            ]);
+    }
+
+    if (!is_array($data) || count($data) !== 4) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Data harus berisi empat tingkat capaian.'
+        ]);
+    }
+
+    // Pastikan empat ID berbeda.
+    $idTingkat = array_map('intval', array_keys($data));
+
+    if (count(array_unique($idTingkat)) !== 4 || in_array(0, $idTingkat, true)) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'ID tingkat capaian tidak valid.'
+        ]);
+    }
+
+    // Ambil semua tingkat yang benar-benar milik versi ini.
+    $tingkatDatabase = $db->table('rubrik_tingkat')
+        ->where('id_versi', $idVersi)
+        ->orderBy('urutan', 'ASC')
+        ->get()
+        ->getResultArray();
+
+    if (count($tingkatDatabase) !== 4) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Versi harus memiliki tepat empat tingkat capaian.'
+        ]);
+    }
+
+    $idDatabase = array_map(
+        'intval',
+        array_column($tingkatDatabase, 'id_tingkat')
+    );
+
+    sort($idDatabase);
+    sort($idTingkat);
+
+    if ($idDatabase !== $idTingkat) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Data tingkat capaian tidak sesuai dengan versi.'
+        ]);
+    }
+
+    $hasil = [];
+    $rentang = [];
+
+    foreach ($data as $id => $row) {
+        if (!is_array($row)) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Format data tingkat capaian tidak valid.'
+            ]);
+        }
+
+        $minInput = trim((string) ($row['skor_min'] ?? ''));
+        $maxInput = trim((string) ($row['skor_max'] ?? ''));
+
+        if (($minInput === '') !== ($maxInput === '')) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Skor minimum dan maksimum harus diisi bersamaan.'
+            ]);
+        }
+
+        $min = null;
+        $max = null;
+
+        if ($minInput !== '') {
+            if (
+                !is_numeric($minInput) ||
+                !is_numeric($maxInput) ||
+                (float) $minInput < 0 ||
+                (float) $maxInput > 100 ||
+                (float) $minInput > (float) $maxInput
+            ) {
+                return $this->response->setJSON([
+                    'status' => 'error',
+                    'message' => 'Rentang skor harus valid antara 0 sampai 100.'
+                ]);
+            }
+
+            $min = (float) $minInput;
+            $max = (float) $maxInput;
+
+            $rentang[] = [
+                'min' => $min,
+                'max' => $max
+            ];
+        }
+
+        $hasil[] = [
+            'id_tingkat' => (int) $id,
+            'skor_min' => $min,
+            'skor_max' => $max
+        ];
+    }
+
+    // Tolak rentang yang saling bertabrakan.
+    usort($rentang, function ($a, $b) {
+        return $a['min'] <=> $b['min'];
+    });
+
+    for ($i = 1; $i < count($rentang); $i++) {
+        if ($rentang[$i]['min'] <= $rentang[$i - 1]['max']) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Rentang skor antar tingkat tidak boleh bertabrakan.'
+            ]);
+        }
+    }
+
+    $db->transBegin();
+
+    foreach ($hasil as $row) {
+        $db->table('rubrik_tingkat')
+            ->where('id_tingkat', $row['id_tingkat'])
+            ->where('id_versi', $idVersi)
+            ->update([
+                'skor_min' => $row['skor_min'],
+                'skor_max' => $row['skor_max']
+            ]);
+    }
+
+    if ($db->transStatus() === false) {
+        $db->transRollback();
+
+        return $this->response->setStatusCode(500)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Gagal menyimpan rentang skor.'
+            ]);
+    }
+
+    $db->transCommit();
+
+    return $this->response->setJSON([
+        'status' => 'success',
+        'message' => 'Rentang skor berhasil disimpan.'
+    ]);
+}
+
+
+/**
+ * SIMPAN KONVERSI NILAI
+ * Menerima array data konversi dari form.
+ */
+
+public function apiSimpanKonversiRubrik()
+{
+    $idProdi = $this->getProdiRubrik();
+    $db = \Config\Database::connect();
+
+    $idVersi = (int) $this->request->getPost('id_versi');
+    $data = $this->request->getPost('konversi');
+
+    if (!$idProdi || !$this->cekVersiDraftRubrik($idVersi, $idProdi)) {
+        return $this->response->setStatusCode(403)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Versi tidak ditemukan atau sudah aktif.'
+            ]);
+    }
+
+    if (!is_array($data) || count($data) === 0) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'Data konversi belum diisi.'
+        ]);
+    }
+
+    $hasil = [];
+    $rentang = [];
+
+    foreach ($data as $i => $row) {
+        if (!is_array($row)) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Format data konversi tidak valid.'
+            ]);
+        }
+
+        $minInput = trim((string) ($row['skor_min'] ?? ''));
+        $maxInput = trim((string) ($row['skor_max'] ?? ''));
+        $angkaInput = trim((string) ($row['nilai_angka'] ?? ''));
+
+        $huruf = trim((string) ($row['nilai_huruf'] ?? ''));
+        $status = $row['status_kelulusan'] ?? '';
+
+        if (
+            $minInput === '' ||
+            $maxInput === '' ||
+            $angkaInput === '' ||
+            !is_numeric($minInput) ||
+            !is_numeric($maxInput) ||
+            !is_numeric($angkaInput)
+        ) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Rentang skor dan nilai angka wajib berupa angka.'
+            ]);
+        }
+
+        $min = (float) $minInput;
+        $max = (float) $maxInput;
+        $angka = (float) $angkaInput;
+
+        if (
+            $min < 0 ||
+            $max > 100 ||
+            $min > $max ||
+            $angka < 0 ||
+            $angka > 100 ||
+            $huruf === '' ||
+            !in_array($status, ['Lulus', 'Tidak Lulus'], true)
+        ) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Ada rentang atau nilai konversi yang tidak valid.'
+            ]);
+        }
+
+        $rentang[] = [
+            'min' => $min,
+            'max' => $max
+        ];
+
+        $hasil[] = [
+            'id_versi' => $idVersi,
+            'skor_min' => $min,
+            'skor_max' => $max,
+            'nilai_angka' => $angka,
+            'nilai_huruf' => $huruf,
+            'status_kelulusan' => $status,
+            'urutan' => $i + 1
+        ];
+    }
+
+    usort($rentang, function ($a, $b) {
+        return $a['min'] <=> $b['min'];
+    });
+
+    for ($i = 1; $i < count($rentang); $i++) {
+        if ($rentang[$i]['min'] <= $rentang[$i - 1]['max']) {
+            return $this->response->setJSON([
+                'status' => 'error',
+                'message' => 'Rentang konversi nilai tidak boleh bertabrakan.'
+            ]);
+        }
+    }
+
+    $db->transBegin();
+
+    $db->table('rubrik_konversi_nilai')
+        ->where('id_versi', $idVersi)
+        ->delete();
+
+    foreach ($hasil as $row) {
+        $db->table('rubrik_konversi_nilai')->insert($row);
+    }
+
+    if ($db->transStatus() === false) {
+        $db->transRollback();
+
+        return $this->response->setStatusCode(500)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Gagal menyimpan konversi nilai.'
+            ]);
+    }
+
+    $db->transCommit();
+
+    return $this->response->setJSON([
+        'status' => 'success',
+        'message' => 'Konversi nilai berhasil disimpan.'
+    ]);
+}
+
+
 
 /**
  * API POST: Menambahkan mata kuliah ke kurikulum prodi.

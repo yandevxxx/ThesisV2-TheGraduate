@@ -4508,6 +4508,16 @@ public function apiHapusJenisTugasAkhir($id)
 }
 
 
+public function rubrik()
+{
+    if (!$this->authenticate(['kaprodi'])) {
+        return redirect()->to(base_url('login'));
+    }
+
+    return view('kaprodi/rubrik', [
+        'title' => 'Rubrik Penilaian'
+    ]);
+}
 
 /**
  * API POST: Menambahkan mata kuliah ke kurikulum prodi.

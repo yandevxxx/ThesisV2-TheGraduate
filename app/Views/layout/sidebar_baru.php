@@ -389,6 +389,7 @@ $isActive = function ($path) use ($currentPath) {
                     <a class="collapse-item" href="<?= base_url('Kaprodi/bidang') ?>">Data Bidang</a>
                     <a class="collapse-item" href="<?= base_url('Kaprodi/mataKuliah') ?>">Mata Kuliah</a>
                     <a class="collapse-item" href="<?= base_url('Kaprodi/jenisTugasAkhir') ?>">Jenis Tugas Akhir</a>
+                    <a class="collapse-item" href="<?= base_url('Kaprodi/rubrik') ?>">Rubrik Penilaian</a>
 
                 </div>
             </div>

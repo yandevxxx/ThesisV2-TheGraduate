@@ -416,6 +416,15 @@ $routes->delete(
     'Kaprodi::apiHapusJenisTugasAkhir/$1'
 );
 
+// ==========================================
+// ROUTE RUBRIK PENILAIAN KAPRODI
+// ==========================================
+
+$routes->get(
+    'Kaprodi/rubrik',
+    'Kaprodi::rubrik'
+);
+
 
 /*
 |--------------------------------------------------------------------------

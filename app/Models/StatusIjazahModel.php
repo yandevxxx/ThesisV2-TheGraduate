@@ -101,36 +101,61 @@ class StatusIjazahModel extends Model
     public function ubahStatus(string $npm, string $statusBaru, ?int $stafId, string $stafNama): void
     {
         $sekarang = date('Y-m-d H:i:s');
-        $lama     = $this->getByNpm($npm);
 
-        $this->db->transStart();
+        $this->db->transBegin();
 
-        $data = [
-            'npm'               => $npm,
-            'status'            => $statusBaru,
-            'dicatat_oleh_id'   => $stafId,
-            'dicatat_oleh_nama' => $stafNama,
-            'dicatat_pada'      => $sekarang,
-        ];
-        if ($lama === null) {
-            $this->insert($data);
-        } else {
-            $this->update((int) $lama['id'], $data);
+        try {
+            // Status lama dibaca di dalam transaksi agar dua Staf tidak saling menimpa.
+            $lama = $this->ambilUntukDiubah($npm);
+
+            $data = [
+                'npm'               => $npm,
+                'status'            => $statusBaru,
+                'dicatat_oleh_id'   => $stafId,
+                'dicatat_oleh_nama' => $stafNama,
+                'dicatat_pada'      => $sekarang,
+            ];
+            $hasil = ($lama === null)
+                ? $this->insert($data)
+                : $this->update((int) $lama['id'], $data);
+
+            $hasilRiwayat = $this->db->table(self::TABEL_RIWAYAT)->insert([
+                'npm'               => $npm,
+                'status_lama'       => $lama['status'] ?? null,
+                'status_baru'       => $statusBaru,
+                'dicatat_oleh_id'   => $stafId,
+                'dicatat_oleh_nama' => $stafNama,
+                'dicatat_pada'      => $sekarang,
+            ]);
+
+            // Bila DBDebug = false, query gagal mengembalikan false alih-alih melempar exception.
+            if ($hasil === false || $hasilRiwayat === false || ! $this->db->transStatus()) {
+                throw new \RuntimeException('Query status ijazah gagal.');
+            }
+
+            $this->db->transCommit();
+        } catch (\Throwable $e) {
+            $this->db->transRollback(); // aman walau CI sudah rollback otomatis (DBDebug = true)
+
+            throw new \RuntimeException('Transaksi status ijazah gagal untuk NPM ' . $npm, 0, $e);
+        }
+    }
+
+    /**
+     * MySQLi: kunci baris dengan FOR UPDATE agar Staf kedua menunggu Staf pertama selesai.
+     * Driver lain (SQLite untuk unit test): baca biasa lewat getByNpm().
+     */
+    private function ambilUntukDiubah(string $npm): ?array
+    {
+        if ($this->db->DBDriver !== 'MySQLi') {
+            return $this->getByNpm($npm);
         }
 
-        $this->db->table(self::TABEL_RIWAYAT)->insert([
-            'npm'               => $npm,
-            'status_lama'       => $lama['status'] ?? null,
-            'status_baru'       => $statusBaru,
-            'dicatat_oleh_id'   => $stafId,
-            'dicatat_oleh_nama' => $stafNama,
-            'dicatat_pada'      => $sekarang,
-        ]);
+        $row = $this->db->query(
+            'SELECT * FROM ' . $this->db->prefixTable($this->table) . ' WHERE npm = ? FOR UPDATE',
+            [trim($npm)]
+        )->getRowArray();
 
-        $this->db->transComplete();
-
-        if (! $this->db->transStatus()) {
-            throw new \RuntimeException('Transaksi status ijazah gagal untuk NPM ' . $npm);
-        }
+        return $row ?: null;
     }
 }

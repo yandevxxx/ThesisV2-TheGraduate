@@ -6,6 +6,7 @@ use App\Controllers\TheGraduateWeb\StatusIjazahController;
 use App\Database\Migrations\CreatePengambilanIjazahTable;
 use App\Database\Migrations\CreateStatusIjazahTables;
 use App\Libraries\AccessControl;
+use App\Models\StatusIjazahModel;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RedirectResponse;
 use CodeIgniter\HTTP\Response;
@@ -214,6 +215,46 @@ final class StatusIjazahTest extends CIUnitTestCase
         $this->assertSame('Status Tidak Berubah', session()->getFlashdata('message')['title'] ?? null);
 
         $this->assertSame(0, $this->db()->table('riwayat_status_ijazah')->countAllResults());
+    }
+
+    public function testInputAnehDitolakTanpaErrorDatabase(): void
+    {
+        $this->setActor(['tendik']);
+
+        // Tanda kutip (percobaan SQL injection), NPM terlalu panjang, dan spasi saja.
+        foreach (["' OR '1'='1", str_repeat('9', 25), '   '] as $npm) {
+            $this->simpan($npm, 'SIAP_DIAMBIL');
+            $this->assertSame('Lulusan Tidak Ditemukan', session()->getFlashdata('message')['title'] ?? null, 'npm: ' . $npm);
+        }
+
+        // Status kosong dan huruf kecil dengan spasi.
+        $this->simpan(self::NPM_LULUSAN, '');
+        $this->assertSame('Status Tidak Valid', session()->getFlashdata('message')['title'] ?? null);
+
+        $this->simpan(self::NPM_LULUSAN, '  siap_diambil ');
+        $this->assertSame('Status Ijazah Dicatat', session()->getFlashdata('message')['title'] ?? null);
+
+        $this->assertSame(1, $this->db()->table('status_ijazah')->countAllResults());
+        $this->assertSame(1, $this->db()->table('riwayat_status_ijazah')->countAllResults());
+    }
+
+    public function testStatusTidakBerubahBilaRiwayatGagalDisimpan(): void
+    {
+        $this->setActor(['tendik']);
+        $this->simpan(self::NPM_LULUSAN, 'SIAP_DIAMBIL');
+
+        // Tabel riwayat hilang: penyimpanan riwayat gagal, status utama harus ikut dibatalkan.
+        \Config\Database::forge()->dropTable('riwayat_status_ijazah', true);
+
+        try {
+            (new StatusIjazahModel())->ubahStatus(self::NPM_LULUSAN, 'BELUM_SIAP', 77, 'Petugas Uji');
+            $this->fail('ubahStatus seharusnya melempar RuntimeException.');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('Transaksi status ijazah gagal untuk NPM ' . self::NPM_LULUSAN, $e->getMessage());
+        }
+
+        $status = $this->db()->table('status_ijazah')->where('npm', self::NPM_LULUSAN)->get()->getRowArray();
+        $this->assertSame('SIAP_DIAMBIL', $status['status']);
     }
 
     private function simpan(string $npm, string $status)

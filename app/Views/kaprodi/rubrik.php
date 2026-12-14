@@ -393,27 +393,45 @@ const response = await fetch(url, {
     });
 
     // Hapus kelompok
-    document.querySelectorAll('.btn-hapus-kelompok').forEach(function (btn) {
-        btn.addEventListener('click', async function () {
-            const id = this.dataset.id;
-            const nama = this.dataset.nama;
-            if (!confirm('Hapus kelompok "' + nama + '" beserta seluruh kriteria di dalamnya?')) return;
-            this.disabled = true;
-            try {
-                const response = await fetch('<?= base_url('api/kaprodi/rubrik/kelompok/') ?>' + encodeURIComponent(id), {
-                    method: 'DELETE',
-                    headers: {'X-Requested-With': 'XMLHttpRequest'}
-                });
-                const result = await response.json();
-                if (!response.ok || result.status !== 'success') throw new Error(result.message || 'Gagal menghapus kelompok.');
-                alert(result.message || 'Kelompok berhasil dihapus.');
-                window.location.reload();
-            } catch (error) {
-                alert(error.message || 'Terjadi kesalahan saat menghapus kelompok.');
-                this.disabled = false;
+document.querySelectorAll('.btn-hapus-kelompok').forEach(function (btn) {
+    btn.addEventListener('click', async function () {
+        const id = this.dataset.id;
+        const nama = this.dataset.nama;
+
+        if (!confirm('Hapus kelompok "' + nama + '" beserta seluruh kriteria di dalamnya?')) {
+            return;
+        }
+
+        this.disabled = true;
+
+        try {
+            const baseUrl = '<?= rtrim(base_url('api/kaprodi/rubrik/kelompok'), '/') ?>';
+            const url = baseUrl + '/' + encodeURIComponent(id);
+
+            console.log('URL hapus kelompok:', url);
+
+            const response = await fetch(url, {
+                method: 'DELETE',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+
+            const result = await response.json();
+
+            if (!response.ok || result.status !== 'success') {
+                throw new Error(result.message || 'Gagal menghapus kelompok.');
             }
-        });
+
+            alert(result.message || 'Kelompok berhasil dihapus.');
+            window.location.reload();
+
+        } catch (error) {
+            alert(error.message || 'Terjadi kesalahan saat menghapus kelompok.');
+            this.disabled = false;
+        }
     });
+});
 
     // Hapus kriteria
     document.querySelectorAll('.btn-hapus-kriteria').forEach(function (btn) {
@@ -423,9 +441,16 @@ const response = await fetch(url, {
             if (!confirm('Yakin ingin menghapus kriteria "' + nama + '"?')) return;
             this.disabled = true;
             try {
-                const response = await fetch('<?= base_url('api/kaprodi/rubrik/kriteria/') ?>' + encodeURIComponent(id), {
+                const baseUrl = '<?= rtrim(base_url('api/kaprodi/rubrik/kriteria'), '/') ?>';
+                const url = baseUrl + '/' + encodeURIComponent(id);
+
+                console.log('URL hapus kriteria:', url);
+
+                const response = await fetch(url, {
                     method: 'DELETE',
-                    headers: {'X-Requested-With': 'XMLHttpRequest'}
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
                 });
                 const result = await response.json();
                 if (!response.ok || result.status !== 'success') throw new Error(result.message || 'Gagal menghapus kriteria.');

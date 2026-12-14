@@ -49,6 +49,42 @@
  .rubrik-summary { grid-template-columns:1fr; }
  .rubrik-heading { align-items:flex-start; flex-direction:column; }
 }
+
+/* Form tambah rubrik — diselaraskan dengan desain referensi */
+.rubrik-create-page { display:none; color:#263445; }
+.rubrik-create-back { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border:1px solid #b9c9f4; border-radius:6px; background:#fff; color:#2454d7; font-size:12px; }
+.rubrik-create-title { margin:17px 0 3px; color:#252b36; font-size:21px; font-weight:700; }
+.rubrik-create-subtitle { margin:0 0 17px; color:#7b8794; font-size:11px; }
+.rubrik-create-card { margin-bottom:12px; border:1px solid #d5dfed; border-radius:9px; background:#fff; overflow:hidden; }
+.rubrik-create-card-head { display:flex; align-items:center; gap:8px; padding:14px 17px 8px; font-size:12px; font-weight:700; color:#252b36; }
+.rubrik-create-card-head i { color:#2454d7; font-size:13px; }
+.rubrik-create-card-body { padding:4px 17px 15px; }
+.rubrik-create-card label { display:block; margin-bottom:5px; color:#343b49; font-size:10px; font-weight:600; }
+.rubrik-create-card .form-control { min-height:30px; border:1px solid #cfd9e8; border-radius:6px; font-size:11px; box-shadow:none; }
+.rubrik-create-card .form-control:focus { border-color:#8ba7ed; box-shadow:0 0 0 2px rgba(36,84,215,.10); }
+.rubrik-create-card textarea.form-control { min-height:58px; resize:vertical; }
+.rubrik-create-help { display:block; margin-top:4px; color:#8993a3; font-size:9px; }
+.rubrik-create-section-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 17px 8px; }
+.rubrik-create-section-head .heading { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:700; }
+.rubrik-create-section-head .heading i { color:#2454d7; }
+.rubrik-create-section-head p { margin:2px 0 0 21px; color:#7b8794; font-size:9px; }
+.rubrik-create-add { border:0; border-radius:6px; padding:6px 12px; background:#2454d7; color:white; font-size:10px; font-weight:600; }
+.rubrik-create-table-wrap { padding:0 17px 15px; overflow-x:auto; }
+.rubrik-create-table { width:100%; border-collapse:collapse; font-size:10px; }
+.rubrik-create-table th,.rubrik-create-table td { padding:6px 9px; border:1px solid #dce3ed; vertical-align:middle; }
+.rubrik-create-table th { background:#f5f7fb; font-weight:700; }
+.rubrik-create-table td input { width:100%; min-width:70px; height:24px; padding:3px 7px; border:1px solid #d2dbe8; border-radius:5px; font-size:10px; }
+.rubrik-create-table .weight-input { max-width:70px; text-align:center; }
+.rubrik-create-icon-btn { width:22px; height:22px; border:0; border-radius:5px; background:#fff1c9; color:#9a701c; }
+.rubrik-create-icon-btn.delete { margin-left:4px; background:#fce1e1; color:#b44444; }
+.rubrik-create-total { background:#f3f7fc; font-weight:700; }
+.rubrik-create-total-pill { display:inline-block; min-width:53px; padding:3px 8px; border-radius:20px; background:#dcf7e7; color:#187849; text-align:center; font-size:9px; }
+.rubrik-create-total-pill.invalid { background:#fde4e4; color:#b42318; }
+.rubrik-create-footer { display:flex; justify-content:space-between; align-items:center; margin-top:13px; }
+.rubrik-create-footer .btn { min-width:60px; padding:5px 13px; border-radius:6px; font-size:10px; }
+.rubrik-create-footer .btn-primary { background:#2454d7; border-color:#2454d7; }
+@media(max-width:767px) { .rubrik-create-card-body { padding-left:12px; padding-right:12px; } .rubrik-create-section-head { align-items:flex-start; flex-direction:column; } }
+
 </style>
 
 <div class="container-fluid rubrik-page">
@@ -57,6 +93,114 @@
         <div>
             <h4>Detail Rubrik Penilaian</h4>
             <p>Kelola rubrik, kelompok penilaian, kriteria, dan tingkat capaian penilaian.</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnBukaFormRubrik">
+            <i class="fas fa-plus mr-1"></i> Tambah Rubrik
+        </button>
+    </div>
+
+    <!-- FORM TAMBAH RUBRIK: tampilan mengikuti desain referensi -->
+    <div class="rubrik-create-page" id="halamanTambahRubrik">
+        <button type="button" class="rubrik-create-back" id="btnKembaliRubrik">
+            <i class="fas fa-arrow-left"></i> Kembali
+        </button>
+        <h4 class="rubrik-create-title">Tambahkan Rubrik Jenis Tugas Akhir</h4>
+        <p class="rubrik-create-subtitle">Buat rubrik penilaian untuk salah satu jenis tugas akhir.</p>
+
+        <form id="formTambahRubrik">
+            <?= csrf_field() ?>
+            <div class="rubrik-create-card">
+                <div class="rubrik-create-card-head">
+                    <i class="fas fa-info-circle"></i><span>Informasi Rubrik</span>
+                </div>
+                <div class="rubrik-create-card-body">
+                    <div class="form-row">
+                        <div class="form-group col-md-6 mb-2">
+                            <label for="rubrikJenisTA">Jenis Tugas Akhir <span class="text-danger">*</span></label>
+                            <select class="form-control" id="rubrikJenisTA" name="id_jenis_tugas_akhir" required>
+                                <option value="">Pilih jenis tugas akhir</option>
+                                <?php foreach ($rubrikData as $idJenis => $itemRubrik): ?>
+                                    <option value="<?= esc($idJenis, 'attr') ?>"><?= esc($itemRubrik['nama_jenis_tugas_akhir']) ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="form-group col-md-6 mb-2">
+                            <label for="rubrikNama">Nama Rubrik <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="rubrikNama" name="nama_rubrik" maxlength="100" placeholder="Contoh: Rubrik Penilaian Skripsi" required>
+                        </div>
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="rubrikDeskripsi">Deskripsi (Opsional)</label>
+                        <textarea class="form-control" id="rubrikDeskripsi" name="deskripsi" maxlength="250" rows="3" placeholder="Contoh: Rubrik untuk menilai skripsi mahasiswa."></textarea>
+                        <div class="d-flex justify-content-end"><small class="rubrik-create-help"><span id="rubrikDeskripsiCount">0</span>/250</small></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rubrik-create-card">
+                <div class="rubrik-create-section-head">
+                    <div>
+                        <div class="heading"><i class="fas fa-layer-group"></i><span>Kelompok Penilaian</span></div>
+                        <p>Tentukan kelompok penilaian dan bobotnya. Total bobot harus 100%.</p>
+                    </div>
+                    <button type="button" class="rubrik-create-add" id="btnTambahBarisKelompok">
+                        <i class="fas fa-plus mr-1"></i> Tambah Kelompok
+                    </button>
+                </div>
+                <div class="rubrik-create-table-wrap">
+                    <table class="rubrik-create-table">
+                        <thead>
+                            <tr>
+                                <th style="width:7%">No.</th>
+                                <th>Nama Kelompok Penilaian</th>
+                                <th style="width:20%">Bobot</th>
+                                <th style="width:13%; text-align:center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rubrikKelompokBody">
+                            <tr class="rubrik-kelompok-row">
+                                <td class="rubrik-row-number">1.</td>
+                                <td><input type="text" name="kelompok[0][nama_kelompok]" placeholder="Contoh: Teknik dan Sistematika Penulisan" required></td>
+                                <td><div class="d-flex align-items-center"><input class="weight-input rubrik-weight-input" type="number" name="kelompok[0][bobot]" min="0" max="100" step="0.01" value="20" required><span class="ml-1">%</span></div></td>
+                                <td class="text-center"><button type="button" class="rubrik-create-icon-btn btn-edit-baris" title="Edit nama"><i class="fas fa-pen"></i></button><button type="button" class="rubrik-create-icon-btn delete btn-hapus-baris" title="Hapus"><i class="fas fa-trash"></i></button></td>
+                            </tr>
+                            <tr class="rubrik-kelompok-row">
+                                <td class="rubrik-row-number">2.</td>
+                                <td><input type="text" name="kelompok[1][nama_kelompok]" placeholder="Contoh: Isi Tulisan" required></td>
+                                <td><div class="d-flex align-items-center"><input class="weight-input rubrik-weight-input" type="number" name="kelompok[1][bobot]" min="0" max="100" step="0.01" value="25" required><span class="ml-1">%</span></div></td>
+                                <td class="text-center"><button type="button" class="rubrik-create-icon-btn btn-edit-baris" title="Edit nama"><i class="fas fa-pen"></i></button><button type="button" class="rubrik-create-icon-btn delete btn-hapus-baris" title="Hapus"><i class="fas fa-trash"></i></button></td>
+                            </tr>
+                            <tr class="rubrik-kelompok-row">
+                                <td class="rubrik-row-number">3.</td>
+                                <td><input type="text" name="kelompok[2][nama_kelompok]" placeholder="Contoh: Penyajian Lisan" required></td>
+                                <td><div class="d-flex align-items-center"><input class="weight-input rubrik-weight-input" type="number" name="kelompok[2][bobot]" min="0" max="100" step="0.01" value="15" required><span class="ml-1">%</span></div></td>
+                                <td class="text-center"><button type="button" class="rubrik-create-icon-btn btn-edit-baris" title="Edit nama"><i class="fas fa-pen"></i></button><button type="button" class="rubrik-create-icon-btn delete btn-hapus-baris" title="Hapus"><i class="fas fa-trash"></i></button></td>
+                            </tr>
+                            <tr class="rubrik-kelompok-row">
+                                <td class="rubrik-row-number">4.</td>
+                                <td><input type="text" name="kelompok[3][nama_kelompok]" placeholder="Contoh: Tanya Jawab" required></td>
+                                <td><div class="d-flex align-items-center"><input class="weight-input rubrik-weight-input" type="number" name="kelompok[3][bobot]" min="0" max="100" step="0.01" value="40" required><span class="ml-1">%</span></div></td>
+                                <td class="text-center"><button type="button" class="rubrik-create-icon-btn btn-edit-baris" title="Edit nama"><i class="fas fa-pen"></i></button><button type="button" class="rubrik-create-icon-btn delete btn-hapus-baris" title="Hapus"><i class="fas fa-trash"></i></button></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr class="rubrik-create-total">
+                                <td colspan="2">Total Bobot</td>
+                                <td><span class="rubrik-create-total-pill" id="rubrikTotalBobot">100% <i class="fas fa-check-circle"></i></span></td>
+                                <td></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+
+            <div class="rubrik-create-footer">
+                <button type="button" class="btn btn-light border" id="btnBatalTambahRubrik">Batal</button>
+                <button type="submit" class="btn btn-primary" id="btnSimpanRubrik"><i class="fas fa-save mr-1"></i> Simpan</button>
+            </div>
+        </form>
+        <div class="alert alert-info mt-3 mb-0" id="rubrikApiNotice" style="display:none;">
+            Tampilan form dan validasi sudah siap. Penyimpanan rubrik baru memerlukan endpoint API untuk membuat rubrik/versi dan menyimpan kelompok penilaian; endpoint tersebut belum terlihat pada file view yang diberikan.
         </div>
     </div>
 
@@ -307,6 +451,116 @@
 
 <?php $nomorPanel++; ?>
 <?php endforeach; ?>
+
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const listArea = document.querySelector('.rubrik-tabs');
+    const panels = document.querySelectorAll('.rubrik-panel');
+    const originalPanelDisplays = Array.from(panels).map(panel => panel.style.display);
+    const summary = document.querySelector('.rubrik-summary');
+    const heading = document.querySelector('.rubrik-heading');
+    const createPage = document.getElementById('halamanTambahRubrik');
+    const form = document.getElementById('formTambahRubrik');
+    const body = document.getElementById('rubrikKelompokBody');
+    const totalBadge = document.getElementById('rubrikTotalBobot');
+    let rowIndex = body ? body.querySelectorAll('.rubrik-kelompok-row').length : 0;
+
+    function showCreatePage(show) {
+        if (!createPage) return;
+        createPage.style.display = show ? 'block' : 'none';
+        if (heading) heading.style.display = show ? 'none' : 'flex';
+        if (listArea) listArea.style.display = show ? 'none' : 'flex';
+        panels.forEach((panel, index) => {
+            panel.style.display = show ? 'none' : originalPanelDisplays[index];
+        });
+        if (summary) summary.style.display = show ? 'none' : '';
+        if (show) window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    document.getElementById('btnBukaFormRubrik')?.addEventListener('click', () => showCreatePage(true));
+    document.getElementById('btnKembaliRubrik')?.addEventListener('click', () => showCreatePage(false));
+    document.getElementById('btnBatalTambahRubrik')?.addEventListener('click', () => showCreatePage(false));
+
+    function updateTotal() {
+        let total = 0;
+        body.querySelectorAll('.rubrik-weight-input').forEach(input => total += Number(input.value) || 0);
+        const valid = Math.abs(total - 100) < 0.001;
+        totalBadge.classList.toggle('invalid', !valid);
+        totalBadge.innerHTML = `${total.toLocaleString('id-ID', {maximumFractionDigits:2})}% ${valid ? '<i class="fas fa-check-circle"></i>' : '<i class="fas fa-exclamation-circle"></i>'}`;
+        return total;
+    }
+
+    function renumberRows() {
+        const rows = body.querySelectorAll('.rubrik-kelompok-row');
+        rows.forEach((row, index) => {
+            row.querySelector('.rubrik-row-number').textContent = `${index + 1}.`;
+            row.querySelector('input[name$="[nama_kelompok]"]').name = `kelompok[${index}][nama_kelompok]`;
+            row.querySelector('input[name$="[bobot]"]').name = `kelompok[${index}][bobot]`;
+        });
+        rowIndex = rows.length;
+        updateTotal();
+    }
+
+    document.getElementById('btnTambahBarisKelompok')?.addEventListener('click', function () {
+        const row = document.createElement('tr');
+        row.className = 'rubrik-kelompok-row';
+        row.innerHTML = `
+            <td class="rubrik-row-number"></td>
+            <td><input type="text" placeholder="Masukkan nama kelompok penilaian" required></td>
+            <td><div class="d-flex align-items-center"><input class="weight-input rubrik-weight-input" type="number" min="0" max="100" step="0.01" value="0" required><span class="ml-1">%</span></div></td>
+            <td class="text-center"><button type="button" class="rubrik-create-icon-btn btn-edit-baris" title="Edit nama"><i class="fas fa-pen"></i></button><button type="button" class="rubrik-create-icon-btn delete btn-hapus-baris" title="Hapus"><i class="fas fa-trash"></i></button></td>`;
+        body.appendChild(row);
+        renumberRows();
+        row.querySelector('input[type="text"]').focus();
+    });
+
+    body?.addEventListener('input', function (event) {
+        if (event.target.classList.contains('rubrik-weight-input')) updateTotal();
+    });
+
+    body?.addEventListener('click', function (event) {
+        const deleteButton = event.target.closest('.btn-hapus-baris');
+        const editButton = event.target.closest('.btn-edit-baris');
+        if (deleteButton) {
+            const rows = body.querySelectorAll('.rubrik-kelompok-row');
+            if (rows.length <= 1) {
+                alert('Minimal harus ada satu kelompok penilaian.');
+                return;
+            }
+            deleteButton.closest('tr').remove();
+            renumberRows();
+        }
+        if (editButton) {
+            const input = editButton.closest('tr').querySelector('input[type="text"]');
+            input.focus();
+            input.select();
+        }
+    });
+
+    document.getElementById('rubrikDeskripsi')?.addEventListener('input', function () {
+        document.getElementById('rubrikDeskripsiCount').textContent = this.value.length;
+    });
+
+    form?.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (!form.reportValidity()) return;
+
+        const total = updateTotal();
+        if (Math.abs(total - 100) >= 0.001) {
+            alert('Total bobot kelompok penilaian harus tepat 100%.');
+            return;
+        }
+
+        // Endpoint pembuatan rubrik/versi belum tersedia pada file view sumber.
+        // Tidak mengirim request ke endpoint yang belum terverifikasi.
+        document.getElementById('rubrikApiNotice').style.display = 'block';
+        document.getElementById('rubrikApiNotice').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    });
+
+    updateTotal();
+});
+</script>
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {

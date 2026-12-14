@@ -4863,6 +4863,78 @@ public function apiBuatRubrikAwal()
     ]);
 }
 
+/**
+ * FORM TAMBAH DAN EDIT KRITERIA RUBRIK
+ */
+public function formKriteriaRubrik($idKelompok = 0, $idKriteria = null)
+{
+    if (!$this->authenticate(['kaprodi'])) {
+        return redirect()->to(base_url('login'));
+    }
+
+    $idProdi = $this->getProdiRubrik();
+
+    if (!$idProdi) {
+        return redirect()->to(base_url('Kaprodi/rubrik'));
+    }
+
+    $db = \Config\Database::connect();
+
+    // Ambil kelompok penilaian
+    if ($idKriteria) {
+        $kriteria = $db->table('rubrik_kriteria')
+            ->where('id_kriteria', $idKriteria)
+            ->get()->getRowArray();
+
+        if (!$kriteria) {
+            return redirect()->to(base_url('Kaprodi/rubrik'));
+        }
+
+        $idKelompok = $kriteria['id_kelompok'];
+    } else {
+        $kriteria = null;
+    }
+
+    $kelompok = $db->table('rubrik_kelompok')
+        ->where('id_kelompok', $idKelompok)
+        ->get()->getRowArray();
+
+    if (!$kelompok ||
+        !$this->cekVersiRubrik($kelompok['id_versi'], $idProdi)) {
+        return redirect()->to(base_url('Kaprodi/rubrik'));
+    }
+
+    // Ambil tingkat capaian
+    $tingkat = $db->table('rubrik_tingkat')
+        ->where('id_versi', $kelompok['id_versi'])
+        ->orderBy('urutan', 'ASC')
+        ->get()->getResultArray();
+
+    // Ambil deskripsi lama ketika edit
+    $deskripsi = [];
+
+    if ($kriteria) {
+        $dataDeskripsi = $db->table('rubrik_deskripsi_tingkat')
+            ->where('id_kriteria', $idKriteria)
+            ->get()->getResultArray();
+
+        foreach ($dataDeskripsi as $item) {
+            $deskripsi[$item['id_tingkat']] = $item['deskripsi'];
+        }
+    }
+
+    return view('kaprodi/form_kriteria_rubrik', [
+        'title' => $kriteria
+            ? 'Edit Kriteria Penilaian'
+            : 'Tambah Kriteria Penilaian',
+
+        'kelompok' => $kelompok,
+        'tingkat' => $tingkat,
+        'kriteria' => $kriteria,
+        'deskripsi' => $deskripsi,
+        'modeEdit' => !empty($kriteria)
+    ]);
+}
 
 /**
  * TAMBAH KELOMPOK

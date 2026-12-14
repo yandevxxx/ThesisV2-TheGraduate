@@ -51,6 +51,14 @@
 }
 
 /* Form tambah rubrik — diselaraskan dengan desain referensi */
+
+.kelompok-rubrik-baru-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:18px; }
+.kelompok-rubrik-baru-head h4 { margin:0 0 5px; font-size:21px; font-weight:700; }
+.kelompok-rubrik-baru-head p { margin:0; color:#7b8794; font-size:12px; }
+.kelompok-rubrik-baru-card { background:#fff; border:1px solid #dce3ed; border-radius:9px; padding:22px; }
+.kelompok-rubrik-baru-card label { display:block; margin-bottom:7px; font-weight:600; color:#34465b; }
+.kelompok-rubrik-baru-card .form-control { min-height:40px; border:1px solid #cfd9e5; border-radius:6px; }
+.kelompok-rubrik-baru-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:22px; padding-top:16px; border-top:1px solid #edf0f4; }
 .rubrik-create-page { display:none; color:#263445; }
 .rubrik-create-back { display:inline-flex; align-items:center; gap:7px; padding:6px 13px; border:1px solid #b9c9f4; border-radius:6px; background:#fff; color:#2454d7; font-size:12px; }
 .rubrik-create-title { margin:17px 0 3px; color:#252b36; font-size:21px; font-weight:700; }
@@ -84,6 +92,35 @@
 .rubrik-create-footer .btn { min-width:60px; padding:5px 13px; border-radius:6px; font-size:10px; }
 .rubrik-create-footer .btn-primary { background:#2454d7; border-color:#2454d7; }
 @media(max-width:767px) { .rubrik-create-card-body { padding-left:12px; padding-right:12px; } .rubrik-create-section-head { align-items:flex-start; flex-direction:column; } }
+.rubrik-actions .btn-tambah-kriteria {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 8px;
+    border: 1px solid #2454d7;
+    border-radius: 4px;
+    background: #2454d7;
+    color: #fff;
+    font-size: 11px;
+    text-decoration: none;
+}
+
+.rubrik-actions .btn-tambah-kriteria:hover {
+    background: #1945bd;
+    color: #fff;
+}
+
+/* Halaman penuh Tambah Kelompok */
+#halamanTambahKelompok { display:none; max-width:900px; margin:0 auto 24px; }
+.kelompok-page-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:18px; }
+.kelompok-page-head h4 { font-size:21px; font-weight:700; margin:0 0 5px; color:#263445; }
+.kelompok-page-head p { color:#7b8794; margin:0; }
+.kelompok-form-card { background:#fff; border:1px solid #dce3ed; border-radius:9px; padding:22px; box-shadow:0 2px 8px rgba(30,55,85,.04); }
+.kelompok-form-card .form-label { display:block; font-weight:600; color:#34465b; margin-bottom:7px; }
+.kelompok-form-card .form-control { min-height:42px; border:1px solid #cfd9e5; border-radius:6px; }
+.kelompok-form-actions { display:flex; justify-content:flex-end; gap:9px; margin-top:22px; padding-top:16px; border-top:1px solid #edf0f4; }
+@media(max-width:576px) { .kelompok-form-card { padding:16px; } .kelompok-page-head { flex-direction:column; } }
+
 
 </style>
 
@@ -205,6 +242,77 @@
     </div>
 
    
+
+    
+    <!-- HALAMAN TERPISAH: TAMBAH KELOMPOK UNTUK RUBRIK BARU -->
+    <section id="halamanTambahKelompokRubrikBaru" style="display:none;">
+        <div class="kelompok-rubrik-baru-head">
+            <div>
+                <h4><i class="fas fa-layer-group mr-2 text-primary"></i>Tambah Kelompok Penilaian</h4>
+                <p>Isi nama kelompok dan bobotnya, lalu tambahkan ke rubrik baru.</p>
+            </div>
+            <button type="button" class="btn btn-light border" id="btnKembaliKelompokRubrikBaru">
+                <i class="fas fa-arrow-left mr-1"></i> Kembali
+            </button>
+        </div>
+        <div class="kelompok-rubrik-baru-card">
+            <form id="formKelompokRubrikBaru">
+                <div class="form-group">
+                    <label for="namaKelompokRubrikBaru">Nama Kelompok Penilaian <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control" id="namaKelompokRubrikBaru" maxlength="150"
+                        placeholder="Contoh: Teknik dan Sistematika Penulisan" required>
+                </div>
+                <div class="form-group mb-0">
+                    <label for="bobotKelompokRubrikBaru">Bobot Penilaian (%) <span class="text-danger">*</span></label>
+                    <input type="number" class="form-control" id="bobotKelompokRubrikBaru"
+                        min="0" max="100" step="0.01" placeholder="Contoh: 20" required>
+                    <small class="form-text text-muted">Total bobot seluruh kelompok harus tepat 100%.</small>
+                </div>
+                <div class="kelompok-rubrik-baru-actions">
+                    <button type="button" class="btn btn-light border" id="btnBatalKelompokRubrikBaru">Batal</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-check mr-1"></i> Tambahkan Kelompok</button>
+                </div>
+            </form>
+        </div>
+    </section>
+
+<!-- HALAMAN TAMBAH KELOMPOK -->
+    <section id="halamanTambahKelompok">
+        <div class="kelompok-page-head">
+            <div>
+                <h4><i class="fas fa-layer-group mr-2"></i>Tambah Kelompok Penilaian</h4>
+                <p>Lengkapi nama kelompok dan bobot penilaian untuk rubrik yang dipilih.</p>
+            </div>
+            <button type="button" class="btn btn-light border" id="btnKembaliDariTambahKelompok">
+                <i class="fas fa-arrow-left mr-1"></i> Kembali
+            </button>
+        </div>
+        <div class="kelompok-form-card">
+            <form id="formTambahKelompok">
+                <input type="hidden" name="id_versi" id="tambahKelompokIdVersi">
+                <?= csrf_field() ?>
+                <div class="form-group mb-4">
+                    <label class="form-label" for="tambahNamaKelompok">Nama Kelompok Penilaian</label>
+                    <input type="text" class="form-control" id="tambahNamaKelompok" name="nama_kelompok"
+                        maxlength="150" placeholder="Contoh: Teknik dan Sistematika Penulisan" required>
+                    <small class="form-text text-muted">Masukkan nama kelompok yang akan dinilai.</small>
+                </div>
+                <div class="form-group mb-0">
+                    <label class="form-label" for="tambahBobotKelompok">Bobot Penilaian (%)</label>
+                    <input type="number" class="form-control" id="tambahBobotKelompok" name="bobot"
+                        min="0.01" max="100" step="0.01" placeholder="Contoh: 20" required>
+                    <small class="form-text text-muted">Isi bobot dalam persen, maksimal 100%.</small>
+                </div>
+                <div class="kelompok-form-actions">
+                    <button type="button" class="btn btn-light border" id="btnBatalTambahKelompok">Batal</button>
+                    <button type="submit" class="btn btn-primary" id="btnSimpanTambahKelompok">
+                        <i class="fas fa-save mr-1"></i> Simpan Kelompok
+                    </button>
+                </div>
+            </form>
+        </div>
+    </section>
+
 <!-- TAB JENIS TUGAS AKHIR -->
 <div class="rubrik-tabs" role="tablist">
     <?php $nomorTab = 0; ?>
@@ -238,11 +346,9 @@
             type="button"
             class="btn btn-sm btn-primary btn-tambah-kelompok"
             data-id-versi="<?= esc($rubrik['versi_aktif']['id_versi'] ?? '', 'attr') ?>"
-            data-toggle="modal"
-            data-target="#modalKelompok"
             <?= empty($rubrik['versi_aktif']) ? 'disabled' : '' ?>>
             <i class="fas fa-plus"></i>
-            Tambah Kelompok Penilaian
+            Tambah Kelompok
         </button>
     </div>
 
@@ -304,17 +410,12 @@
                         Hapus Kelompok
                     </button>
 
-                    <button
-                        type="button"
-                        class="btn-tambah-kriteria"
-                        data-id-kelompok="<?= esc($kelompok['id_kelompok'], 'attr') ?>"
-                        data-id-versi="<?= esc($rubrik['versi_aktif']['id_versi'] ?? '', 'attr') ?>"
-                        data-tingkat='<?= esc(json_encode($rubrik['tingkat'] ?? [], JSON_UNESCAPED_UNICODE), 'attr') ?>'
-                        data-toggle="modal"
-                        data-target="#modalKriteria">
-                        <i class="fas fa-plus"></i>
-                        Tambah Kriteria
-                    </button>
+                    <a
+    href="<?= site_url('Kaprodi/rubrik/kriteria/tambah/' . (int) $kelompok['id_kelompok']) ?>"
+    class="btn-tambah-kriteria">
+    <i class="fas fa-plus"></i>
+    Tambah Kriteria
+</a>
 
                 </div>
             </div>
@@ -405,21 +506,12 @@
 
                                 <td class="action-cell">
 
-                                    <button
-                                        type="button"
-                                        class="row-action btn-edit-kriteria"
-                                        title="Edit"
-                                        data-id="<?= esc($kriteria['id_kriteria'], 'attr') ?>"
-                                        data-id-kelompok="<?= esc($kelompok['id_kelompok'], 'attr') ?>"
-                                        data-id-versi="<?= esc($rubrik['versi_aktif']['id_versi'] ?? '', 'attr') ?>"
-                                        data-kode="<?= esc($kriteria['kode_kriteria'], 'attr') ?>"
-                                        data-nama="<?= esc($kriteria['nama_kriteria'], 'attr') ?>"
-                                        data-tingkat='<?= esc(json_encode($rubrik['tingkat'] ?? [], JSON_UNESCAPED_UNICODE), 'attr') ?>'
-                                        data-deskripsi='<?= esc(json_encode($kriteria['deskripsi_tingkat'] ?? [], JSON_UNESCAPED_UNICODE), 'attr') ?>'
-                                        data-toggle="modal"
-                                        data-target="#modalKriteria">
-                                        <i class="fas fa-pen"></i>
-                                    </button>
+                                    <a
+    href="<?= site_url('Kaprodi/rubrik/kriteria/edit/' . (int) $kriteria['id_kriteria']) ?>"
+    class="row-action"
+    title="Edit">
+    <i class="fas fa-pen"></i>
+</a>
 
                                     <button
                                         type="button"
@@ -455,6 +547,90 @@
 
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    // Halaman Tambah Kelompok terpisah dari form Tambah Rubrik.
+    const halamanTambahKelompok = document.getElementById('halamanTambahKelompok');
+    const headingRubrikKelompok = document.querySelector('.rubrik-heading');
+    const tabsRubrikKelompok = document.querySelector('.rubrik-tabs');
+    const panelsRubrikKelompok = document.querySelectorAll('.rubrik-panel');
+    const summaryRubrikKelompok = document.querySelector('.rubrik-summary');
+    const halamanTambahRubrik = document.getElementById('halamanTambahRubrik');
+    const formTambahKelompok = document.getElementById('formTambahKelompok');
+    const inputIdVersiTambah = document.getElementById('tambahKelompokIdVersi');
+    const inputNamaTambah = document.getElementById('tambahNamaKelompok');
+    const inputBobotTambah = document.getElementById('tambahBobotKelompok');
+    const tombolSimpanTambah = document.getElementById('btnSimpanTambahKelompok');
+
+    function tampilkanHalamanTambahKelompok(idVersi) {
+        if (!idVersi) {
+            alert('Versi rubrik belum tersedia. Buat versi rubrik terlebih dahulu.');
+            return;
+        }
+        formTambahKelompok.reset();
+        inputIdVersiTambah.value = idVersi;
+        halamanTambahKelompok.style.display = 'block';
+        if (headingRubrikKelompok) headingRubrikKelompok.style.display = 'none';
+        if (tabsRubrikKelompok) tabsRubrikKelompok.style.display = 'none';
+        panelsRubrikKelompok.forEach(panel => panel.style.display = 'none');
+        if (summaryRubrikKelompok) summaryRubrikKelompok.style.display = 'none';
+        if (halamanTambahRubrik) halamanTambahRubrik.style.display = 'none';
+        halamanTambahKelompok.scrollIntoView({behavior:'smooth', block:'start'});
+        inputNamaTambah.focus();
+    }
+
+    function kembaliKeDaftarDariKelompok() {
+        halamanTambahKelompok.style.display = 'none';
+        if (headingRubrikKelompok) headingRubrikKelompok.style.display = '';
+        if (tabsRubrikKelompok) tabsRubrikKelompok.style.display = '';
+        if (summaryRubrikKelompok) summaryRubrikKelompok.style.display = '';
+        const tabAktif = document.querySelector('.rubrik-tabs button.active');
+        panelsRubrikKelompok.forEach(panel => {
+            panel.style.display = tabAktif && panel.id === tabAktif.dataset.target ? 'block' : 'none';
+        });
+    }
+
+    document.querySelectorAll('.btn-tambah-kelompok').forEach(button => {
+        button.addEventListener('click', function () {
+            tampilkanHalamanTambahKelompok(this.dataset.idVersi || '');
+        });
+    });
+    document.getElementById('btnKembaliDariTambahKelompok').addEventListener('click', kembaliKeDaftarDariKelompok);
+    document.getElementById('btnBatalTambahKelompok').addEventListener('click', kembaliKeDaftarDariKelompok);
+
+    formTambahKelompok.addEventListener('submit', async function(event) {
+        event.preventDefault();
+        if (!inputNamaTambah.value.trim()) {
+            alert('Nama kelompok wajib diisi.');
+            inputNamaTambah.focus();
+            return;
+        }
+        const bobot = Number(inputBobotTambah.value);
+        if (!Number.isFinite(bobot) || bobot <= 0 || bobot > 100) {
+            alert('Bobot harus lebih dari 0 dan maksimal 100%.');
+            inputBobotTambah.focus();
+            return;
+        }
+
+        tombolSimpanTambah.disabled = true;
+        tombolSimpanTambah.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i> Menyimpan...';
+        try {
+            const response = await fetch('<?= base_url('api/kaprodi/rubrik/kelompok') ?>', {
+                method:'POST',
+                body:new FormData(formTambahKelompok),
+                headers:{'X-Requested-With':'XMLHttpRequest'}
+            });
+            const result = await response.json();
+            if (!response.ok || result.status !== 'success') {
+                throw new Error(result.message || 'Gagal menyimpan kelompok penilaian.');
+            }
+            alert(result.message || 'Kelompok penilaian berhasil ditambahkan.');
+            window.location.reload();
+        } catch(error) {
+            alert(error.message || 'Terjadi kesalahan saat menyimpan kelompok.');
+            tombolSimpanTambah.disabled = false;
+            tombolSimpanTambah.innerHTML = '<i class="fas fa-save mr-1"></i> Simpan Kelompok';
+        }
+    });
+
     const listArea = document.querySelector('.rubrik-tabs');
     const panels = document.querySelectorAll('.rubrik-panel');
     const originalPanelDisplays = Array.from(panels).map(panel => panel.style.display);
@@ -495,25 +671,60 @@ document.addEventListener('DOMContentLoaded', function () {
         const rows = body.querySelectorAll('.rubrik-kelompok-row');
         rows.forEach((row, index) => {
             row.querySelector('.rubrik-row-number').textContent = `${index + 1}.`;
-            row.querySelector('input[name$="[nama_kelompok]"]').name = `kelompok[${index}][nama_kelompok]`;
-            row.querySelector('input[name$="[bobot]"]').name = `kelompok[${index}][bobot]`;
+            row.querySelector('input[type="text"]').name = `kelompok[${index}][nama_kelompok]`;
+            row.querySelector('.rubrik-weight-input').name = `kelompok[${index}][bobot]`;
         });
         rowIndex = rows.length;
         updateTotal();
     }
 
-    document.getElementById('btnTambahBarisKelompok')?.addEventListener('click', function () {
+    
+    const halamanKelompokRubrikBaru = document.getElementById('halamanTambahKelompokRubrikBaru');
+    const formKelompokRubrikBaru = document.getElementById('formKelompokRubrikBaru');
+    const inputNamaKelompokRubrikBaru = document.getElementById('namaKelompokRubrikBaru');
+    const inputBobotKelompokRubrikBaru = document.getElementById('bobotKelompokRubrikBaru');
+
+    function bukaHalamanKelompokRubrikBaru() {
+        createPage.style.display = 'none';
+        halamanKelompokRubrikBaru.style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        inputNamaKelompokRubrikBaru.focus();
+    }
+
+    function kembaliKeFormRubrikBaru() {
+        halamanKelompokRubrikBaru.style.display = 'none';
+        showCreatePage(true);
+    }
+
+    document.getElementById('btnTambahBarisKelompok')?.addEventListener('click', bukaHalamanKelompokRubrikBaru);
+    document.getElementById('btnKembaliKelompokRubrikBaru')?.addEventListener('click', kembaliKeFormRubrikBaru);
+    document.getElementById('btnBatalKelompokRubrikBaru')?.addEventListener('click', kembaliKeFormRubrikBaru);
+
+    formKelompokRubrikBaru?.addEventListener('submit', function(event) {
+        event.preventDefault();
+        if (!formKelompokRubrikBaru.reportValidity()) return;
+        const nama = inputNamaKelompokRubrikBaru.value.trim();
+        const bobot = Number(inputBobotKelompokRubrikBaru.value);
+        if (!nama || !Number.isFinite(bobot) || bobot < 0 || bobot > 100) {
+            alert('Isi nama kelompok dan bobot antara 0 sampai 100%.');
+            return;
+        }
+
         const row = document.createElement('tr');
         row.className = 'rubrik-kelompok-row';
         row.innerHTML = `
             <td class="rubrik-row-number"></td>
-            <td><input type="text" placeholder="Masukkan nama kelompok penilaian" required></td>
+            <td><input type="text" placeholder="Nama kelompok penilaian" required></td>
             <td><div class="d-flex align-items-center"><input class="weight-input rubrik-weight-input" type="number" min="0" max="100" step="0.01" value="0" required><span class="ml-1">%</span></div></td>
             <td class="text-center"><button type="button" class="rubrik-create-icon-btn btn-edit-baris" title="Edit nama"><i class="fas fa-pen"></i></button><button type="button" class="rubrik-create-icon-btn delete btn-hapus-baris" title="Hapus"><i class="fas fa-trash"></i></button></td>`;
+        row.querySelector('input[type="text"]').value = nama;
+        row.querySelector('.rubrik-weight-input').value = bobot;
         body.appendChild(row);
         renumberRows();
-        row.querySelector('input[type="text"]').focus();
+        formKelompokRubrikBaru.reset();
+        kembaliKeFormRubrikBaru();
     });
+
 
     body?.addEventListener('input', function (event) {
         if (event.target.classList.contains('rubrik-weight-input')) updateTotal();
@@ -585,17 +796,6 @@ document.addEventListener('DOMContentLoaded', function () {
     const namaKelompok = document.getElementById('nama_kelompok');
     const bobotKelompok = document.getElementById('bobot_kelompok');
     const tombolSimpan = document.getElementById('btnSimpanKelompok');
-
-    // Modal tambah: kosongkan field dan simpan ID versi dari tab aktif
-    document.querySelectorAll('.btn-tambah-kelompok').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            formKelompok.reset();
-            idKelompok.value = '';
-            idVersi.value = this.dataset.idVersi || '';
-            judulKelompok.textContent = 'Tambah Kelompok Penilaian';
-            tombolSimpan.textContent = 'Simpan';
-        });
-    });
 
     // Modal edit: isi data kelompok terpilih
     document.querySelectorAll('.btn-edit-kelompok').forEach(function (btn) {
@@ -856,220 +1056,18 @@ document.querySelectorAll('.btn-hapus-kelompok').forEach(function (btn) {
     </div>
 </div>
 
-<!-- MODAL KRITERIA -->
-<div class="modal fade" id="modalKriteria" tabindex="-1" role="dialog" aria-labelledby="judulModalKriteria" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-            <form id="formKriteria">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="judulModalKriteria">Tambah Kriteria Penilaian</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span>&times;</span></button>
-                </div>
-                <div class="modal-body">
-                    <input type="hidden" name="id_kelompok" id="kriteria_id_kelompok">
-                    <input type="hidden" name="id_versi" id="kriteria_id_versi">
-                    <?= csrf_field() ?>
-                    <div class="form-group">
-                        <label for="kode_kriteria">Kode Kriteria</label>
-                        <input type="text" class="form-control" name="kode_kriteria" id="kode_kriteria" placeholder="Contoh: 1.1" required>
-                    </div>
-                    <div class="form-group">
-                        <label for="nama_kriteria">Nama Kriteria Penilaian</label>
-                        <input type="text" class="form-control" name="nama_kriteria" id="nama_kriteria" placeholder="Masukkan nama kriteria" required>
-                    </div>
-                    <hr>
-                    <h6 class="font-weight-bold mb-3">Tingkat Capaian dan Penjelasan</h6>
-                    <div id="tingkatKriteriaFields">
-                        <p class="text-muted mb-0">Pilih kelompok penilaian untuk menampilkan empat tingkat capaian.</p>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary" id="btnSimpanKriteria">Simpan Kriteria</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const formKriteria = document.getElementById('formKriteria');
-    const fieldsTingkat = document.getElementById('tingkatKriteriaFields');
-    const btnSimpanKriteria = document.getElementById('btnSimpanKriteria');
-    const judulKriteria = document.getElementById('judulModalKriteria');
-    const inputIdKelompok = document.getElementById('kriteria_id_kelompok');
-    const inputIdVersi = document.getElementById('kriteria_id_versi');
-    const inputKode = document.getElementById('kode_kriteria');
-    const inputNama = document.getElementById('nama_kriteria');
-    const modalKriteria = document.getElementById('modalKriteria');
-
-    let modeEdit = false;
-    let idKriteriaEdit = '';
-    const warna = ['success', 'primary', 'warning', 'danger'];
-
     function escapeHtml(value) {
         return String(value ?? '').replace(/[&<>"']/g, function (char) {
-            return {
-                '&': '&amp;', '<': '&lt;', '>': '&gt;',
-                '"': '&quot;', "'": '&#039;'
-            }[char];
+            return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char];
         });
     }
 
-    function parseJson(value, fallback) {
-        try { return JSON.parse(value || ''); }
-        catch (error) { return fallback; }
-    }
-
-    function buatFieldTingkat(tingkat, deskripsi = {}) {
-        fieldsTingkat.innerHTML = '';
-
-        if (!Array.isArray(tingkat) || tingkat.length !== 4) {
-            fieldsTingkat.innerHTML = '<p class="text-danger mb-0">Empat tingkat capaian belum tersedia pada versi rubrik ini.</p>';
-            btnSimpanKriteria.disabled = true;
-            return;
-        }
-
-        btnSimpanKriteria.disabled = false;
-
-        tingkat.forEach(function (level, index) {
-            const id = Number(level.id_tingkat);
-            const nama = level.nama_tingkat || '-';
-            const min = level.skor_min ?? '';
-            const max = level.skor_max ?? '';
-            const isiDeskripsi = deskripsi[id] ?? '';
-            const card = document.createElement('div');
-            card.className = 'border rounded p-3 mb-3';
-            card.innerHTML = `
-                <label class="text-${warna[index % warna.length]} font-weight-bold">${escapeHtml(nama)}</label>
-                <div class="form-row">
-                    <div class="form-group col-md-6">
-                        <label>Skor Minimum</label>
-                        <input type="number" class="form-control"
-                            name="tingkat[${id}][skor_min]" min="0" max="100" step="0.01"
-                            value="${escapeHtml(min)}" placeholder="Atur skor minimum">
-                    </div>
-                    <div class="form-group col-md-6">
-                        <label>Skor Maksimum</label>
-                        <input type="number" class="form-control"
-                            name="tingkat[${id}][skor_max]" min="0" max="100" step="0.01"
-                            value="${escapeHtml(max)}" placeholder="Atur skor maksimum">
-                    </div>
-                </div>
-                <div class="form-group mb-0">
-                    <label>Penjelasan</label>
-                    <textarea class="form-control" rows="2"
-                        name="deskripsi[${id}]" placeholder="Masukkan deskripsi penilaian"
-                        required>${escapeHtml(isiDeskripsi)}</textarea>
-                </div>`;
-            fieldsTingkat.appendChild(card);
-        });
-    }
-
-    // TAMBAH KRITERIA: form dikosongkan dan data tingkat diambil dari kelompok.
-    document.querySelectorAll('.btn-tambah-kriteria').forEach(function (button) {
-        button.addEventListener('click', function () {
-            formKriteria.reset();
-            modeEdit = false;
-            idKriteriaEdit = '';
-            inputIdKelompok.value = this.dataset.idKelompok || '';
-            inputIdVersi.value = this.dataset.idVersi || '';
-            judulKriteria.textContent = 'Tambah Kriteria Penilaian';
-            btnSimpanKriteria.textContent = 'Simpan Kriteria';
-            buatFieldTingkat(parseJson(this.dataset.tingkat, []));
-        });
-    });
-
-    // EDIT KRITERIA: isi kembali seluruh data lama ke form.
-    document.querySelectorAll('.btn-edit-kriteria').forEach(function (button) {
-        button.addEventListener('click', function () {
-            formKriteria.reset();
-            modeEdit = true;
-            idKriteriaEdit = this.dataset.id || '';
-            inputIdKelompok.value = this.dataset.idKelompok || '';
-            inputIdVersi.value = this.dataset.idVersi || '';
-            inputKode.value = this.dataset.kode || '';
-            inputNama.value = this.dataset.nama || '';
-            judulKriteria.textContent = 'Edit Kriteria Penilaian';
-            btnSimpanKriteria.textContent = 'Simpan Perubahan';
-            const tingkat = parseJson(this.dataset.tingkat, []);
-            const deskripsi = parseJson(this.dataset.deskripsi, {});
-            buatFieldTingkat(tingkat, deskripsi);
-        });
-    });
-
-    // SIMPAN KRITERIA BARU ATAU PERUBAHAN KRITERIA.
-    formKriteria.addEventListener('submit', async function (event) {
-        event.preventDefault();
-        const idVersi = inputIdVersi.value;
-        const idKelompok = inputIdKelompok.value;
-
-        if (!idVersi || !idKelompok) {
-            alert('Versi atau kelompok penilaian tidak ditemukan.');
-            return;
-        }
-        if (!inputKode.value.trim() || !inputNama.value.trim()) {
-            alert('Kode dan nama kriteria wajib diisi.');
-            return;
-        }
-
-        const dataForm = new FormData(formKriteria);
-        btnSimpanKriteria.disabled = true;
-        btnSimpanKriteria.textContent = 'Menyimpan...';
-
-        try {
-            // Simpan rentang skor. Endpoint ini memvalidasi versi draft dan empat tingkat.
-            const responseTingkat = await fetch('<?= base_url('api/kaprodi/rubrik/tingkat') ?>', {
-                method: 'POST',
-                body: dataForm,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
-            const resultTingkat = await responseTingkat.json();
-            if (!responseTingkat.ok || resultTingkat.status !== 'success') {
-                throw new Error(resultTingkat.message || 'Gagal menyimpan rentang skor.');
-            }
-
-            const urlKriteria = modeEdit
-                ? '<?= base_url('api/kaprodi/rubrik/kriteria') ?>/' + encodeURIComponent(idKriteriaEdit)
-                : '<?= base_url('api/kaprodi/rubrik/kriteria') ?>';
-
-            const responseKriteria = await fetch(urlKriteria, {
-                method: 'POST',
-                body: dataForm,
-                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-            });
-            const resultKriteria = await responseKriteria.json();
-            if (!responseKriteria.ok || resultKriteria.status !== 'success') {
-                throw new Error(resultKriteria.message || 'Gagal menyimpan kriteria.');
-            }
-
-            alert(resultKriteria.message || (modeEdit ? 'Kriteria berhasil diperbarui.' : 'Kriteria berhasil ditambahkan.'));
-            window.location.reload();
-        } catch (error) {
-            alert(error.message || 'Terjadi kesalahan saat menyimpan kriteria.');
-            btnSimpanKriteria.disabled = false;
-            btnSimpanKriteria.textContent = modeEdit ? 'Simpan Perubahan' : 'Simpan Kriteria';
-        }
-    });
-
-    // Bersihkan modal setelah ditutup, agar data edit tidak terbawa ke tambah.
-    if (window.jQuery && modalKriteria) {
-        window.jQuery(modalKriteria).on('hidden.bs.modal', function () {
-            formKriteria.reset();
-            modeEdit = false;
-            idKriteriaEdit = '';
-            judulKriteria.textContent = 'Tambah Kriteria Penilaian';
-            btnSimpanKriteria.textContent = 'Simpan Kriteria';
-            btnSimpanKriteria.disabled = false;
-            fieldsTingkat.innerHTML = '<p class="text-muted mb-0">Pilih kelompok penilaian untuk menampilkan empat tingkat capaian.</p>';
-        });
-    }
-
-    // Rekap bobot mengikuti kelompok pada tab yang sedang dipilih.
     function renderRekap(panel) {
         const tbody = document.getElementById('rekapBobotBody');
         if (!tbody || !panel) return;
+
         const kelompok = panel.querySelectorAll('.rubrik-section');
         let total = 0;
         let rows = '';
@@ -1080,6 +1078,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const angka = bobot
                 ? parseFloat(bobot.textContent.replace(/[^0-9,.-]/g, '').replace(',', '.')) || 0
                 : 0;
+
             total += angka;
             rows += `<tr><td>${index + 1}.</td><td>${escapeHtml(nama ? nama.textContent.trim() : '-')}</td><td>${(angka / 100).toFixed(2).replace('.', ',')} (${angka.toFixed(2).replace('.', ',')}%)</td></tr>`;
         });
@@ -1091,10 +1090,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     document.querySelectorAll('.rubrik-tabs button').forEach(function (tab) {
         tab.addEventListener('click', function () {
-            const panel = document.getElementById(tab.dataset.target);
-            renderRekap(panel);
+            renderRekap(document.getElementById(tab.dataset.target));
         });
     });
+
     const tabAktif = document.querySelector('.rubrik-tabs button.active');
     if (tabAktif) renderRekap(document.getElementById(tabAktif.dataset.target));
 });

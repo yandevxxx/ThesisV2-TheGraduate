@@ -432,6 +432,18 @@ $routes->post(
     'Kaprodi::apiBuatRubrikAwal'
 );
 
+// HALAMAN TAMBAH KRITERIA
+$routes->get(
+    'Kaprodi/rubrik/kriteria/tambah/(:num)',
+    'Kaprodi::formKriteriaRubrik/$1'
+);
+
+// HALAMAN EDIT KRITERIA
+$routes->get(
+    'Kaprodi/rubrik/kriteria/edit/(:num)',
+    'Kaprodi::formKriteriaRubrik/0/$1'
+);
+
 // Menyimpan rentang skor tingkat penilaian
 $routes->post(
     'api/kaprodi/rubrik/tingkat',

@@ -385,37 +385,41 @@ $routes->delete(
 // ROUTE KELOLA JENIS TUGAS AKHIR KAPRODI
 // ==========================================
 
-// Halaman jenis tugas akhir
+// Halaman Jenis Tugas Akhir
 $routes->get(
     'Kaprodi/jenisTugasAkhir',
     'Kaprodi::jenisTugasAkhir'
 );
 
-// API GET: Mengambil daftar jenis tugas akhir berdasarkan prodi
+// API GET
 $routes->get(
     'api/kaprodi/jenis-tugas-akhir',
     'Kaprodi::apiJenisTugasAkhir'
 );
 
-// API POST: Menambahkan jenis tugas akhir
+// API POST: Tambah
 $routes->post(
     'api/kaprodi/jenis-tugas-akhir',
     'Kaprodi::apiSimpanJenisTugasAkhir'
 );
 
-// API PUT: Mengubah jenis tugas akhir
+// API PUT: Edit
 $routes->put(
     'api/kaprodi/jenis-tugas-akhir/(:num)',
     'Kaprodi::apiUpdateJenisTugasAkhir/$1'
 );
 
+// API PUT: Aktifkan / Nonaktifkan
+$routes->put(
+    'api/kaprodi/jenis-tugas-akhir/(:num)/status',
+    'Kaprodi::apiUbahStatusJenisTugasAkhir/$1'
+);
 
-// API DELETE: Menghapus jenis tugas akhir dengan pemeriksaan relasi
+// API DELETE: Hapus
 $routes->delete(
     'api/kaprodi/jenis-tugas-akhir/(:num)',
     'Kaprodi::apiHapusJenisTugasAkhir/$1'
 );
-
 // ==========================================
 // ROUTE RUBRIK PENILAIAN KAPRODI
 // ==========================================
@@ -480,6 +484,24 @@ $routes->post(
 $routes->delete(
     'api/kaprodi/rubrik/kriteria/(:num)',
     'Kaprodi::apiHapusKriteriaRubrik/$1'
+);
+
+// Menonaktifkan rubrik aktif (mengarsipkan versi aktif, tanpa menghapus riwayat)
+$routes->post(
+    'api/kaprodi/rubrik/nonaktifkan/(:num)',
+    'Kaprodi::apiNonaktifkanRubrik/$1'
+);
+
+// Mengaktifkan kembali rubrik yang sebelumnya diarsipkan
+$routes->post(
+    'api/kaprodi/rubrik/aktifkan/(:num)',
+    'Kaprodi::apiAktifkanRubrik/$1'
+);
+
+// Menghapus rubrik yang seluruh versinya masih draft dan belum direferensikan
+$routes->delete(
+    'api/kaprodi/rubrik/(:num)',
+    'Kaprodi::apiHapusRubrik/$1'
 );
 
 // VERSI DAN KONVERSI

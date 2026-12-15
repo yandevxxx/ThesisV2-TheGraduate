@@ -171,6 +171,8 @@ class Mahasiswa extends BaseController
         $jenisTugasAkhir = \Config\Database::connect()
             ->table('jenis_tugas_akhir')
             ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+            ->where('status', 'aktif')
+            ->orderBy('nama_jenis_tugas_akhir', 'ASC')
             ->get()
             ->getResultArray();
 
@@ -366,6 +368,7 @@ class Mahasiswa extends BaseController
         $jenisTugasAkhir = $db->table('jenis_tugas_akhir')
             ->where('id_jenis_tugas_akhir', $idJenisTugasAkhir)
             ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+            ->where('status', 'aktif')
             ->get()->getRowArray();
 
         if (!$jenisTugasAkhir) {
@@ -959,6 +962,7 @@ public function proposal()
     $jenisTugasAkhir = \Config\Database::connect()
         ->table('jenis_tugas_akhir')
         ->where('id_prodi', (int) $idProdi)
+        ->where('status', 'aktif')
         ->orderBy('nama_jenis_tugas_akhir', 'ASC')
         ->get()
         ->getResultArray();
@@ -1374,6 +1378,7 @@ public function proposal()
                 ->table('jenis_tugas_akhir')
                 ->where('nama_jenis_tugas_akhir', $jenisSkripsi)
                 ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+                ->where('status', 'aktif')
                 ->get()
                 ->getRowArray();
 
@@ -2312,6 +2317,7 @@ public function proposal()
     $jenisTugasAkhir = \Config\Database::connect()
         ->table('jenis_tugas_akhir')
         ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+        ->where('status', 'aktif')
         ->orderBy('nama_jenis_tugas_akhir', 'ASC')
         ->get()
         ->getResultArray();
@@ -2755,6 +2761,7 @@ public function proposal()
         $jenisValid = $db->table('jenis_tugas_akhir')
             ->where('id_prodi', (int) $mahasiswa['id_prodi'])
             ->where('nama_jenis_tugas_akhir', $jenis)
+            ->where('status', 'aktif')
             ->countAllResults();
 
         if (!$jenisValid) {

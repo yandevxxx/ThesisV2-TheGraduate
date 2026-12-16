@@ -110,6 +110,11 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             $this->assertIsString($berkasHtmlBefore);
             $this->assertStringContainsString('Isi Tracer Study Awal Terlebih Dahulu', $berkasHtmlBefore);
             $this->assertStringContainsString('Berkas Wisuda', $berkasHtmlBefore);
+            // B-30a: syarat yang belum terpenuhi ikut ditampilkan
+            $this->assertStringContainsString('id="syaratPendaftaranWisuda"', $berkasHtmlBefore);
+            $this->assertStringContainsString('data-syarat="terplot" data-terpenuhi="1"', $berkasHtmlBefore);
+            $this->assertStringContainsString('data-syarat="tracer_awal" data-terpenuhi="0"', $berkasHtmlBefore);
+            $this->assertStringContainsString('data-syarat="skl_terbit" data-terpenuhi="0"', $berkasHtmlBefore);
 
             $uploadBerkasBefore = $pendaftaranController->uploadBerkas();
             $uploadPayload      = json_decode((string) $uploadBerkasBefore->getBody(), true);
@@ -181,6 +186,9 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             $this->assertStringNotContainsString('Isi Tracer Study Awal Terlebih Dahulu', $berkasHtmlAfter);
             $this->assertStringContainsString('Daftar Dokumen Persyaratan Wisuda', $berkasHtmlAfter);
             $this->assertStringContainsString('var isSklApproved = false;', $berkasHtmlAfter);
+            $this->assertStringContainsString('data-syarat="tracer_awal" data-terpenuhi="1"', $berkasHtmlAfter);
+            $this->assertStringContainsString('data-syarat="skl_terbit" data-terpenuhi="0"', $berkasHtmlAfter);
+            $this->assertStringContainsString('Anda belum mengajukan SKL.', $berkasHtmlAfter);
 
             $sklHtmlAfter = $sklController->index();
             $this->assertIsString($sklHtmlAfter);
@@ -195,7 +203,7 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             $sidebarAfter = view('The-Graduate-Web/mahasiswa/sidebar');
             $this->assertStringNotContainsString('Isi Tracer Study Awal terlebih dahulu (Terkunci)', $sidebarAfter);
             $this->assertStringContainsString('Biodata belum disetujui (Terkunci)', $sidebarAfter);
-            $this->assertStringContainsString('Berkas wisuda belum dikumpulkan dan disetujui (Terkunci)', $sidebarAfter);
+            $this->assertStringContainsString('Hanya dapat dibuka setelah berstatus Wisudawan (Terkunci)', $sidebarAfter);
 
             // Urutan menu mengikuti alur: Biodata -> SKL -> Berkas Wisuda -> Pengambilan Ijazah
             $posBiodata = strpos($sidebarAfter, 'graduate/biodata_wisuda');
@@ -210,13 +218,14 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             $this->assertLessThan($posBerkas, $posSkl);
             $this->assertLessThan($posIjazah, $posBerkas);
 
-            // 5. Setelah berkas wisuda dikumpulkan dan disetujui (ACC), Pengambilan Ijazah terbuka
+            // 5. Setelah ditetapkan berstatus Wisudawan (B-36), Pengambilan Ijazah terbuka (B-42)
             $db->table('pendaftaran_wisuda')->insert([
                 'npm'               => $npm,
                 'nama'              => 'Mahasiswa Uji Tracer',
                 'status_biodata'    => 'DRAFT',
                 'status_berkas'     => 'DISETUJUI',
-                'status_verifikasi' => 'DRAFT',
+                'status_verifikasi' => 'DISETUJUI',
+                'status_wisudawan'  => 'DISETUJUI',
             ]);
 
             $ijazahHtmlApproved = $graduateController->pengambilan_ijazah();
@@ -224,7 +233,7 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             $this->assertStringContainsString('Formulir Pengambilan Ijazah', $ijazahHtmlApproved);
 
             $sidebarApproved = view('The-Graduate-Web/mahasiswa/sidebar');
-            $this->assertStringNotContainsString('Berkas wisuda belum dikumpulkan dan disetujui (Terkunci)', $sidebarApproved);
+            $this->assertStringNotContainsString('Hanya dapat dibuka setelah berstatus Wisudawan (Terkunci)', $sidebarApproved);
         } finally {
             $db->table('pendaftaran_wisuda')->where('npm', $npm)->delete();
             $db->table('jawaban_tracer_studi_awal')->where('npm', $npm)->delete();
@@ -436,9 +445,19 @@ class TracerStudiMahasiswaFlowTest extends CIUnitTestCase
             }
 
             // 3. Pengajuan SKL disetujui -> alert SKL tidak lagi menahan pengiriman & submitBerkas berhasil mengubah status menjadi MENUNGGU
+            // B-30a: disetujui tanpa SKL bertanda tangan -> pengiriman masih ditahan
             $db->table('pengajuan_skl')->where('id', $sklId)->update([
-                'status'  => 'disetujui',
-                'catatan' => null,
+                'status'   => 'disetujui',
+                'catatan'  => null,
+                'file_skl' => null,
+            ]);
+            $this->assertFalse($controller->isSklApproved($npm));
+            $this->assertStringContainsString('var isSklApproved = false;', $controller->berkasWisuda());
+
+            $db->table('pengajuan_skl')->where('id', $sklId)->update([
+                'status'   => 'disetujui',
+                'catatan'  => null,
+                'file_skl' => 'SKL_Resmi_uji.pdf',
             ]);
 
             $this->assertTrue($controller->isSklApproved($npm));

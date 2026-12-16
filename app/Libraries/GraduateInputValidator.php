@@ -18,6 +18,21 @@ final class GraduateInputValidator
     public const DATE_PATTERN          = '/^\d{4}-\d{2}-\d{2}$/';
 
     /**
+     * Nama orang: huruf (termasuk huruf beraksen), spasi, titik, apostrof, dan tanda hubung.
+     */
+    public const PERSON_NAME_PATTERN = "/^[\\p{L}\\p{M} .'\\x{2019}\\-]+$/u";
+
+    /**
+     * Karakter awal yang membuat sel dibaca sebagai rumus oleh aplikasi spreadsheet.
+     */
+    public const FORMULA_PREFIXES = ['=', '+', '-', '@'];
+
+    /**
+     * Batas maksimal baris data (tanpa header) pada impor Excel.
+     */
+    public const MAX_IMPORT_ROWS = 2000;
+
+    /**
      * Allowlist MIME type per file extension (lowercase) for uploaded files.
      *
      * @var array<string, string[]>
@@ -136,6 +151,73 @@ final class GraduateInputValidator
         }
 
         return ['valid' => true, 'value' => $clean, 'error' => null];
+    }
+
+    /**
+     * B-32: validasi nomor HP seluler Indonesia. Menerima 08..., +628..., atau 628...
+     * (spasi, titik, tanda hubung, dan kurung diabaikan) lalu dinormalisasi menjadi 08...
+     * Panjang hasil 10-15 digit.
+     *
+     * @return array{valid: bool, value: string, error: string|null}
+     */
+    public static function validateNoHpIndonesia(?string $raw, bool $required = true, string $label = 'Nomor HP'): array
+    {
+        $clean = trim((string) $raw);
+
+        if ($clean === '') {
+            if (! $required) {
+                return ['valid' => true, 'value' => '', 'error' => null];
+            }
+
+            return ['valid' => false, 'value' => '', 'error' => "{$label} wajib diisi."];
+        }
+
+        $digits = preg_replace('/[\s.\-()]/', '', $clean);
+        if (strpos($digits, '+62') === 0) {
+            $digits = '0' . substr($digits, 3);
+        } elseif (strpos($digits, '62') === 0) {
+            $digits = '0' . substr($digits, 2);
+        }
+
+        if (! preg_match('/^08[1-9]\d{7,12}$/', $digits)) {
+            return [
+                'valid' => false,
+                'value' => $clean,
+                'error' => "{$label} harus nomor seluler Indonesia yang diawali 08 atau +628 (10-15 digit).",
+            ];
+        }
+
+        return ['valid' => true, 'value' => $digits, 'error' => null];
+    }
+
+    /**
+     * B-32: validasi URL profil LinkedIn (opsional). Menerima dengan/tanpa https:// dan www.,
+     * lalu dinormalisasi menjadi https://www.linkedin.com/in/<nama>.
+     *
+     * @return array{valid: bool, value: string, error: string|null}
+     */
+    public static function validateLinkedin(?string $raw, bool $required = false): array
+    {
+        $clean = trim((string) $raw);
+
+        if ($clean === '') {
+            if (! $required) {
+                return ['valid' => true, 'value' => '', 'error' => null];
+            }
+
+            return ['valid' => false, 'value' => '', 'error' => 'URL LinkedIn wajib diisi.'];
+        }
+
+        if (strlen($clean) > 255
+            || ! preg_match('~^(?:https?://)?(?:[a-z]{2,3}\.|www\.)?linkedin\.com/in/([A-Za-z0-9\-_%]{3,100})/?(?:[?#].*)?$~i', $clean, $m)) {
+            return [
+                'valid' => false,
+                'value' => $clean,
+                'error' => 'URL LinkedIn harus berupa tautan profil, contoh: https://www.linkedin.com/in/nama-anda',
+            ];
+        }
+
+        return ['valid' => true, 'value' => 'https://www.linkedin.com/in/' . $m[1], 'error' => null];
     }
 
     /**
@@ -295,6 +377,67 @@ final class GraduateInputValidator
     }
 
     /**
+     * Apakah nilai sel akan ditafsirkan sebagai rumus (formula injection)?
+     *
+     * @param mixed $value
+     */
+    public static function isFormulaLike($value): bool
+    {
+        if (! is_string($value)) {
+            return false;
+        }
+
+        $trimmed = ltrim($value, " \t\r\n\x0B\x00\u{00A0}\u{200B}");
+        if ($trimmed === '') {
+            return false;
+        }
+
+        return in_array($trimmed[0], self::FORMULA_PREFIXES, true);
+    }
+
+    /**
+     * Validasi nama mahasiswa hasil impor: tolak rumus, lalu batasi ke huruf,
+     * spasi, titik, apostrof, dan tanda hubung.
+     *
+     * @return array{valid: bool, value: string, error: string|null}
+     */
+    public static function validateNamaMahasiswa(?string $raw, int $maxLength = 150): array
+    {
+        if (self::isFormulaLike((string) $raw)) {
+            return ['valid' => false, 'value' => '', 'error' => 'Nama tidak boleh diawali karakter rumus (=, +, -, @).'];
+        }
+
+        $base = self::validateNama($raw, $maxLength);
+        if (! $base['valid']) {
+            return $base;
+        }
+
+        if (! preg_match(self::PERSON_NAME_PATTERN, $base['value']) || ! preg_match('/\p{L}/u', $base['value'])) {
+            return ['valid' => false, 'value' => '', 'error' => 'Nama hanya boleh berisi huruf, spasi, titik, apostrof, dan tanda hubung.'];
+        }
+
+        return $base;
+    }
+
+    /**
+     * Hitung jumlah baris data (tanpa header) terbanyak di antara sheet pada berkas
+     * spreadsheet tanpa memuat seluruh isi berkas ke memori.
+     *
+     * @throws \Throwable bila berkas tidak dapat dibaca
+     */
+    public static function countSpreadsheetDataRows(string $path, string $readerType): int
+    {
+        $reader = \PhpOffice\PhpSpreadsheet\IOFactory::createReader($readerType);
+        $max    = 0;
+
+        foreach ($reader->listWorksheetInfo($path) as $info) {
+            $max = max($max, (int) ($info['totalRows'] ?? 0));
+        }
+
+        return max(0, $max - 1);
+    }
+
+    /**
      * Validate Graduate semester code allowlist.
      *
      * @return array{valid: bool, value: string, error: string|null}
@@ -368,7 +511,7 @@ final class GraduateInputValidator
             ];
         }
 
-        $sizeKb = (int) round($file->getSizeByUnit('kb'));
+        $sizeKb = (int) round(((int) $file->getSize()) / 1024);
         if ($maxSizeKb > 0 && $sizeKb > $maxSizeKb) {
             $maxMbFormatted = number_format($maxSizeKb / 1024, 1);
 
@@ -402,6 +545,45 @@ final class GraduateInputValidator
         }
 
         return $name !== '' ? $name : $fallback;
+    }
+
+    /**
+     * Nama berkas simpanan acak yang tidak dapat ditebak dari NPM/nama pemilik.
+     * Contoh: skl_9f3ac2...e1.pdf (prefix + 32 karakter heksadesimal).
+     */
+    public static function randomStoredFileName(string $prefix, string $ext): string
+    {
+        $prefix = (string) preg_replace('/[^a-z0-9]/', '', strtolower($prefix));
+        $ext    = (string) preg_replace('/[^a-z0-9]/', '', strtolower($ext));
+
+        return ($prefix !== '' ? $prefix . '_' : '') . bin2hex(random_bytes(16)) . ($ext !== '' ? '.' . $ext : '');
+    }
+
+    /**
+     * Potongan nama berkas yang aman: hanya [a-z0-9_], tanpa garis bawah ganda.
+     */
+    public static function fileNameSlug(?string $raw, string $fallback = 'berkas', int $maxLength = 60): string
+    {
+        // Lepas tanda aksen (ë -> e) secara konsisten di semua OS; karakter lain menjadi '_'.
+        $ascii = (string) $raw;
+        if (class_exists(\Normalizer::class)) {
+            $ascii = (string) preg_replace('/\p{Mn}+/u', '', (string) \Normalizer::normalize($ascii, \Normalizer::FORM_D));
+        }
+        $slug  = strtolower((string) preg_replace('/[^A-Za-z0-9]+/', '_', $ascii));
+        $slug  = trim(substr($slug, 0, $maxLength), '_');
+
+        return $slug !== '' ? $slug : $fallback;
+    }
+
+    /**
+     * Nama berkas SKL Resmi sesuai format yang diminta: SKL_Resmi_<npm>_<nama>_<waktu>.<ext>
+     */
+    public static function sklResmiFileName(string $npm, ?string $nama, int $timestamp, string $ext): string
+    {
+        $npm = (string) preg_replace('/[^0-9]/', '', $npm);
+        $ext = (string) preg_replace('/[^a-z0-9]/', '', strtolower($ext));
+
+        return 'SKL_Resmi_' . ($npm !== '' ? $npm : 'npm') . '_' . self::fileNameSlug($nama, 'mahasiswa') . '_' . date('YmdHis', $timestamp) . '.' . ($ext !== '' ? $ext : 'pdf');
     }
 
     /**
@@ -461,5 +643,63 @@ final class GraduateInputValidator
                 @unlink($path);
             }
         }
+    }
+
+    /**
+     * B-38: Validasi URL Google Form resmi (https://forms.gle/... atau https://docs.google.com/forms/...).
+     *
+     * @return array{valid: bool, value: string, error: string|null}
+     */
+    public static function validateGoogleFormUrl(?string $raw, bool $required = true): array
+    {
+        $clean = trim((string) $raw);
+
+        if ($clean === '') {
+            if (! $required) {
+                return ['valid' => true, 'value' => '', 'error' => null];
+            }
+
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form wajib diisi.'];
+        }
+
+        if (preg_match('/[\x00-\x1F\x7F\s]/', $clean)) {
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form tidak boleh mengandung spasi atau karakter kontrol.'];
+        }
+
+        if (mb_strlen($clean, 'UTF-8') > 500) {
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form maksimal 500 karakter.'];
+        }
+
+        if (! preg_match('#^https?://#i', $clean)) {
+            $clean = 'https://' . ltrim($clean, '/');
+        } elseif (stripos($clean, 'http://') === 0) {
+            $clean = 'https://' . substr($clean, 7);
+        }
+
+        if (! filter_var($clean, FILTER_VALIDATE_URL)) {
+            return ['valid' => false, 'value' => '', 'error' => 'Format tautan Google Form tidak valid.'];
+        }
+
+        $parts  = parse_url($clean);
+        $scheme = strtolower((string) ($parts['scheme'] ?? ''));
+        $host   = strtolower((string) ($parts['host'] ?? ''));
+        $path   = (string) ($parts['path'] ?? '');
+
+        if ($scheme !== 'https') {
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form harus menggunakan protokol HTTPS.'];
+        }
+
+        $isFormsGle  = ($host === 'forms.gle' && strlen(trim($path, '/')) >= 4);
+        $isDocsForms = ($host === 'docs.google.com' && strpos($path, '/forms/') === 0 && strlen(trim($path, '/')) > 6);
+
+        if (! $isFormsGle && ! $isDocsForms) {
+            return [
+                'valid' => false,
+                'value' => '',
+                'error' => 'Tautan harus berupa URL Google Form resmi (https://forms.gle/... atau https://docs.google.com/forms/...).',
+            ];
+        }
+
+        return ['valid' => true, 'value' => $clean, 'error' => null];
     }
 }

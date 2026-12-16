@@ -103,8 +103,8 @@ class Rbac extends BaseConfig
             'semesteractivate'    => ['admin', 'fakultas'],
             'semesternonactivate' => ['admin', 'fakultas'],
             'semesterdelete'      => ['admin', 'fakultas'],
-            'calon_wisudawan'     => ['admin', 'tendik', 'staf', 'fakultas'],
-            'mahasiswa_wisudawan' => ['admin', 'tendik', 'staf', 'fakultas'],
+            'calon_wisudawan'     => ['admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi'],
+            'mahasiswa_wisudawan' => ['admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi'],
             'dosen_pembimbing'    => ['admin', 'tendik', 'staf', 'fakultas'],
             'persyaratan'              => ['admin', 'tendik', 'staf'],
             'persyaratanstore'         => ['admin', 'tendik', 'staf'],
@@ -133,7 +133,6 @@ class Rbac extends BaseConfig
             'persyaratanskltogglestatus' => ['admin', 'tendik', 'staf', 'fakultas'],
             'pendaftaran_wisuda'            => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'pendaftaranwisudasubmit'       => ['mahasiswa'],
-            'pendaftaranwisudaverifikasi'    => ['admin', 'tendik', 'staf'],
             'pendaftaranwisudauploadberkas' => ['mahasiswa'],
             'pendaftaranwisudahapusberkas'  => ['mahasiswa'],
             'biodata_wisuda'                => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
@@ -146,10 +145,14 @@ class Rbac extends BaseConfig
             'berkaswisudasubmit'            => ['mahasiswa'],
             'berkas_wisuda_verifikasi'      => ['admin', 'tendik', 'staf', 'fakultas'],
             'berkaswisudaverifikasi'        => ['admin', 'tendik', 'staf'],
+            'berkaswisudaverifikasimassal'  => ['admin', 'tendik', 'staf'],
             'previewberkas'                 => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'previewfoto'                   => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'belum_mendaftar'          => ['admin', 'tendik', 'staf', 'fakultas'],
-            'pengambilan_ijazah'       => ['mahasiswa'],
+            'pengambilan_ijazah'            => ['mahasiswa', 'alumni'],
+            'pengambilanijazahsubmit'       => ['mahasiswa', 'alumni'],
+            'pengambilan_ijazah_verifikasi' => ['admin', 'tendik', 'staf', 'fakultas'],
+            'pengambilanijazahverifikasi'   => ['admin', 'tendik', 'staf'],
             'tracer_studi'             => ['mahasiswa'],
             'tracerstudi'              => ['mahasiswa'],
             'tracerstudisubmit'        => ['mahasiswa'],
@@ -250,6 +253,25 @@ class Rbac extends BaseConfig
             'togglestatus' => ['admin', 'tendik', 'staf'],
             'reorder'      => ['admin', 'tendik', 'staf'],
         ],
+        // B-32: data tambahan kontak (HP baru, LinkedIn, Gmail) untuk mahasiswa & alumni.
+        'datatambahancontroller' => [
+            'simpan' => ['mahasiswa', 'alumni'],
+        ],
+        // B-42 & B-46a: form pengambilan ijazah wisudawan & verifikasi staf.
+        'pengambilanijazahcontroller' => [
+            'index'                       => ['mahasiswa', 'alumni', 'admin', 'tendik', 'staf', 'fakultas'],
+            'submit'                      => ['mahasiswa', 'alumni'],
+            'indexverifikasi'             => ['admin', 'tendik', 'staf', 'fakultas'],
+            'pengambilan_ijazah_verifikasi' => ['admin', 'tendik', 'staf', 'fakultas'],
+            'verifikasi'                  => ['admin', 'tendik', 'staf'],
+            'pengambilanijazahverifikasi' => ['admin', 'tendik', 'staf'],
+            'previewberkas'               => ['mahasiswa', 'alumni', 'admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi'],
+        ],
+        // B-47: status ijazah per lulusan; hanya Staf yang dapat mengubah.
+        'statusijazahcontroller' => [
+            'index'  => ['admin', 'tendik', 'staf', 'fakultas'],
+            'simpan' => ['admin', 'tendik', 'staf'],
+        ],
         'pendaftaranwisudacontroller' => [
             '*'                           => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'index'                       => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
@@ -272,15 +294,16 @@ class Rbac extends BaseConfig
             'berkas_wisuda_verifikasi'    => ['admin', 'tendik', 'staf', 'fakultas'],
             'verifikasiberkas'            => ['admin', 'tendik', 'staf'],
             'berkaswisudaverifikasi'      => ['admin', 'tendik', 'staf'],
+            'verifikasiberkasmassal'      => ['admin', 'tendik', 'staf'],
+            'berkaswisudaverifikasimassal' => ['admin', 'tendik', 'staf'],
             'pendaftaranwisudasubmit'     => ['mahasiswa'],
             'uploadberkas'                => ['mahasiswa'],
             'pendaftaranwisudauploadberkas' => ['mahasiswa'],
             'hapusberkas'                 => ['mahasiswa'],
             'pendaftaranwisudahapusberkas' => ['mahasiswa'],
-            'verifikasi'                  => ['admin', 'tendik', 'staf'],
-            'pendaftaranwisudaverifikasi' => ['admin', 'tendik', 'staf'],
-            'approvewisudawan'            => ['admin', 'tendik', 'staf'],
-            'batalwisudawan'              => ['admin', 'tendik', 'staf'],
+            'approvewisudawan'            => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
+            'batalwisudawan'              => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
+            'bulkactionwisudawan'         => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
             'previewberkas'               => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'previewfoto'                 => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
         ],
@@ -323,6 +346,8 @@ class Rbac extends BaseConfig
             'updatekategori'                  => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
             'deletekategori'                  => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
             'kategori_tracer_studi'           => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
+            'tracerlanjutan'                  => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
+            'simpantautanlanjutan'            => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
             'formmahasiswa'           => ['mahasiswa'],
             'submitmahasiswa'         => ['mahasiswa'],
             'tracer_studi'            => ['mahasiswa'],
@@ -337,6 +362,38 @@ class Rbac extends BaseConfig
      * @var string[]
      */
     public $publicControllers = ['auth'];
+
+    /**
+     * B-05c - Pembatasan akses Wisudawan (role alumni) di The Graduate.
+     *
+     * Role alumni ditambahkan tanpa mencabut role mahasiswa, sehingga tanpa daftar ini
+     * wisudawan masih bisa membuka semua layanan mahasiswa. Bagi akun yang hanya
+     * berperan mahasiswa/alumni, controller The Graduate hanya boleh diakses lewat
+     * daftar controller => method di bawah ('*' = semua method). Selain itu ditolak,
+     * termasuk controller yang belum terdaftar di $controllerRoles.
+     *
+     * @var array<string, string[]>
+     */
+    public $graduateAlumniAllowed = [
+        'graduate' => [
+            'choose', 'enter', 'index', 'alumni',
+            'profile', 'saveprofile',
+            'pengambilan_ijazah',
+        ],
+        'pengambilanijazahcontroller' => ['index', 'submit', 'previewberkas'],
+        'datatambahancontroller'      => ['simpan'],
+        'profilecontroller'           => ['*'],
+    ];
+
+    /**
+     * Role yang membuat akun TIDAK dibatasi oleh $graduateAlumniAllowed
+     * (misalnya alumni yang juga Staf atau Dosen tetap memakai aturan perannya).
+     *
+     * @var string[]
+     */
+    public $graduateAlumniExemptRoles = [
+        'admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi', 'dosen', 'dospem eksternal',
+    ];
 
     /**
      * Menu key => roles allowed to see that section.
@@ -363,5 +420,7 @@ class Rbac extends BaseConfig
         'bank_pertanyaan_tracer_studi' => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
         'kategori_tracer_studi'        => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
         'tracer_studi_pantau'          => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
+        'tracer_studi_lanjutan'        => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
+        'status_ijazah'                => ['admin', 'tendik', 'staf', 'fakultas'],
     ];
 }

@@ -76,6 +76,11 @@ $showSkYudisium = \App\Libraries\AccessControl::hasAnyRole($sidebarRoles, ['tend
             'path'  => 'graduate/tracer_studi_pantau',
             'label' => 'Pantau Tracer Study',
         ],
+        [
+            'menu'  => 'tracer_studi_lanjutan',
+            'path'  => 'graduate/tracer_studi_lanjutan',
+            'label' => 'Tracer Study Lanjutan',
+        ],
     ];
     $visibleTracerItems = array_values(array_filter(
         $tracerItems,
@@ -165,6 +170,22 @@ $showSkYudisium = \App\Libraries\AccessControl::hasAnyRole($sidebarRoles, ['tend
             <span>Mahasiswa Wisudawan</span>
         </a>
     </li>
+
+    <li class="nav-item <?= (uri_string() === 'graduate/pengambilan_ijazah_verifikasi') ? 'active' : '' ?>">
+        <a class="nav-link py-2" href="<?= base_url('graduate/pengambilan_ijazah_verifikasi') ?>">
+            <i class="fas fa-fw fa-book-open"></i>
+            <span>Pengambilan Ijazah</span>
+        </a>
+    </li>
+
+    <?php if (\App\Libraries\AccessControl::menuVisible('status_ijazah', $sidebarRoles)) : ?>
+    <li class="nav-item <?= (uri_string() === 'graduate/status_ijazah') ? 'active' : '' ?>">
+        <a class="nav-link py-2" href="<?= base_url('graduate/status_ijazah') ?>">
+            <i class="fas fa-fw fa-certificate"></i>
+            <span>Status Ijazah</span>
+        </a>
+    </li>
+    <?php endif; ?>
 
     <li class="nav-item <?= (uri_string() === 'graduate/dosen_pembimbing') ? 'active' : '' ?>">
         <a class="nav-link py-2" href="<?= base_url('graduate/dosen_pembimbing') ?>">

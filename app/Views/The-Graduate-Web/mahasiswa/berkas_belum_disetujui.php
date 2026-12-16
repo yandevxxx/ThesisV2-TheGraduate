@@ -23,7 +23,7 @@
                     <div class="alert alert-warning text-left d-inline-block col-md-10 mb-4">
                         <h6 class="font-weight-bold mb-1"><i class="fas fa-info-circle mr-1"></i> Berkas Wisuda Belum Dikumpulkan</h6>
                         <p class="mb-0 small text-gray-700">
-                            Untuk dapat mengakses layanan Pengambilan Ijazah, Anda diwajibkan mengunggah seluruh <strong>Berkas Persyaratan Wisuda</strong> terlebih dahulu untuk diverifikasi dan disetujui (ACC) oleh Tenaga Kependidikan (Tendik).
+                            Untuk dapat mengakses layanan Pengambilan Ijazah, Anda diwajibkan mengunggah seluruh <strong>Berkas Persyaratan Wisuda</strong> terlebih dahulu untuk diverifikasi dan disetujui (ACC) oleh Staf.
                         </p>
                     </div>
                     <div>
@@ -35,7 +35,7 @@
                     <div class="alert alert-info text-left d-inline-block col-md-10 mb-4">
                         <h6 class="font-weight-bold mb-1"><i class="fas fa-hourglass-half mr-1"></i> Berkas Wisuda Menunggu Verifikasi</h6>
                         <p class="mb-0 small text-gray-700">
-                            Berkas persyaratan wisuda Anda telah dikirim dan saat ini <strong>sedang menunggu proses verifikasi &amp; persetujuan (ACC)</strong> oleh Tenaga Kependidikan (Tendik). Formulir Pengambilan Ijazah akan otomatis terbuka segera setelah berkas wisuda Anda disetujui.
+                            Berkas persyaratan wisuda Anda telah dikirim dan saat ini <strong>sedang menunggu proses verifikasi &amp; persetujuan (ACC)</strong> oleh Staf. Formulir Pengambilan Ijazah akan otomatis terbuka segera setelah berkas wisuda Anda disetujui.
                         </p>
                     </div>
                     <div>
@@ -47,11 +47,11 @@
                     <div class="alert alert-danger text-left d-inline-block col-md-10 mb-4">
                         <h6 class="font-weight-bold mb-1"><i class="fas fa-exclamation-circle mr-1"></i> Berkas Wisuda Perlu Perbaikan</h6>
                         <p class="mb-0 small text-gray-700">
-                            Berkas wisuda Anda telah ditinjau oleh Tendik dan memerlukan perbaikan. Silakan periksa catatan revisi dari Tendik dan unggah kembali berkas yang telah diperbaiki.
+                            Berkas wisuda Anda telah ditinjau oleh Staf dan memerlukan perbaikan. Silakan periksa catatan revisi dari Staf dan unggah kembali berkas yang telah diperbaiki.
                         </p>
                         <?php if (!empty($pendaftaran['catatan_berkas'])) : ?>
                             <div class="mt-2 p-2 bg-white rounded border border-danger small text-danger font-weight-bold">
-                                Catatan Tendik: <?= esc($pendaftaran['catatan_berkas']) ?>
+                                Catatan Staf: <?= esc($pendaftaran['catatan_berkas']) ?>
                             </div>
                         <?php endif; ?>
                     </div>

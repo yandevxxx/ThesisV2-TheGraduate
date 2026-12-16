@@ -71,6 +71,10 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
     <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-folder-open text-primary mr-2"></i>Berkas Persyaratan Wisuda</h1>
 </div>
 
+<?php if ($isDraft || $isRejected) : ?>
+    <?= view('The-Graduate-Web/mahasiswa/_syarat_pendaftaran_wisuda', ['syaratPendaftaran' => $syaratPendaftaran ?? []]) ?>
+<?php endif; ?>
+
 <!-- Banner Status Verifikasi Berkas -->
 <?php if ($isDraft): ?>
     <div class="alert alert-info border-left-info shadow-sm mb-4" id="bannerDraft">
@@ -78,7 +82,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
             <i class="fas fa-info-circle fa-2x mr-3 text-info"></i>
             <div>
                 <h5 class="alert-heading font-weight-bold mb-1">Status Berkas: Draft</h5>
-                <p class="mb-0">Anda telah mengunggah <strong id="jumlahBerkasInfo"><?= (int) $jumlahBerkasDiunggah ?></strong> berkas. Silakan unggah seluruh dokumen persyaratan wajib di bawah ini, kemudian klik tombol <strong>Kirim Berkas Persyaratan</strong> agar berkas dapat diverifikasi oleh Tendik / Akademik.</p>
+                <p class="mb-0">Anda telah mengunggah <strong id="jumlahBerkasInfo"><?= (int) $jumlahBerkasDiunggah ?></strong> berkas. Silakan unggah seluruh dokumen persyaratan wajib di bawah ini, kemudian klik tombol <strong>Kirim Berkas Persyaratan</strong> agar berkas dapat diverifikasi oleh Staf.</p>
             </div>
         </div>
     </div>
@@ -87,8 +91,8 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
         <div class="d-flex align-items-center">
             <i class="fas fa-hourglass-half fa-2x mr-3 text-warning"></i>
             <div>
-                <h5 class="alert-heading font-weight-bold mb-1">Berkas Sedang Menunggu Verifikasi Tendik</h5>
-                <p class="mb-0">Seluruh dokumen persyaratan wisuda yang Anda kirimkan sedang dalam proses pemeriksaan dan verifikasi oleh tim akademik/tendik. Anda tetap dapat melihat dokumen yang telah diunggah.</p>
+                <h5 class="alert-heading font-weight-bold mb-1">Berkas Sedang Menunggu Verifikasi Staf</h5>
+                <p class="mb-0">Seluruh dokumen persyaratan wisuda yang Anda kirimkan sedang dalam proses pemeriksaan dan verifikasi oleh Staf. Anda tetap dapat melihat dokumen yang telah diunggah.</p>
             </div>
         </div>
     </div>
@@ -98,7 +102,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
             <i class="fas fa-check-circle fa-2x mr-3 text-success"></i>
             <div>
                 <h5 class="alert-heading font-weight-bold mb-1">Selamat! Berkas Persyaratan Wisuda Telah Disetujui</h5>
-                <p class="mb-0">Seluruh berkas persyaratan wisuda Anda telah dinyatakan lengkap, valid, dan disetujui oleh tim akademik/tendik.</p>
+                <p class="mb-0">Seluruh berkas persyaratan wisuda Anda telah dinyatakan lengkap, valid, dan disetujui oleh Staf.</p>
             </div>
         </div>
     </div>
@@ -119,7 +123,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
 <div class="card shadow mb-4">
     <div class="card-header py-3 d-sm-flex align-items-center justify-content-between">
         <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-file-alt mr-1"></i> Daftar Dokumen Persyaratan Wisuda</h6>
-        <span class="small text-muted">Format: PDF / JPG / PNG (Maksimal 5 MB per berkas)</span>
+        <span class="small text-muted">Format &amp; ukuran maksimal mengikuti ketentuan tiap dokumen</span>
     </div>
     <div class="card-body">
         <div class="table-responsive">
@@ -152,6 +156,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                             $tipeFileStr = strtolower((string) ($syarat['tipe_file'] ?? 'pdf,jpg,jpeg,png'));
                             $maxSizeKb   = (int) ($syarat['max_size_kb'] ?? 5120);
                             $maxSizeMb   = round($maxSizeKb / 1024, 1);
+                            $isSklOtomatis = in_array((int) $idSyarat, array_map('intval', $sklOtomatisIds ?? []), true);
                         ?>
                         <tr class="dokumen-row text-center align-middle" 
                             data-persyaratan-id="<?= esc($idSyarat) ?>" 
@@ -162,6 +167,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                             data-tipe="<?= esc($tipeFileStr) ?>"
                             data-max-kb="<?= $maxSizeKb ?>"
                             data-max-mb="<?= $maxSizeMb ?>"
+                            data-skl-otomatis="<?= $isSklOtomatis ? '1' : '0' ?>"
                             data-can-modify="<?= $canModify ? '1' : '0' ?>">
                             <td><?= $no++ ?></td>
                             <td class="text-left">
@@ -169,9 +175,15 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                                 <?php if (!empty($syarat['keterangan'])): ?>
                                     <small class="d-block text-muted"><?= esc($syarat['keterangan']) ?></small>
                                 <?php endif; ?>
-                                <small class="d-block text-muted mt-1">
-                                    <i class="fas fa-file-alt mr-1"></i>Format: <span class="text-uppercase"><?= esc(str_replace(',', ', ', $tipeFileStr)) ?></span> (Maks. <?= $maxSizeMb ?> MB)
-                                </small>
+                                <?php if ($isSklOtomatis): ?>
+                                    <small class="d-block text-info mt-1 skl-otomatis-info">
+                                        <i class="fas fa-magic mr-1"></i>Diisi otomatis dari SKL resmi setelah SKL terbit. Tidak perlu diunggah manual.
+                                    </small>
+                                <?php else: ?>
+                                    <small class="d-block text-muted mt-1">
+                                        <i class="fas fa-file-alt mr-1"></i>Format: <span class="text-uppercase"><?= esc(str_replace(',', ', ', $tipeFileStr)) ?></span> (Maks. <?= $maxSizeMb ?> MB)
+                                    </small>
+                                <?php endif; ?>
                             </td>
                             <td>
                                 <?php if (!empty($syarat['is_wajib'])): ?>
@@ -188,7 +200,20 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                                 <?php endif; ?>
                             </td>
                             <td class="aksi-cell">
-                                <?php if ($sudahUpload): ?>
+                                <?php if ($isSklOtomatis): ?>
+                                    <?php if ($sudahUpload): ?>
+                                        <a href="<?= base_url('graduate/berkas/view/' . $berkasRow['nama_file']) ?>" target="_blank" class="btn btn-sm btn-info py-1 px-2" title="Lihat SKL">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <span class="badge badge-light border text-info ml-1 py-1 px-2" title="Diisi otomatis dari SKL resmi">
+                                            <i class="fas fa-magic fa-xs mr-1"></i>Otomatis
+                                        </span>
+                                    <?php else: ?>
+                                        <button type="button" class="btn btn-sm btn-secondary py-1 px-3" disabled title="Terisi otomatis setelah SKL resmi terbit">
+                                            <i class="fas fa-hourglass-half mr-1"></i> Menunggu SKL
+                                        </button>
+                                    <?php endif; ?>
+                                <?php elseif ($sudahUpload): ?>
                                     <a href="<?= base_url('graduate/berkas/view/' . $berkasRow['nama_file']) ?>" target="_blank" class="btn btn-sm btn-info py-1 px-2" title="Lihat Berkas">
                                         <i class="fas fa-eye"></i>
                                     </a>
@@ -223,7 +248,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
             </table>
         </div>
 
-        <!-- Tombol Kirim Berkas Persyaratan ke Tendik -->
+        <!-- Tombol Kirim Berkas Persyaratan ke Staf -->
         <div class="mt-4 pt-3 border-top">
             <div class="d-sm-flex align-items-center justify-content-between">
                 <div>
@@ -236,7 +261,7 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                     </small>
                     <?php if (! $isSklApproved && ($isDraft || $isRejected)) : ?>
                         <small class="d-block text-warning font-weight-bold mt-1" id="infoSklBelumSelesai">
-                            <i class="fas fa-exclamation-triangle mr-1"></i> Anda tetap dapat mengunggah berkas sekarang, namun pengiriman berkas baru dapat dilakukan setelah pengajuan SKL selesai dan disetujui.
+                            <i class="fas fa-exclamation-triangle mr-1"></i> Anda tetap dapat mengunggah berkas sekarang, namun pengiriman berkas baru dapat dilakukan setelah SKL resmi terbit (SKL bertanda tangan sudah diunggah Staf).
                         </small>
                     <?php endif; ?>
                 </div>
@@ -397,6 +422,37 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
                         icon: 'warning',
                         title: 'File Belum Dipilih',
                         text: 'Silakan pilih file berkas terlebih dahulu.',
+                        confirmButtonColor: '#1C476C'
+                    });
+                    return;
+                }
+
+                // B-31: cek format & ukuran per dokumen di browser sebelum diunggah (server tetap memvalidasi ulang).
+                var fileDipilih = fileInput.files[0];
+                var tipeDok     = activeTargetRow ? (activeTargetRow.attr('data-tipe') || 'pdf,jpg,jpeg,png') : 'pdf,jpg,jpeg,png';
+                var maxKbDok    = activeTargetRow ? parseInt(activeTargetRow.attr('data-max-kb') || '5120', 10) : 5120;
+                var maxMbDok    = activeTargetRow ? (activeTargetRow.attr('data-max-mb') || '5') : '5';
+                var extDiizinkan = tipeDok.toLowerCase().split(',').map(function (ext) {
+                    return $.trim(ext).replace(/^\./, '');
+                }).filter(function (ext) { return ext !== ''; });
+                var namaDipilih = (fileDipilih.name || '').toLowerCase();
+                var extDipilih  = namaDipilih.lastIndexOf('.') > -1 ? namaDipilih.substring(namaDipilih.lastIndexOf('.') + 1) : '';
+
+                if (extDiizinkan.indexOf(extDipilih) === -1) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Format File Tidak Sesuai',
+                        text: 'Format yang diperbolehkan untuk dokumen ini: ' + extDiizinkan.join(', ').toUpperCase() + '.',
+                        confirmButtonColor: '#1C476C'
+                    });
+                    return;
+                }
+
+                if (maxKbDok > 0 && fileDipilih.size > maxKbDok * 1024) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Ukuran File Terlalu Besar',
+                        text: 'Ukuran file ' + (fileDipilih.size / 1048576).toFixed(1) + ' MB melebihi batas maksimal ' + maxMbDok + ' MB untuk dokumen ini.',
                         confirmButtonColor: '#1C476C'
                     });
                     return;
@@ -615,11 +671,13 @@ $semuaWajibTerpenuhi = ($totalWajib > 0 && $wajibTerpenuhi >= $totalWajib);
             $('#formSubmitBerkas').on('submit', function (e) {
                 if (!isSklApproved) {
                     e.preventDefault();
-                    var pesanSkl = 'Anda belum mengajukan Surat Keterangan Lulus (SKL). Silakan buat dan selesaikan pengajuan SKL terlebih dahulu hingga disetujui sebelum mengirimkan berkas wisuda.';
+                    var pesanSkl = 'Anda belum mengajukan Surat Keterangan Lulus (SKL). Silakan ajukan SKL dan tunggu hingga SKL resmi terbit sebelum mengirimkan berkas wisuda.';
                     if (statusSkl === 'menunggu' || statusSkl === 'proses') {
-                        pesanSkl = 'Pengajuan SKL Anda saat ini masih dalam proses verifikasi/penerbitan. Harap selesaikan dan tunggu hingga pengajuan SKL disetujui terlebih dahulu sebelum mengirimkan berkas wisuda.';
+                        pesanSkl = 'Pengajuan SKL Anda masih dalam proses verifikasi/penerbitan. Berkas wisuda dapat dikirim setelah SKL resmi terbit.';
                     } else if (statusSkl === 'ditolak') {
-                        pesanSkl = 'Pengajuan SKL Anda memerlukan perbaikan. Harap perbaiki dan selesaikan pengajuan SKL hingga disetujui terlebih dahulu sebelum mengirimkan berkas wisuda.';
+                        pesanSkl = 'Pengajuan SKL Anda memerlukan perbaikan. Perbaiki pengajuan SKL dan tunggu hingga SKL resmi terbit sebelum mengirimkan berkas wisuda.';
+                    } else if (statusSkl === 'disetujui') {
+                        pesanSkl = 'Pengajuan SKL Anda sudah disetujui, namun SKL bertanda tangan belum diunggah oleh Staf. Berkas wisuda dapat dikirim setelah SKL resmi terbit.';
                     }
 
                     if (typeof Swal !== 'undefined') {

@@ -120,6 +120,8 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('calon_wisudawan/approve/(:num)', 'PendaftaranWisudaController::approveWisudawan/$1');
     $routes->post('calon_wisudawan/batal/(:num)', 'PendaftaranWisudaController::batalWisudawan/$1');
     $routes->get('mahasiswa_wisudawan', 'Graduate::mahasiswa_wisudawan');
+    $routes->post('mahasiswa_wisudawan/bulk_action', 'PendaftaranWisudaController::bulkActionWisudawan');
+    $routes->post('mahasiswaWisudawanBulkAction', 'PendaftaranWisudaController::bulkActionWisudawan');
     $routes->get('dosen_pembimbing', 'Graduate::dosen_pembimbing');
     $routes->get('persyaratan', 'PersyaratanWisudaController::index');
     $routes->post('persyaratanStore', 'PersyaratanWisudaController::store');
@@ -132,7 +134,6 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->get('pendaftaran_wisuda', 'PendaftaranWisudaController::index');
     $routes->post('pendaftaran_wisuda', 'PendaftaranWisudaController::submit');
     $routes->post('pendaftaranWisudaSubmit', 'PendaftaranWisudaController::submit');
-    $routes->post('pendaftaranWisudaVerifikasi', 'PendaftaranWisudaController::verifikasi');
     $routes->post('pendaftaranWisudaUploadBerkas', 'PendaftaranWisudaController::uploadBerkas');
     $routes->post('pendaftaranWisudaHapusBerkas/(:num)', 'PendaftaranWisudaController::hapusBerkas/$1');
     $routes->post('pendaftaranWisudaHapusBerkas', 'PendaftaranWisudaController::hapusBerkas');
@@ -156,6 +157,8 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('berkasWisudaSubmit', 'PendaftaranWisudaController::submitBerkas');
     $routes->get('berkas_wisuda_verifikasi', 'PendaftaranWisudaController::indexBerkasTendik');
     $routes->post('berkasWisudaVerifikasi', 'PendaftaranWisudaController::verifikasiBerkas');
+    $routes->post('berkasWisudaVerifikasiMassal', 'PendaftaranWisudaController::verifikasiBerkasMassal');
+    $routes->post('berkas_wisuda_verifikasi/massal', 'PendaftaranWisudaController::verifikasiBerkasMassal');
     $routes->get('belum_mendaftar', 'Graduate::belum_mendaftar');
     $routes->get('tracer_studi', 'TracerStudiController::formMahasiswa');
     $routes->post('tracer_studi', 'TracerStudiController::submitMahasiswa');
@@ -215,6 +218,8 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('kategoriTracerStudiDelete', 'TracerStudiController::deleteKategori');
     $routes->get('tracer_studi_pantau', 'TracerStudiController::pantauPengisian');
     $routes->get('tracer_studi_pantau/detail/(:segment)', 'TracerStudiController::detailJawaban/$1');
+    $routes->get('tracer_studi_lanjutan', 'TracerStudiController::tracerLanjutan');
+    $routes->post('tracer_studi_lanjutan/tautan', 'TracerStudiController::simpanTautanLanjutan');
 
     // Modul SKL (Surat Keterangan Lulus) & Persyaratan Dinamis
     $routes->get('skl', 'SklController::index');
@@ -245,7 +250,17 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('persyaratanSklToggleStatus/(:segment)', 'SklController::toggleStatusPersyaratan/$1');
     $routes->post('persyaratanSklToggleStatus', 'SklController::toggleStatusPersyaratan');
 
-    $routes->get('pengambilan_ijazah', 'Graduate::pengambilan_ijazah');
+    $routes->get('pengambilan_ijazah', 'PengambilanIjazahController::index');
+    $routes->post('pengambilan_ijazah', 'PengambilanIjazahController::submit');
+    $routes->post('pengambilan_ijazah/submit', 'PengambilanIjazahController::submit');
+    $routes->post('pengambilanIjazahSubmit', 'PengambilanIjazahController::submit');
+    $routes->get('pengambilan_ijazah_verifikasi', 'PengambilanIjazahController::indexVerifikasi');
+    $routes->post('pengambilan_ijazah_verifikasi', 'PengambilanIjazahController::verifikasi');
+    $routes->post('pengambilanIjazahVerifikasi', 'PengambilanIjazahController::verifikasi');
+    $routes->get('pengambilan_ijazah/berkas/(:segment)', 'PengambilanIjazahController::previewBerkas/$1');
+    $routes->get('status_ijazah', 'StatusIjazahController::index');
+    $routes->post('status_ijazah', 'StatusIjazahController::simpan');
+    $routes->post('data_tambahan', 'DataTambahanController::simpan');
     $routes->get('sk_yudisium', 'SkYudisiumController::index');
     $routes->get('skYudisiumDownloadTemplate', 'SkYudisiumController::downloadTemplate');
     $routes->post('skYudisiumUpload', 'SkYudisiumController::upload');

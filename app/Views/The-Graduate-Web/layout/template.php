@@ -24,6 +24,7 @@ $canSeeNotif  = \App\Libraries\AccessControl::hasAnyRole($currentRoles, ['tendik
     <link href="<?= base_url("assets/vendor/fullcalendar/main.css") ?>" rel="stylesheet" />
     <link href="<?= base_url("assets/vendor/daterangepicker/daterangepicker.css") ?>" rel="stylesheet" />
     <link href="<?= base_url("assets/css/style.css") ?>" rel="stylesheet">
+    <link href="<?= base_url("assets/css/graduate-responsive.css") ?>" rel="stylesheet">
 
     <style>
         h1, h2, h3, h4, h5, h6 { color: #000; }
@@ -209,6 +210,48 @@ $canSeeNotif  = \App\Libraries\AccessControl::hasAnyRole($currentRoles, ['tendik
         $(document).ready(function () {
             $('[data-toggle="tooltip"]').tooltip()
         })
+
+        // B-48: di HP sidebar disembunyikan saat halaman dibuka (dibuka lewat tombol menu),
+        // dan tabel yang belum dibungkus .table-responsive digulir di dalam areanya sendiri.
+        $(function () {
+            if (window.innerWidth < 576) {
+                $('body').addClass('sidebar-toggled');
+                $('.sidebar').addClass('toggled');
+            }
+            $('#content table, .modal table').each(function () {
+                if (! $(this).parent().closest('.table-responsive').length) {
+                    $(this).wrap('<div class="table-responsive"></div>');
+                }
+            });
+
+            // Petunjuk "geser tabel": tampil hanya bila tabel lebih lebar dari areanya,
+            // hilang setelah digeser sampai ujung kanan.
+            var hintHtml = '<div class="table-scroll-hint" aria-hidden="true">'
+                + '<i class="fas fa-hand-point-right mr-2"></i> Geser tabel ke samping untuk melihat kolom lainnya'
+                + '</div>';
+
+            function perbaruiPetunjukGeser() {
+                $('.table-responsive').each(function () {
+                    var box = this;
+                    var $hint = $(box).prev('.table-scroll-hint');
+                    if (! $hint.length) {
+                        $hint = $(hintHtml).insertBefore(box);
+                        $(box).on('scroll', function () { perbaruiSatu(box, $hint); });
+                    }
+                    perbaruiSatu(box, $hint);
+                });
+            }
+
+            function perbaruiSatu(box, $hint) {
+                var melebar = box.scrollWidth - box.clientWidth > 4;
+                var diUjung = box.scrollLeft + box.clientWidth >= box.scrollWidth - 4;
+                $hint.toggleClass('is-visible', melebar && ! diUjung);
+            }
+
+            perbaruiPetunjukGeser();
+            $(window).on('resize orientationchange', perbaruiPetunjukGeser);
+            $(document).on('shown.bs.modal', perbaruiPetunjukGeser);
+        });
     </script>
 
     <?php if ($canSeeNotif) : ?>

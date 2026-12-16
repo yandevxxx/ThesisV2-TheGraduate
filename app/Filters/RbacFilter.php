@@ -24,8 +24,11 @@ class RbacFilter implements FilterInterface
 
         $router     = service('router');
         $controller = $this->controllerName($request, $router);
+        $rawName    = is_object($router) && method_exists($router, 'controllerName') ? (string) $router->controllerName() : '';
+        $isGraduate = $controller !== '' && AccessControl::isGraduateController($rawName !== '' ? $rawName : $controller);
+        $isMapped   = $controller !== '' && AccessControl::isControllerMapped($controller);
 
-        if ($controller === '' || ! AccessControl::isControllerMapped($controller)) {
+        if (! $isMapped && ! $isGraduate) {
             return;
         }
 
@@ -56,7 +59,27 @@ class RbacFilter implements FilterInterface
             $method = $this->methodFromPath($request);
         }
 
-        if (AccessControl::canAccess($controller, $method, $roles)) {
+        // B-05c: Wisudawan (alumni) hanya boleh membuka menu miliknya di The Graduate.
+        if ($isGraduate && AccessControl::isAlumniTerbatas($roles)
+            && ! AccessControl::alumniBolehAksesGraduate($controller, $method)) {
+            log_message(
+                'warning',
+                'RBAC alumni deny controller={controller} method={method} uri={uri}',
+                [
+                    'controller' => $controller,
+                    'method'     => $method,
+                    'uri'        => $request->getUri()->getPath(),
+                ]
+            );
+
+            return AccessControl::forbiddenResponse(
+                $request,
+                'Halaman ini tidak tersedia untuk Wisudawan. Wisudawan hanya dapat mengakses menu Pengambilan Ijazah miliknya.',
+                $roles
+            );
+        }
+
+        if (! $isMapped || AccessControl::canAccess($controller, $method, $roles)) {
             return;
         }
 

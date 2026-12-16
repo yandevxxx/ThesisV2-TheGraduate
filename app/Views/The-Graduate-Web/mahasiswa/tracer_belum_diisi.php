@@ -26,6 +26,11 @@
                     </div>
                 </div>
             </div>
+            <?php if (! empty($syaratPendaftaran)) : ?>
+                <div class="mt-4">
+                    <?= view('The-Graduate-Web/mahasiswa/_syarat_pendaftaran_wisuda', ['syaratPendaftaran' => $syaratPendaftaran]) ?>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

@@ -408,10 +408,14 @@ final class PendaftaranWisudaTest extends CIUnitTestCase
         $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudauploadberkas', ['mahasiswa']));
         $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudahapusberkas', ['mahasiswa']));
 
-        $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudaverifikasi', ['tendik']));
-        $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudaverifikasi', ['admin']));
-        $this->assertFalse(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudaverifikasi', ['fakultas']));
-        $this->assertFalse(\App\Libraries\AccessControl::canAccess('Graduate', 'pendaftaranwisudaverifikasi', ['mahasiswa']));
+        $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'berkaswisudaverifikasi', ['tendik']));
+        $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'berkaswisudaverifikasi', ['admin']));
+        $this->assertFalse(\App\Libraries\AccessControl::canAccess('Graduate', 'berkaswisudaverifikasi', ['fakultas']));
+        $this->assertFalse(\App\Libraries\AccessControl::canAccess('Graduate', 'berkaswisudaverifikasi', ['mahasiswa']));
+
+        // B-30b: endpoint lama yang menyetujui biodata + berkas sekaligus sudah dihapus.
+        $this->assertFalse(method_exists(PendaftaranWisudaController::class, 'verifikasi'));
+        $this->assertStringNotContainsString('pendaftaranWisudaVerifikasi', (string) file_get_contents(APPPATH . 'Config/Routes.php'));
     }
 
     public function testDraftPendaftaranStatusWorkflow()
@@ -1327,7 +1331,11 @@ final class PendaftaranWisudaTest extends CIUnitTestCase
             $db->table('pengajuan_skl')->where('id', $sklId)->update(['status' => 'ditolak']);
             $this->assertFalse($controller->isSklApproved($npm));
 
-            $db->table('pengajuan_skl')->where('id', $sklId)->update(['status' => 'disetujui']);
+            // B-30a: status disetujui tanpa SKL bertanda tangan belum dianggap terbit
+            $db->table('pengajuan_skl')->where('id', $sklId)->update(['status' => 'disetujui', 'file_skl' => null]);
+            $this->assertFalse($controller->isSklApproved($npm), 'SKL disetujui tanpa berkas resmi belum dianggap terbit.');
+
+            $db->table('pengajuan_skl')->where('id', $sklId)->update(['status' => 'disetujui', 'file_skl' => 'SKL_Resmi_uji.pdf']);
             $this->assertTrue($controller->isSklApproved($npm));
         } finally {
             $db->table('pengajuan_skl')->where('npm', $npm)->delete();

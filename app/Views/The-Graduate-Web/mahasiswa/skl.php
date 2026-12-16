@@ -118,7 +118,7 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
             <i class="fas fa-cogs fa-2x mr-3 text-info"></i>
             <div>
                 <h5 class="alert-heading font-weight-bold mb-1">Pengajuan SKL Sedang Diproses Bagian Akademik</h5>
-                <p class="mb-0">Seluruh dokumen persyaratan Anda telah diverifikasi oleh tenaga kependidikan. Saat ini Surat Keterangan Lulus (SKL) resmi sedang disiapkan dan disahkan oleh pimpinan fakultas. Dokumen SKL resmi akan dapat langsung diunduh di halaman ini setelah dikirimkan oleh petugas.</p>
+                <p class="mb-0">Seluruh dokumen persyaratan Anda telah diverifikasi oleh Staf. Saat ini Surat Keterangan Lulus (SKL) resmi sedang disiapkan dan disahkan oleh pimpinan fakultas. Dokumen SKL resmi akan dapat langsung diunduh di halaman ini setelah dikirimkan oleh petugas.</p>
             </div>
         </div>
     </div>
@@ -128,7 +128,7 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
             <i class="fas fa-hourglass-half fa-2x mr-3 text-warning"></i>
             <div>
                 <h5 class="alert-heading font-weight-bold mb-1">Pengajuan SKL Sedang Menunggu Verifikasi</h5>
-                <p class="mb-0">Dokumen persyaratan SKL Anda telah berhasil dikirim pada <strong><?= !empty($pengajuan['diajukan_pada']) ? date('d/m/Y H:i', strtotime($pengajuan['diajukan_pada'])) : '-' ?></strong> dan sedang dalam antrean pemeriksaan oleh tenaga kependidikan.</p>
+                <p class="mb-0">Dokumen persyaratan SKL Anda telah berhasil dikirim pada <strong><?= !empty($pengajuan['diajukan_pada']) ? date('d/m/Y H:i', strtotime($pengajuan['diajukan_pada'])) : '-' ?></strong> dan sedang dalam antrean pemeriksaan oleh Staf.</p>
             </div>
         </div>
     </div>
@@ -234,12 +234,17 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
             <i class="fas fa-exclamation-circle fa-fw"></i> Harap lengkapi semua berkas persyaratan wajib terlebih dahulu sebelum mengirim data.
         </div>
         <div class="alert alert-success d-none mt-3 mb-0" id="alertSukses">
-            <i class="fas fa-check-circle fa-fw"></i> Data berhasil dikirim &mdash; menunggu verifikasi tim akademik/tendik.
+            <i class="fas fa-check-circle fa-fw"></i> Data berhasil dikirim &mdash; menunggu verifikasi Staf.
         </div>
 
         <?php if (! $isTerkunci): ?>
             <form id="formSubmitSkl" method="post" action="<?= base_url('graduate/sklSubmit') ?>">
                 <?= csrf_field() ?>
+                <div class="mt-4 border-top pt-3" id="sectionDataTambahan">
+                    <h6 class="font-weight-bold text-primary mb-1"><i class="fas fa-address-book mr-1"></i> Data Tambahan</h6>
+                    <p class="small text-muted mb-3">Kontak terbaru Anda untuk notifikasi sistem. Diisi otomatis dari Biodata Wisuda, silakan ubah bila perlu. Data ini dapat diperbarui kapan saja di halaman ini.</p>
+                    <?= view('The-Graduate-Web/mahasiswa/_data_tambahan_fields', ['prefill' => $prefillDataTambahan ?? ['no_hp' => '', 'email' => $emailNotifikasi ?? '', 'linkedin' => '']]) ?>
+                </div>
                 <div class="text-right mt-3">
                     <button type="submit" class="btn btn-success" id="btnKirim">
                         <i class="fas fa-paper-plane fa-fw"></i> <?= $isMenunggu ? 'Kirim Ulang Pembaruan' : 'Kirim Data Pengajuan SKL' ?>
@@ -255,6 +260,30 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
         <?php endif; ?>
     </div>
 </div>
+
+<?php if ($isTerkunci): ?>
+    <!-- B-32: Data Tambahan tetap dapat diperbarui setelah pengajuan SKL terkunci -->
+    <div class="card shadow mb-4" id="cardDataTambahan">
+        <div class="card-header py-3 d-flex align-items-center justify-content-between">
+            <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-address-book mr-1"></i> Data Tambahan</h6>
+            <?php if (! empty($dataTambahan['updated_at'])): ?>
+                <small class="text-muted">Terakhir diperbarui: <?= esc(date('d/m/Y H:i', strtotime((string) $dataTambahan['updated_at']))) ?></small>
+            <?php endif; ?>
+        </div>
+        <div class="card-body">
+            <form id="formDataTambahan" method="post" action="<?= base_url('graduate/data_tambahan') ?>">
+                <?= csrf_field() ?>
+                <p class="small text-muted mb-3">Perbarui nomor HP, Gmail, dan LinkedIn Anda bila berubah. Gmail ini dipakai sebagai tujuan notifikasi sistem, termasuk saat SKL resmi siap diunduh.</p>
+                <?= view('The-Graduate-Web/mahasiswa/_data_tambahan_fields', ['prefill' => $prefillDataTambahan ?? ['no_hp' => '', 'email' => $emailNotifikasi ?? '', 'linkedin' => '']]) ?>
+                <div class="text-right mt-3">
+                    <button type="submit" class="btn btn-primary" id="btnSimpanDataTambahan">
+                        <i class="fas fa-save fa-fw"></i> Simpan Data Tambahan
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+<?php endif; ?>
 
 <!-- Modal Upload Berkas SKL -->
 <div class="modal fade" id="modalUploadBerkas" tabindex="-1" role="dialog" aria-labelledby="modalUploadBerkasLabel" aria-hidden="true">
@@ -495,6 +524,43 @@ $isLengkap = ($jumlahWajib > 0 && $terunggahWajib >= $jumlahWajib);
                     return false;
                 }
                 $('#alertKirim').addClass('d-none');
+
+                if (!validasiDataTambahan($(this))) {
+                    e.preventDefault();
+                    return false;
+                }
+            });
+
+            // B-32: validasi Data Tambahan (HP Indonesia, format email, LinkedIn opsional) sebelum dikirim.
+            function validasiDataTambahan($form) {
+                var hp       = $.trim($form.find('[name="no_hp"]').val() || '').replace(/[\s.\-()]/g, '');
+                var email    = $.trim($form.find('[name="email_notifikasi"]').val() || '');
+                var linkedin = $.trim($form.find('[name="linkedin"]').val() || '');
+                var pesan    = '';
+
+                if (hp.indexOf('+62') === 0) { hp = '0' + hp.substring(3); } else if (hp.indexOf('62') === 0) { hp = '0' + hp.substring(2); }
+
+                if (!/^08[1-9]\d{7,12}$/.test(hp)) {
+                    pesan = 'Nomor HP harus nomor seluler Indonesia yang diawali 08 atau +628 (10-15 digit).';
+                } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                    pesan = 'Format Gmail tidak valid.';
+                } else if (linkedin !== '' && !/^(https?:\/\/)?([a-z]{2,3}\.|www\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%]{3,100}\/?([?#].*)?$/i.test(linkedin)) {
+                    pesan = 'URL LinkedIn harus berupa tautan profil, contoh: https://www.linkedin.com/in/nama-anda';
+                }
+
+                if (pesan !== '') {
+                    Swal.fire({ icon: 'warning', title: 'Data Tambahan Belum Valid', text: pesan, confirmButtonColor: '#1C476C' });
+                    return false;
+                }
+
+                return true;
+            }
+
+            $('#formDataTambahan').on('submit', function (e) {
+                if (!validasiDataTambahan($(this))) {
+                    e.preventDefault();
+                    return false;
+                }
             });
         });
     </script>

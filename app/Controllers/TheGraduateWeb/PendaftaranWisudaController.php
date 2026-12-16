@@ -151,7 +151,7 @@ class PendaftaranWisudaController extends BaseController
             session()->setFlashdata('message', [
                 'icon'  => 'info',
                 'title' => 'Biodata Sudah Disetujui',
-                'text'  => 'Biodata wisuda Anda telah disetujui oleh Tendik dan terkunci. Silakan hubungi bagian akademik/tendik jika memerlukan perubahan data.',
+                'text'  => 'Biodata wisuda Anda telah disetujui oleh Staf dan terkunci. Silakan hubungi Staf jika memerlukan perubahan data.',
             ]);
             return redirect()->to(base_url('graduate/biodata_wisuda'));
         }
@@ -221,6 +221,13 @@ class PendaftaranWisudaController extends BaseController
             return $this->rejectBiodataInput('Email Tidak Valid', (string) $emailCheck['error'], $redirectUrl);
         }
         $email = $emailCheck['value'];
+
+        // B-32: LinkedIn opsional, dinormalisasi menjadi https://www.linkedin.com/in/<nama>
+        $linkedinCheck = GraduateInputValidator::validateLinkedin((string) $this->request->getPost('linkedin'), false);
+        if (! $linkedinCheck['valid']) {
+            return $this->rejectBiodataInput('LinkedIn Tidak Valid', (string) $linkedinCheck['error'], $redirectUrl);
+        }
+        $linkedin = $linkedinCheck['value'];
 
         // Program studi resmi mengikuti data master mahasiswa / plottingan SK Yudisium
         $prodi = trim((string) $this->request->getPost('prodi'));
@@ -388,6 +395,10 @@ class PendaftaranWisudaController extends BaseController
             if ($db->fieldExists('jenis_tugas_akhir', 'pendaftaran_wisuda')) {
                 $dataSimpan['jenis_tugas_akhir'] = $jenisTugasAkhir;
             }
+            // B-32: LinkedIn hanya disimpan bila migrasi kolomnya sudah dijalankan
+            if ($db->fieldExists('linkedin', 'pendaftaran_wisuda')) {
+                $dataSimpan['linkedin'] = $linkedin !== '' ? $linkedin : null;
+            }
         } catch (\Throwable $e) {
             $dataSimpan['jenis_tugas_akhir'] = $jenisTugasAkhir;
         }
@@ -426,7 +437,7 @@ class PendaftaranWisudaController extends BaseController
             session()->setFlashdata('message', [
                 'icon'  => 'success',
                 'title' => 'Biodata Berhasil Dikirim',
-                'text'  => 'Data formulir biodata wisuda berhasil disimpan dan sedang menunggu verifikasi Tendik.',
+                'text'  => 'Data formulir biodata wisuda berhasil disimpan dan sedang menunggu verifikasi Staf.',
             ]);
         } catch (\Throwable $e) {
             log_message('error', 'Error submit pendaftaran: ' . $e->getMessage());
@@ -523,12 +534,24 @@ class PendaftaranWisudaController extends BaseController
             $pendaftaran = $this->pendaftaranModel->find($draftId);
         }
 
-        $persyaratanId   = (int) $this->request->getPost('persyaratan_id');
-        $namaPersyaratan = trim((string) $this->request->getPost('nama_persyaratan'));
-        if ($namaPersyaratan === '') {
+        // B-31: aturan tipe/ukuran & nama dokumen selalu diambil dari master persyaratan yang AKTIF,
+        // bukan dari isian browser (mencegah bypass validasi per dokumen).
+        $persyaratanId = (int) $this->request->getPost('persyaratan_id');
+        $syarat        = $persyaratanId > 0 ? (new PersyaratanWisudaModel())->find($persyaratanId) : null;
+        if (! is_array($syarat) || strtoupper((string) ($syarat['status'] ?? '')) !== 'AKTIF') {
             return $this->response->setJSON([
                 'success'    => false,
-                'message'    => 'Nama dokumen persyaratan tidak valid',
+                'message'    => 'Dokumen persyaratan tidak valid atau sudah tidak aktif.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+        $namaPersyaratan = (string) $syarat['nama'];
+
+        if (self::isPersyaratanSkl($syarat)) {
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => 'Dokumen SKL diisi otomatis dari SKL resmi yang diterbitkan Staf dan tidak perlu diunggah manual.',
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash(),
             ]);
@@ -548,29 +571,15 @@ class PendaftaranWisudaController extends BaseController
         if ($statusBerkas === 'MENUNGGU') {
             return $this->response->setJSON([
                 'success'    => false,
-                'message'    => 'Berkas persyaratan sedang menunggu verifikasi Tendik dan tidak dapat diubah.',
+                'message'    => 'Berkas persyaratan sedang menunggu verifikasi Staf dan tidak dapat diubah.',
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
 
-        $maxAllowedKb = 5120;
-        $allowedExts  = ['pdf', 'jpg', 'jpeg', 'png'];
-
-        if ($persyaratanId > 0) {
-            $syarat = (new PersyaratanWisudaModel())->find($persyaratanId);
-            if ($syarat) {
-                if (! empty($syarat['tipe_file'])) {
-                    $customExts = array_filter(array_map('trim', explode(',', strtolower($syarat['tipe_file']))));
-                    if (! empty($customExts)) {
-                        $allowedExts = $customExts;
-                    }
-                }
-                if (! empty($syarat['max_size_kb']) && (int) $syarat['max_size_kb'] > 0) {
-                    $maxAllowedKb = (int) $syarat['max_size_kb'];
-                }
-            }
-        }
+        $aturan       = self::aturanUnggahPersyaratan($syarat);
+        $allowedExts  = $aturan['exts'];
+        $maxAllowedKb = $aturan['maxKb'];
 
         $file      = $this->request->getFile('file_berkas') ?? $this->request->getFile('file');
         $fileCheck = GraduateInputValidator::validateUploadedFile($file, $allowedExts, $maxAllowedKb, 'Berkas');
@@ -735,7 +744,16 @@ class PendaftaranWisudaController extends BaseController
         if ($statusBerkas === 'MENUNGGU') {
             return $this->response->setJSON([
                 'success'    => false,
-                'message'    => 'Berkas persyaratan sedang dalam antrean verifikasi Tendik dan tidak dapat dihapus.',
+                'message'    => 'Berkas persyaratan sedang dalam antrean verifikasi Staf dan tidak dapat dihapus.',
+                'csrf_token' => csrf_token(),
+                'csrf_hash'  => csrf_hash(),
+            ]);
+        }
+
+        if (self::isBerkasSklOtomatis((string) ($berkas['nama_file'] ?? ''))) {
+            return $this->response->setJSON([
+                'success'    => false,
+                'message'    => 'Dokumen SKL diisi otomatis dari SKL resmi dan tidak dapat dihapus.',
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash(),
             ]);
@@ -772,93 +790,6 @@ class PendaftaranWisudaController extends BaseController
                 'csrf_hash'  => csrf_hash(),
             ]);
         }
-    }
-
-    /**
-     * Verifikasi pendaftaran wisuda oleh tendik/admin/fakultas
-     */
-    public function verifikasi()
-    {
-        $userData = session()->get('user_session');
-        if (! $userData) {
-            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
-        }
-
-        $roles = PortalRouter::normalizeRoles($userData);
-        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin'])) {
-            return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
-        }
-
-        $id     = (int) $this->request->getPost('id');
-        $status = strtoupper(trim((string) $this->request->getPost('status')));
-        $catatan = trim((string) $this->request->getPost('catatan_verifikasi'));
-
-        if (! in_array($status, ['DISETUJUI', 'DITOLAK', 'MENUNGGU'], true)) {
-            session()->setFlashdata('message', [
-                'icon'  => 'error',
-                'title' => 'Status Tidak Valid',
-                'text'  => 'Status verifikasi harus DISETUJUI atau DITOLAK.',
-            ]);
-            return redirect()->to(base_url('graduate/biodata_wisuda'));
-        }
-
-        if ($status === 'DITOLAK' && $catatan === '') {
-            session()->setFlashdata('message', [
-                'icon'  => 'warning',
-                'title' => 'Catatan Wajib Diisi',
-                'text'  => 'Harap berikan catatan verifikasi atau alasan perbaikan jika menolak pendaftaran.',
-            ]);
-            return redirect()->to(base_url('graduate/biodata_wisuda'));
-        }
-
-        $pendaftaran = $this->pendaftaranModel->find($id);
-        if ($pendaftaran === null) {
-            session()->setFlashdata('message', [
-                'icon'  => 'warning',
-                'title' => 'Tidak Ditemukan',
-                'text'  => 'Data pendaftaran wisuda tidak ditemukan.',
-            ]);
-            return redirect()->to(base_url('graduate/biodata_wisuda'));
-        }
-
-        if (strtoupper((string) ($pendaftaran['status_verifikasi'] ?? '')) === 'DRAFT') {
-            session()->setFlashdata('message', [
-                'icon'  => 'warning',
-                'title' => 'Pendaftaran Masih Draft',
-                'text'  => 'Pendaftaran wisuda mahasiswa masih berstatus DRAFT dan belum dikirimkan oleh mahasiswa.',
-            ]);
-            return redirect()->to(base_url('graduate/biodata_wisuda'));
-        }
-
-        $updateData = [
-            'status_biodata'     => $status,
-            'status_berkas'      => $status,
-            'status_verifikasi'  => $status,
-            'catatan_verifikasi' => $catatan ?: null,
-            'diverifikasi_oleh'  => (int) ($userData['id'] ?? $userData['akun_id'] ?? 1),
-            'diverifikasi_pada'  => date('Y-m-d H:i:s'),
-        ];
-
-        try {
-            $this->pendaftaranModel->update($id, $updateData);
-            $this->syncOverallStatus($id);
-
-            $statusText = $status === 'DISETUJUI' ? 'disetujui' : ($status === 'DITOLAK' ? 'ditolak' : 'diperbarui');
-            session()->setFlashdata('message', [
-                'icon'  => 'success',
-                'title' => 'Verifikasi Berhasil',
-                'text'  => 'Pendaftaran wisuda mahasiswa ' . $pendaftaran['nama'] . ' berhasil ' . $statusText . '.',
-            ]);
-        } catch (\Throwable $e) {
-            log_message('error', '[PendaftaranWisudaController] ' . $e->getMessage());
-            session()->setFlashdata('message', [
-                'icon'  => 'error',
-                'title' => 'Gagal Memproses',
-                'text'  => 'Terjadi kesalahan sistem saat memproses data. Silakan coba lagi.',
-            ]);
-        }
-
-        return redirect()->to(base_url('graduate/biodata_wisuda'));
     }
 
     /**
@@ -954,6 +885,7 @@ class PendaftaranWisudaController extends BaseController
             'noHp'             => $pendaftaran['no_hp'] ?? '',
             'noTelepon'        => $pendaftaran['no_telepon'] ?? '',
             'email'            => $email,
+            'linkedin'         => $pendaftaran['linkedin'] ?? '',
             'prodi'            => $prodi ?: 'Teknik Informatika',
             'totalSks'         => $sks,
             'ipk'              => $ipk,
@@ -1090,16 +1022,78 @@ class PendaftaranWisudaController extends BaseController
     }
 
     /**
-     * Memeriksa apakah mahasiswa telah membuat pengajuan SKL dan pengajuan tersebut sudah disetujui.
+     * Memeriksa apakah SKL mahasiswa sudah TERBIT: pengajuan berstatus disetujui
+     * dan SKL bertanda tangan (file_skl) sudah diunggah Staf lewat kirimSkl().
+     * Status disetujui tanpa berkas SKL resmi belum dianggap terbit.
      */
     public function isSklApproved(string $npm): bool
     {
-        $pengajuan = $this->getPengajuanSklByNpm($npm);
+        return self::isSklTerbit($this->getPengajuanSklByNpm($npm));
+    }
+
+    /**
+     * @param array<string, mixed>|null $pengajuan
+     */
+    public static function isSklTerbit(?array $pengajuan): bool
+    {
         if ($pengajuan === null) {
             return false;
         }
 
-        return strtolower(trim((string) ($pengajuan['status'] ?? ''))) === 'disetujui';
+        return strtolower(trim((string) ($pengajuan['status'] ?? ''))) === 'disetujui'
+            && trim((string) ($pengajuan['file_skl'] ?? '')) !== '';
+    }
+
+    /**
+     * Daftar syarat pengiriman berkas pendaftaran wisuda beserta status terpenuhinya.
+     *
+     * @param array<string, mixed>|null $pengajuanSkl
+     *
+     * @return array<int, array{kunci: string, label: string, terpenuhi: bool, keterangan: string, link: string|null}>
+     */
+    public static function syaratPendaftaranWisuda(bool $terplot, bool $tracerAwal, ?array $pengajuanSkl): array
+    {
+        $statusSkl = strtolower(trim((string) ($pengajuanSkl['status'] ?? '')));
+        $sklTerbit = self::isSklTerbit($pengajuanSkl);
+
+        if ($sklTerbit) {
+            $tgl           = (string) ($pengajuanSkl['tgl_terbit'] ?? '');
+            $keteranganSkl = 'SKL resmi telah terbit' . ($tgl !== '' && $tgl !== '0000-00-00' ? ' pada ' . date('d/m/Y', strtotime($tgl)) : '') . '.';
+        } elseif ($pengajuanSkl === null) {
+            $keteranganSkl = 'Anda belum mengajukan SKL.';
+        } elseif ($statusSkl === 'disetujui') {
+            $keteranganSkl = 'Pengajuan SKL disetujui, namun SKL bertanda tangan belum diunggah oleh Staf.';
+        } elseif ($statusSkl === 'ditolak') {
+            $keteranganSkl = 'Pengajuan SKL ditolak dan perlu diperbaiki.';
+        } elseif ($statusSkl === 'proses') {
+            $keteranganSkl = 'SKL sedang diproses oleh Staf.';
+        } else {
+            $keteranganSkl = 'Pengajuan SKL menunggu verifikasi Staf.';
+        }
+
+        return [
+            [
+                'kunci'      => 'terplot',
+                'label'      => 'Terdaftar dalam SK Yudisium',
+                'terpenuhi'  => $terplot,
+                'keterangan' => $terplot ? 'NPM Anda tercatat dalam daftar terplot SK Yudisium.' : 'NPM Anda belum tercatat dalam daftar terplot SK Yudisium. Hubungi Staf.',
+                'link'       => null,
+            ],
+            [
+                'kunci'      => 'tracer_awal',
+                'label'      => 'Mengisi Tracer Study Awal',
+                'terpenuhi'  => $tracerAwal,
+                'keterangan' => $tracerAwal ? 'Tracer Study Awal sudah diisi.' : 'Tracer Study Awal belum diisi.',
+                'link'       => $tracerAwal ? null : 'graduate/tracer_studi',
+            ],
+            [
+                'kunci'      => 'skl_terbit',
+                'label'      => 'SKL resmi sudah terbit',
+                'terpenuhi'  => $sklTerbit,
+                'keterangan' => $keteranganSkl,
+                'link'       => $sklTerbit ? null : 'graduate/skl',
+            ],
+        ];
     }
 
     /**
@@ -1128,24 +1122,51 @@ class PendaftaranWisudaController extends BaseController
         session()->set('active_side', 'graduate');
 
         if (in_array('mahasiswa', $roles, true)) {
-            $blocked = TracerStudyGate::guardMahasiswaView(
-                $userData,
-                $roles,
-                'Form Tracer Study Awal dan Form Pendaftaran Wisuda',
-                'Berkas Wisuda'
-            );
-            if ($blocked !== null) {
-                return $blocked;
+            $npm          = TracerStudyGate::resolveNpm($userData);
+            $isTerplot    = $npm !== '' && (new MahasiswaTerplotModel())->where('npm', $npm)->first() !== null;
+            $isTracerAwal = $isTerplot && $this->hasCompletedTracerAwal($npm);
+            $pengajuanSkl = $isTerplot ? $this->getPengajuanSklByNpm($npm) : null;
+
+            // Daftar syarat selalu ditampilkan agar mahasiswa tahu syarat mana yang belum terpenuhi.
+            $syaratPendaftaran = self::syaratPendaftaranWisuda($isTerplot, $isTracerAwal, $pengajuanSkl);
+
+            if (! $isTerplot) {
+                return view('The-Graduate-Web/mahasiswa/belum_terplot', [
+                    'title'             => 'Akses Ditolak',
+                    'user'              => $userData,
+                    'role'              => $roles,
+                    'fitur'             => 'Form Pendaftaran Wisuda',
+                    'syaratPendaftaran' => $syaratPendaftaran,
+                ]);
             }
 
-            $npm           = TracerStudyGate::resolveNpm($userData);
+            if (! $isTracerAwal) {
+                return view('The-Graduate-Web/mahasiswa/tracer_belum_diisi', [
+                    'title'             => 'Tracer Study Awal Diperlukan',
+                    'user'              => $userData,
+                    'role'              => $roles,
+                    'fitur'             => 'Berkas Wisuda',
+                    'syaratPendaftaran' => $syaratPendaftaran,
+                ]);
+            }
+
+            // Berkas boleh diunggah bertahap; pengiriman baru dibuka setelah SKL resmi terbit.
             $pendaftaran   = $this->pendaftaranModel->getByNpm($npm);
-            $pengajuanSkl  = $this->getPengajuanSklByNpm($npm);
             $statusSkl     = strtolower(trim((string) ($pengajuanSkl['status'] ?? '')));
-            $isSklApproved = ($statusSkl === 'disetujui');
+            $isSklApproved = self::isSklTerbit($pengajuanSkl);
 
             $persyaratanModel = new PersyaratanWisudaModel();
             $persyaratanAktif = $persyaratanModel->getPersyaratanAktif();
+
+            // B-31: dokumen SKL diisi otomatis dari SKL resmi yang sudah terbit.
+            $this->sinkronkanBerkasSklOtomatis($npm, $pendaftaran, $pengajuanSkl, $persyaratanAktif);
+
+            $sklOtomatisIds = [];
+            foreach ($persyaratanAktif as $syarat) {
+                if (self::isPersyaratanSkl($syarat)) {
+                    $sklOtomatisIds[] = (int) $syarat['id'];
+                }
+            }
 
             $berkasMap            = [];
             $jumlahBerkasDiunggah = 0;
@@ -1166,6 +1187,8 @@ class PendaftaranWisudaController extends BaseController
                 'pengajuanSkl'         => $pengajuanSkl,
                 'statusSkl'            => $statusSkl,
                 'isSklApproved'        => $isSklApproved,
+                'syaratPendaftaran'    => $syaratPendaftaran,
+                'sklOtomatisIds'       => $sklOtomatisIds,
             ]);
         }
 
@@ -1209,7 +1232,7 @@ class PendaftaranWisudaController extends BaseController
             session()->setFlashdata('message', [
                 'icon'  => 'warning',
                 'title' => 'Pengajuan SKL Belum Selesai',
-                'text'  => 'Anda belum dapat mengirim berkas wisuda. Harap selesaikan pengajuan SKL terlebih dahulu hingga disetujui.',
+                'text'  => 'Anda belum dapat mengirim berkas wisuda. Berkas baru dapat dikirim setelah SKL resmi terbit (SKL bertanda tangan sudah diunggah Staf).',
             ]);
             return redirect()->to(base_url('graduate/berkas_wisuda'));
         }
@@ -1224,6 +1247,11 @@ class PendaftaranWisudaController extends BaseController
             return redirect()->to(base_url('graduate/berkas_wisuda'));
         }
 
+        // B-31: pastikan dokumen SKL sudah terisi otomatis dari SKL resmi sebelum cek kelengkapan.
+        $persyaratanModel = new PersyaratanWisudaModel();
+        $persyaratanAktif = $persyaratanModel->getPersyaratanAktif();
+        $this->sinkronkanBerkasSklOtomatis($npm, $pendaftaran, $this->getPengajuanSklByNpm($npm), $persyaratanAktif);
+
         $berkasRows = $this->berkasModel->getByPendaftaranId((int) $pendaftaran['id']);
         if (empty($berkasRows)) {
             session()->setFlashdata('message', [
@@ -1235,9 +1263,7 @@ class PendaftaranWisudaController extends BaseController
         }
 
         // Cek persyaratan wajib
-        $persyaratanModel = new PersyaratanWisudaModel();
-        $persyaratanAktif = $persyaratanModel->getPersyaratanAktif();
-        $berkasMap        = $this->berkasModel->getBerkasMapByPendaftaranId((int) $pendaftaran['id']);
+        $berkasMap       = $this->berkasModel->getBerkasMapByPendaftaranId((int) $pendaftaran['id']);
 
         $missingWajib = [];
         foreach ($persyaratanAktif as $syarat) {
@@ -1275,7 +1301,7 @@ class PendaftaranWisudaController extends BaseController
         session()->setFlashdata('message', [
             'icon'  => 'success',
             'title' => 'Berkas Berhasil Dikirim',
-            'text'  => 'Seluruh berkas persyaratan wisuda berhasil dikirimkan dan sedang menunggu verifikasi Tendik.',
+            'text'  => 'Seluruh berkas persyaratan wisuda berhasil dikirimkan dan sedang menunggu verifikasi Staf.',
         ]);
 
         return redirect()->to(base_url('graduate/berkas_wisuda'));
@@ -1475,6 +1501,12 @@ class PendaftaranWisudaController extends BaseController
                 'group'   => 'Data Diri',
                 'type'    => 'string',
                 'default' => true,
+            ],
+            'linkedin' => [
+                'label'   => 'LinkedIn',
+                'group'   => 'Data Diri',
+                'type'    => 'string',
+                'default' => false,
             ],
             'alamat' => [
                 'label'   => 'Alamat Lengkap',
@@ -1931,6 +1963,18 @@ class PendaftaranWisudaController extends BaseController
             return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
         }
 
+        // B-30b: Staf hanya dapat memutuskan berkas yang sudah dikirim mahasiswa.
+        $statusSaatIni = strtoupper((string) ($pendaftaran['status_berkas'] ?? 'DRAFT'));
+        $pesanTolak    = self::alasanVerifikasiBerkasDitolak($statusSaatIni, $status);
+        if ($pesanTolak !== null) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Berkas Belum Dapat Diverifikasi',
+                'text'  => $pesanTolak,
+            ]);
+            return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
+        }
+
         $updateData = [
             'status_berkas'     => $status,
             'catatan_berkas'    => $catatan ?: null,
@@ -1949,10 +1993,22 @@ class PendaftaranWisudaController extends BaseController
             $this->syncOverallStatus($id);
 
             $statusText = $status === 'DISETUJUI' ? 'disetujui' : ($status === 'DITOLAK' ? 'ditolak' : 'diperbarui');
+            $pesanTeks  = 'Berkas persyaratan wisuda mahasiswa ' . $pendaftaran['nama'] . ' berhasil ' . $statusText . '.';
+
+            // B-53: kirim notifikasi email keputusan pendaftaran wisuda ke Gmail mahasiswa
+            if (in_array($status, ['DISETUJUI', 'DITOLAK'], true)) {
+                $emailResult = $this->kirimNotifikasiKeputusanWisuda($pendaftaran, $status, $catatan);
+                if (! empty($emailResult['status'])) {
+                    $pesanTeks .= ' Notifikasi keputusan telah dikirimkan ke email mahasiswa (' . $emailResult['email'] . ').';
+                } elseif (! empty($emailResult['email'])) {
+                    $pesanTeks .= ' (Catatan: Notifikasi email ke ' . $emailResult['email'] . ' mengalami kendala, namun status verifikasi tetap tersimpan).';
+                }
+            }
+
             session()->setFlashdata('message', [
                 'icon'  => 'success',
                 'title' => 'Verifikasi Berkas Berhasil',
-                'text'  => 'Berkas persyaratan wisuda mahasiswa ' . $pendaftaran['nama'] . ' berhasil ' . $statusText . '.',
+                'text'  => $pesanTeks,
             ]);
         } catch (\Throwable $e) {
             log_message('error', '[PendaftaranWisudaController] ' . $e->getMessage());
@@ -1964,6 +2020,281 @@ class PendaftaranWisudaController extends BaseController
         }
 
         return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
+    }
+
+    /**
+     * B-34b: Verifikasi (Setujui / Tolak) berkas pendaftaran wisuda secara massal oleh Staf.
+     * Hanya pendaftaran berstatus MENUNGGU verifikasi yang diproses; penolakan wajib menyertakan alasan.
+     */
+    public function verifikasiBerkasMassal()
+    {
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $roles = PortalRouter::normalizeRoles($userData);
+        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin'])) {
+            return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
+        }
+
+        $rawIds = $this->request->getPost('ids');
+        $ids    = [];
+        if (is_array($rawIds)) {
+            foreach ($rawIds as $rawId) {
+                $intId = (int) $rawId;
+                if ($intId > 0 && ! in_array($intId, $ids, true)) {
+                    $ids[] = $intId;
+                }
+            }
+        }
+
+        if ($ids === []) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Belum Ada Pendaftaran Dipilih',
+                'text'  => 'Silakan pilih minimal satu pendaftaran berstatus Menunggu Verifikasi terlebih dahulu.',
+            ]);
+            return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
+        }
+
+        $status  = strtoupper(trim((string) $this->request->getPost('status')));
+        $catatan = trim((string) $this->request->getPost('catatan_berkas'));
+
+        if (! in_array($status, ['DISETUJUI', 'DITOLAK'], true)) {
+            session()->setFlashdata('message', [
+                'icon'  => 'error',
+                'title' => 'Status Tidak Valid',
+                'text'  => 'Status verifikasi massal harus DISETUJUI atau DITOLAK.',
+            ]);
+            return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
+        }
+
+        if ($status === 'DITOLAK' && $catatan === '') {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Catatan Wajib Diisi',
+                'text'  => 'Harap berikan alasan atau keterangan kekurangan apabila menolak pendaftaran wisuda secara massal.',
+            ]);
+            return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
+        }
+
+        $rows = $this->pendaftaranModel->whereIn('id', $ids)->findAll();
+        if (empty($rows)) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Data Tidak Ditemukan',
+                'text'  => 'Data pendaftaran wisuda yang dipilih tidak ditemukan.',
+            ]);
+            return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
+        }
+
+        $actorId       = (int) ($userData['id'] ?? $userData['akun_id'] ?? 1);
+        $now           = date('Y-m-d H:i:s');
+        $berhasil      = 0;
+        $dilewati      = 0;
+        $emailTerkirim = 0;
+
+        try {
+            foreach ($rows as $row) {
+                $statusSaatIni = strtoupper((string) ($row['status_berkas'] ?? 'DRAFT'));
+                if ($statusSaatIni !== 'MENUNGGU') {
+                    $dilewati++;
+                    continue;
+                }
+
+                $rowId = (int) $row['id'];
+                $this->pendaftaranModel->update($rowId, [
+                    'status_berkas'     => $status,
+                    'catatan_berkas'    => $catatan ?: null,
+                    'diverifikasi_oleh' => $actorId,
+                    'diverifikasi_pada' => $now,
+                ]);
+
+                $this->berkasModel->where('pendaftaran_id', $rowId)
+                    ->set(['status_berkas' => $status])
+                    ->update();
+
+                $this->syncOverallStatus($rowId);
+                $berhasil++;
+
+                // B-53: kirim notifikasi email keputusan pendaftaran wisuda untuk tiap mahasiswa
+                $emailRes = $this->kirimNotifikasiKeputusanWisuda($row, $status, $catatan);
+                if (! empty($emailRes['status'])) {
+                    $emailTerkirim++;
+                }
+            }
+
+            if ($berhasil === 0) {
+                session()->setFlashdata('message', [
+                    'icon'  => 'warning',
+                    'title' => 'Tidak Ada Data Diproses',
+                    'text'  => 'Hanya pendaftaran berstatus Menunggu Verifikasi yang dapat diproses secara massal.',
+                ]);
+                return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
+            }
+
+            $statusText = $status === 'DISETUJUI' ? 'disetujui' : 'ditolak';
+            $pesan      = "{$berhasil} pendaftaran wisuda berhasil {$statusText} secara massal.";
+            if ($emailTerkirim > 0) {
+                $pesan .= " Notifikasi email terkirim ke {$emailTerkirim} mahasiswa.";
+            }
+            if ($dilewati > 0) {
+                $pesan .= " ({$dilewati} data dilewati karena bukan berstatus Menunggu Verifikasi).";
+            }
+
+            session()->setFlashdata('message', [
+                'icon'  => 'success',
+                'title' => 'Verifikasi Massal Berhasil',
+                'text'  => $pesan,
+            ]);
+        } catch (\Throwable $e) {
+            log_message('error', '[PendaftaranWisudaController::verifikasiBerkasMassal] ' . $e->getMessage());
+            session()->setFlashdata('message', [
+                'icon'  => 'error',
+                'title' => 'Gagal Memproses',
+                'text'  => 'Terjadi kesalahan sistem saat memproses verifikasi massal. Silakan coba lagi.',
+            ]);
+        }
+
+        return redirect()->to(base_url('graduate/berkas_wisuda_verifikasi'));
+    }
+
+    /**
+     * B-30b: aturan transisi status berkas oleh Staf.
+     * - Berkas DRAFT (belum dikirim mahasiswa) tidak dapat diverifikasi sama sekali.
+     * - Persetujuan hanya untuk berkas yang sedang MENUNGGU verifikasi.
+     *
+     * @return string|null Pesan penolakan, atau null bila transisi diizinkan.
+     */
+    public static function alasanVerifikasiBerkasDitolak(string $statusSaatIni, string $statusBaru): ?string
+    {
+        $statusSaatIni = strtoupper(trim($statusSaatIni));
+        $statusBaru    = strtoupper(trim($statusBaru));
+
+        if ($statusSaatIni === '' || $statusSaatIni === 'DRAFT') {
+            return 'Berkas persyaratan wisuda mahasiswa ini masih berstatus DRAFT dan belum dikirim oleh mahasiswa.';
+        }
+
+        if ($statusBaru === 'DISETUJUI' && $statusSaatIni !== 'MENUNGGU') {
+            return 'Berkas hanya dapat disetujui ketika berstatus MENUNGGU verifikasi (sudah dikirim ulang oleh mahasiswa).';
+        }
+
+        return null;
+    }
+
+    /**
+     * B-31: aturan unggah (ekstensi & ukuran maksimal) sebuah persyaratan wisuda.
+     *
+     * @return array{exts: string[], maxKb: int}
+     */
+    public static function aturanUnggahPersyaratan(array $syarat): array
+    {
+        $exts = [];
+        foreach (explode(',', strtolower((string) ($syarat['tipe_file'] ?? ''))) as $ext) {
+            $ext = trim($ext, " .\t\n\r\0\x0B");
+            if ($ext !== '') {
+                $exts[] = $ext;
+            }
+        }
+
+        $maxKb = (int) ($syarat['max_size_kb'] ?? 0);
+
+        return [
+            'exts'  => $exts !== [] ? array_values(array_unique($exts)) : ['pdf', 'jpg', 'jpeg', 'png'],
+            'maxKb' => $maxKb > 0 ? $maxKb : 5120,
+        ];
+    }
+
+    /**
+     * B-31: persyaratan SKL tidak diunggah manual, melainkan diisi otomatis dari SKL resmi.
+     */
+    public static function isPersyaratanSkl(array $syarat): bool
+    {
+        $nama = (string) ($syarat['nama'] ?? '');
+
+        return (bool) preg_match('/\bSKL\b|surat\s+keterangan\s+(kelulusan|lulus)\b/i', $nama);
+    }
+
+    /**
+     * Penanda nama berkas salinan SKL resmi (dibuat oleh sistem, bukan unggahan mahasiswa).
+     */
+    public static function isBerkasSklOtomatis(string $namaFile): bool
+    {
+        return (bool) preg_match('/^berkas_[A-Za-z0-9]+_skl_resmi_[a-f0-9]{12}\.[a-z0-9]+$/', $namaFile);
+    }
+
+    public static function namaBerkasSklOtomatis(string $npm, string $fileSkl): string
+    {
+        $ext = strtolower(pathinfo($fileSkl, PATHINFO_EXTENSION)) ?: 'pdf';
+
+        return 'berkas_' . $npm . '_skl_resmi_' . substr(sha1($fileSkl), 0, 12) . '.' . $ext;
+    }
+
+    /**
+     * B-31: isi dokumen persyaratan SKL secara otomatis dengan salinan SKL resmi yang sudah terbit.
+     * Hanya berjalan saat berkas masih dapat diubah (DRAFT / DITOLAK). Idempoten.
+     */
+    protected function sinkronkanBerkasSklOtomatis(string $npm, ?array $pendaftaran, ?array $pengajuanSkl, array $persyaratanAktif): void
+    {
+        if ($pendaftaran === null || ! self::isSklTerbit($pengajuanSkl)) {
+            return;
+        }
+
+        $statusBerkas = strtoupper((string) ($pendaftaran['status_berkas'] ?? 'DRAFT'));
+        if (! in_array($statusBerkas, ['', 'DRAFT', 'DITOLAK'], true)) {
+            return;
+        }
+
+        $fileSkl = basename((string) $pengajuanSkl['file_skl']);
+        $sumber  = GraduateInputValidator::resolveGraduateUploadPath('skl_resmi', $fileSkl);
+        if ($sumber === null) {
+            log_message('warning', '[PendaftaranWisuda] SKL resmi ' . $fileSkl . ' tidak ditemukan untuk NPM ' . $npm);
+            return;
+        }
+
+        $pendaftaranId = (int) $pendaftaran['id'];
+        $namaBaru      = self::namaBerkasSklOtomatis($npm, $fileSkl);
+        $targetDir     = GraduateInputValidator::graduateUploadDir('berkas');
+
+        foreach ($persyaratanAktif as $syarat) {
+            if (! self::isPersyaratanSkl($syarat)) {
+                continue;
+            }
+
+            $existing = $this->berkasModel->getByPendaftaranAndPersyaratan($pendaftaranId, (int) $syarat['id'])
+                ?? $this->berkasModel->getByPendaftaranAndNama($pendaftaranId, (string) $syarat['nama']);
+
+            $targetPath = rtrim($targetDir, '\\/') . DIRECTORY_SEPARATOR . $namaBaru;
+            if ($existing !== null && ($existing['nama_file'] ?? '') === $namaBaru && is_file($targetPath)) {
+                continue; // sudah sinkron
+            }
+
+            if (! is_dir($targetDir)) {
+                @mkdir($targetDir, 0755, true);
+            }
+            if (! is_file($targetPath) && ! @copy($sumber, $targetPath)) {
+                log_message('error', '[PendaftaranWisuda] Gagal menyalin SKL resmi ke berkas wisuda NPM ' . $npm);
+                continue;
+            }
+
+            $data = [
+                'persyaratan_id'   => (int) $syarat['id'],
+                'nama_persyaratan' => (string) $syarat['nama'],
+                'nama_file'        => $namaBaru,
+                'ukuran_kb'        => (int) round(((int) @filesize($targetPath)) / 1024),
+                'status_berkas'    => 'MENUNGGU',
+            ];
+
+            if ($existing !== null) {
+                if (($existing['nama_file'] ?? '') !== $namaBaru) {
+                    GraduateInputValidator::deleteGraduateUploadFiles('berkas', (string) ($existing['nama_file'] ?? ''));
+                }
+                $this->berkasModel->update((int) $existing['id'], $data);
+            } else {
+                $this->berkasModel->insert($data + ['pendaftaran_id' => $pendaftaranId]);
+            }
+        }
     }
 
     public function previewBerkas($fileName = null)
@@ -2048,7 +2379,7 @@ class PendaftaranWisudaController extends BaseController
         }
 
         $roles = PortalRouter::normalizeRoles($userData);
-        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin'])) {
+        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'prodi', 'kaprodi'])) {
             return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
         }
 
@@ -2059,7 +2390,7 @@ class PendaftaranWisudaController extends BaseController
                 'title' => 'Data Tidak Ditemukan',
                 'text'  => 'Data pendaftaran calon wisudawan tidak ditemukan.',
             ]);
-            return redirect()->back();
+            return redirect()->to($this->resolveWisudawanRedirect('graduate/calon_wisudawan'));
         }
 
         $sBio = strtoupper((string) ($pendaftaran['status_biodata'] ?? ''));
@@ -2070,15 +2401,33 @@ class PendaftaranWisudaController extends BaseController
                 'title' => 'Syarat Belum Terpenuhi',
                 'text'  => 'Mahasiswa harus memiliki biodata dan berkas yang telah disetujui terlebih dahulu.',
             ]);
-            return redirect()->back();
+            return redirect()->to($this->resolveWisudawanRedirect('graduate/calon_wisudawan'));
         }
 
+        // B-36: Validasi tanggal wisuda wajib diisi saat menetapkan calon wisudawan menjadi wisudawan
+        $tglWisudaCheck = GraduateInputValidator::validateDate(
+            (string) $this->request->getPost('tanggal_wisuda'),
+            true,
+            'Tanggal Wisuda'
+        );
+        if (! $tglWisudaCheck['valid']) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Tanggal Wisuda Tidak Valid',
+                'text'  => (string) $tglWisudaCheck['error'],
+            ]);
+            return redirect()->to($this->resolveWisudawanRedirect('graduate/calon_wisudawan'));
+        }
+        $tanggalWisuda = (string) $tglWisudaCheck['value'];
+
         try {
-            $this->pendaftaranModel->update($id, [
+            $updatePayload = [
                 'status_wisudawan'       => 'DISETUJUI',
                 'tgl_approval_wisudawan' => date('Y-m-d H:i:s'),
-                'catatan_wisudawan'      => $this->request->getPost('catatan') ?: null,
-            ]);
+                'tanggal_wisuda'         => $tanggalWisuda,
+                'catatan_wisudawan'      => trim((string) $this->request->getPost('catatan')) ?: null,
+            ];
+            $this->pendaftaranModel->update($id, $updatePayload);
 
             // Sinkronisasi hak akses role alumni jika akun mahasiswa ada
             $db = \Config\Database::connect();
@@ -2120,10 +2469,11 @@ class PendaftaranWisudaController extends BaseController
                 ['akun_id' => $userData['akun_id'] ?? null]
             );
 
+            $tglWisudaLabel = date('d/m/Y', strtotime($tanggalWisuda));
             session()->setFlashdata('message', [
                 'icon'  => 'success',
                 'title' => 'Approval Wisudawan Berhasil',
-                'text'  => 'Mahasiswa ' . ($pendaftaran['nama'] ?? '') . ' (' . $npm . ') resmi disetujui menjadi Mahasiswa Wisudawan.',
+                'text'  => 'Mahasiswa ' . ($pendaftaran['nama'] ?? '') . ' (' . $npm . ') resmi ditetapkan menjadi Mahasiswa Wisudawan dengan tanggal wisuda ' . $tglWisudaLabel . '.',
             ]);
         } catch (\Throwable $e) {
             $eventId = SecurityExceptions::report($e, 'graduate.approveWisudawan', $this->request);
@@ -2134,7 +2484,7 @@ class PendaftaranWisudaController extends BaseController
             ]);
         }
 
-        return redirect()->back();
+        return redirect()->to($this->resolveWisudawanRedirect('graduate/calon_wisudawan'));
     }
 
     /**
@@ -2148,7 +2498,7 @@ class PendaftaranWisudaController extends BaseController
         }
 
         $roles = PortalRouter::normalizeRoles($userData);
-        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin'])) {
+        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'prodi', 'kaprodi'])) {
             return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
         }
 
@@ -2159,13 +2509,14 @@ class PendaftaranWisudaController extends BaseController
                 'title' => 'Data Tidak Ditemukan',
                 'text'  => 'Data pendaftaran calon wisudawan tidak ditemukan.',
             ]);
-            return redirect()->back();
+            return redirect()->to($this->resolveWisudawanRedirect('graduate/calon_wisudawan'));
         }
 
         try {
             $this->pendaftaranModel->update($id, [
                 'status_wisudawan'       => 'MENUNGGU',
                 'tgl_approval_wisudawan' => null,
+                'tanggal_wisuda'         => null,
             ]);
 
             $actor = (string) ($userData['username'] ?? $userData['email'] ?? 'tendik');
@@ -2194,6 +2545,367 @@ class PendaftaranWisudaController extends BaseController
             ]);
         }
 
-        return redirect()->back();
+        return redirect()->to($this->resolveWisudawanRedirect('graduate/calon_wisudawan'));
+    }
+
+    /**
+     * B-37: Aksi massal (batch action) untuk banyak Mahasiswa Wisudawan sekaligus.
+     * Mendukung:
+     * - kirim_tracer_lanjutan: mengirim notifikasi email Tracer Study Lanjutan ke seluruh wisudawan terpilih
+     * - batal_wisudawan: membatalkan status wisudawan secara massal kembali menjadi Calon Wisudawan
+     */
+    public function bulkActionWisudawan()
+    {
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $roles = PortalRouter::normalizeRoles($userData);
+        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'prodi', 'kaprodi'])) {
+            return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
+        }
+
+        $rawIds = $this->request->getPost('ids');
+        $ids    = [];
+        if (is_array($rawIds)) {
+            foreach ($rawIds as $rawId) {
+                $intId = (int) $rawId;
+                if ($intId > 0 && ! in_array($intId, $ids, true)) {
+                    $ids[] = $intId;
+                }
+            }
+        }
+
+        if ($ids === []) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Belum Ada Wisudawan Dipilih',
+                'text'  => 'Silakan pilih minimal satu wisudawan terlebih dahulu untuk menjalankan aksi massal.',
+            ]);
+            return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
+        }
+
+        $action = strtolower(trim((string) $this->request->getPost('bulk_action')));
+        if (! in_array($action, ['kirim_tracer_lanjutan', 'batal_wisudawan'], true)) {
+            session()->setFlashdata('message', [
+                'icon'  => 'error',
+                'title' => 'Aksi Tidak Valid',
+                'text'  => 'Jenis aksi massal tidak dikenali.',
+            ]);
+            return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
+        }
+
+        $rows = $this->pendaftaranModel
+            ->whereIn('id', $ids)
+            ->where('status_wisudawan', 'DISETUJUI')
+            ->findAll();
+
+        if (empty($rows)) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Data Tidak Ditemukan',
+                'text'  => 'Tidak ada data Mahasiswa Wisudawan yang valid dari pilihan Anda.',
+            ]);
+            return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
+        }
+
+        if ($action === 'kirim_tracer_lanjutan') {
+            $pesanTambahan = trim((string) $this->request->getPost('pesan_tambahan'));
+            $modeKirim     = strtolower(trim((string) ($this->request->getPost('mode_kirim') ?? 'sekarang')));
+            $rawTanggal    = trim((string) ($this->request->getPost('tanggal_kirim') ?? ''));
+            $today         = date('Y-m-d');
+
+            $db             = \Config\Database::connect();
+            $hasJadwalCols  = $db->fieldExists('jadwal_tracer_lanjutan', 'pendaftaran_wisuda')
+                && $db->fieldExists('notif_tracer_lanjutan_dikirim_pada', 'pendaftaran_wisuda');
+
+            // B-40: Jika Staf/Prodi memilih jadwal tanggal kustom
+            if ($modeKirim === 'jadwalkan' || ($rawTanggal !== '' && $rawTanggal > $today)) {
+                $tglCheck = GraduateInputValidator::validateDate($rawTanggal, true, 'Tanggal Kirim');
+                if (! $tglCheck['valid']) {
+                    session()->setFlashdata('message', [
+                        'icon'  => 'warning',
+                        'title' => 'Tanggal Jadwal Tidak Valid',
+                        'text'  => (string) $tglCheck['error'],
+                    ]);
+                    return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
+                }
+
+                $tanggalJadwal = (string) $tglCheck['value'];
+                if ($tanggalJadwal > $today) {
+                    $dijadwalkan = 0;
+                    foreach ($rows as $row) {
+                        if ($hasJadwalCols) {
+                            $this->pendaftaranModel->update((int) $row['id'], [
+                                'jadwal_tracer_lanjutan'             => $tanggalJadwal,
+                                'pesan_tracer_lanjutan'              => $pesanTambahan ?: null,
+                                'notif_tracer_lanjutan_dikirim_pada' => null,
+                            ]);
+                        }
+                        $dijadwalkan++;
+                    }
+
+                    $tglFmt = date('d/m/Y', strtotime($tanggalJadwal));
+                    session()->setFlashdata('message', [
+                        'icon'  => 'success',
+                        'title' => 'Jadwal Pengiriman Tersimpan',
+                        'text'  => "Notifikasi Tracer Study Lanjutan untuk {$dijadwalkan} wisudawan berhasil dijadwalkan pada tanggal {$tglFmt} (menggantikan jadwal otomatis 2 tahun).",
+                    ]);
+
+                    return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
+                }
+            }
+
+            // Kirim langsung hari ini (mode sekarang atau tanggal kustom = hari ini)
+            $tautanForm = (new \App\Models\PengaturanGraduateModel())->getTautanTracerLanjutan();
+            $berhasil   = 0;
+            $gagal      = 0;
+            $tanpaEmail = 0;
+
+            foreach ($rows as $row) {
+                $kirim = \App\Libraries\TracerLanjutanNotifier::kirimEmailKeWisudawan(
+                    $row,
+                    $tautanForm,
+                    $pesanTambahan,
+                    'manual'
+                );
+
+                if ($kirim['status']) {
+                    $berhasil++;
+                    if ($hasJadwalCols) {
+                        $this->pendaftaranModel->update((int) $row['id'], [
+                            'jadwal_tracer_lanjutan'             => $today,
+                            'pesan_tracer_lanjutan'              => $pesanTambahan ?: null,
+                            'notif_tracer_lanjutan_dikirim_pada' => date('Y-m-d H:i:s'),
+                        ]);
+                    }
+                } elseif ($kirim['reason'] === 'tanpa_email') {
+                    $tanpaEmail++;
+                } else {
+                    $gagal++;
+                }
+            }
+
+            $ringkasan = "Notifikasi Tracer Study Lanjutan berhasil dikirim ke {$berhasil} wisudawan.";
+            if ($gagal > 0) {
+                $ringkasan .= " {$gagal} gagal terkirim (kendala SMTP).";
+            }
+            if ($tanpaEmail > 0) {
+                $ringkasan .= " {$tanpaEmail} dilewati karena belum memiliki alamat email valid.";
+            }
+
+            session()->setFlashdata('message', [
+                'icon'  => $berhasil > 0 ? 'success' : 'warning',
+                'title' => $berhasil > 0 ? 'Notifikasi Massal Diproses' : 'Tidak Ada Email Terkirim',
+                'text'  => $ringkasan,
+            ]);
+
+            return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
+        }
+
+        // Action: batal_wisudawan (massal)
+        $actor = (string) ($userData['username'] ?? $userData['email'] ?? 'tendik');
+        $count = 0;
+        try {
+            foreach ($rows as $row) {
+                $rowId = (int) $row['id'];
+                $this->pendaftaranModel->update($rowId, [
+                    'status_wisudawan'       => 'MENUNGGU',
+                    'tgl_approval_wisudawan' => null,
+                    'tanggal_wisuda'         => null,
+                ]);
+                $npm = (string) ($row['npm'] ?? ('pendaftaran#' . $rowId));
+                SecurityAuditLogger::logRoleChange(
+                    $npm,
+                    'alumni',
+                    'calon_wisudawan',
+                    $actor,
+                    'success',
+                    $this->request,
+                    ['akun_id' => $userData['akun_id'] ?? null, 'bulk' => true]
+                );
+                $count++;
+            }
+
+            session()->setFlashdata('message', [
+                'icon'  => 'success',
+                'title' => 'Pembatalan Massal Berhasil',
+                'text'  => "{$count} Mahasiswa Wisudawan berhasil dikembalikan statusnya menjadi Calon Wisudawan.",
+            ]);
+        } catch (\Throwable $e) {
+            $eventId = SecurityExceptions::report($e, 'graduate.bulkActionWisudawan', $this->request);
+            session()->setFlashdata('message', [
+                'icon'  => 'error',
+                'title' => 'Gagal Aksi Massal',
+                'text'  => SecurityExceptions::publicErrorMessage($eventId, 'Terjadi kesalahan sistem saat memproses aksi massal.'),
+            ]);
+        }
+
+        return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
+    }
+
+    /**
+     * B-53: Kirim email notifikasi keputusan pendaftaran wisuda (DISETUJUI / DITOLAK beserta alasan)
+     * ke Gmail mahasiswa (memprioritaskan Data Tambahan B-32).
+     *
+     * @return array{status: bool, message: string, email: string|null}
+     */
+    protected function kirimNotifikasiKeputusanWisuda(array $pendaftaran, string $status, string $catatan = ''): array
+    {
+        $status = strtoupper(trim($status));
+        if (! in_array($status, ['DISETUJUI', 'DITOLAK'], true)) {
+            return [
+                'status'  => false,
+                'message' => 'Status keputusan tidak memerlukan notifikasi email.',
+                'email'   => null,
+            ];
+        }
+
+        $emailTujuan = $this->resolveEmailWisudawan($pendaftaran);
+        if ($emailTujuan === null) {
+            return [
+                'status'  => false,
+                'message' => 'Email mahasiswa tidak ditemukan.',
+                'email'   => null,
+            ];
+        }
+
+        $nama = (string) ($pendaftaran['nama'] ?? 'Mahasiswa');
+        $npm  = (string) ($pendaftaran['npm'] ?? '-');
+
+        try {
+            $pesanHtml = view('emails/notifikasi_keputusan_wisuda', [
+                'nama'          => $nama,
+                'npm'           => $npm,
+                'prodi'         => (string) ($pendaftaran['prodi'] ?? '-'),
+                'status'        => $status,
+                'tgl_keputusan' => date('d F Y'),
+                'catatan'       => $catatan,
+            ]);
+
+            $subject = $status === 'DISETUJUI'
+                ? 'Selamat! Pendaftaran Wisuda Disetujui - ' . $nama
+                : 'Pendaftaran Wisuda Ditolak (Perlu Perbaikan) - ' . $nama;
+
+            $email         = \Config\Services::email();
+            $email->clear(true);
+            $emailConfig   = config('Email');
+            $pengirimEmail = ! empty($emailConfig->fromEmail)
+                ? $emailConfig->fromEmail
+                : (! empty($emailConfig->SMTPUser) ? $emailConfig->SMTPUser : 'no-reply@yarsi.ac.id');
+
+            $email->setFrom($pengirimEmail, 'Layanan Wisuda The Graduate');
+            $email->setTo($emailTujuan);
+            $email->setSubject($subject);
+            $email->setMessage($pesanHtml);
+
+            if (! $email->send()) {
+                log_message('error', '[KeputusanWisuda] Gagal kirim email (' . $status . ') ke ' . $emailTujuan);
+                return [
+                    'status'  => false,
+                    'message' => 'Gagal mengirim email melalui SMTP.',
+                    'email'   => $emailTujuan,
+                ];
+            }
+
+            return [
+                'status'  => true,
+                'message' => 'Email keputusan pendaftaran wisuda berhasil dikirim.',
+                'email'   => $emailTujuan,
+            ];
+        } catch (\Throwable $e) {
+            log_message('error', '[KeputusanWisuda] Exception kirim email ke ' . $emailTujuan . ': ' . $e->getMessage());
+            return [
+                'status'  => false,
+                'message' => 'Gagal mengirim email notifikasi keputusan pendaftaran wisuda.',
+                'email'   => $emailTujuan,
+            ];
+        }
+    }
+
+    /**
+     * Cari alamat email terbaru wisudawan (prioritas: Data Tambahan B-32 -> Pengajuan SKL -> Biodata -> Mahasiswa -> Akun).
+     */
+    private function resolveEmailWisudawan(array $pendaftaran): ?string
+    {
+        $npm = trim((string) ($pendaftaran['npm'] ?? ''));
+        $db  = \Config\Database::connect();
+
+        if ($npm !== '') {
+            try {
+                if ($db->tableExists('data_tambahan_mahasiswa')) {
+                    $dt    = $db->table('data_tambahan_mahasiswa')->where('npm', $npm)->get()->getRowArray();
+                    $email = trim((string) ($dt['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            try {
+                if ($db->tableExists('pengajuan_skl') && $db->fieldExists('email', 'pengajuan_skl')) {
+                    $skl   = $db->table('pengajuan_skl')->where('npm', $npm)->orderBy('id', 'DESC')->get()->getRowArray();
+                    $email = trim((string) ($skl['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        $emailBio = trim((string) ($pendaftaran['email'] ?? ''));
+        if ($emailBio !== '' && filter_var($emailBio, FILTER_VALIDATE_EMAIL)) {
+            return $emailBio;
+        }
+
+        if ($npm !== '') {
+            try {
+                if ($db->tableExists('mahasiswa')) {
+                    $mhs   = $db->table('mahasiswa')->where('npm', $npm)->get()->getRowArray();
+                    $email = trim((string) ($mhs['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            try {
+                if ($db->tableExists('akun')) {
+                    $akun  = $db->table('akun')->where('username', $npm)->get()->getRowArray();
+                    $email = trim((string) ($akun['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Tentukan URL redirect aman untuk aksi approve/batal wisudawan agar tidak pernah
+     * mengarah ke URL aset gambar (berkas/view) yang menimpa _ci_previous_url di session.
+     */
+    private function resolveWisudawanRedirect(string $defaultRoute): string
+    {
+        $allowedPrefixes = [
+            base_url('graduate/calon_wisudawan'),
+            base_url('graduate/mahasiswa_wisudawan'),
+        ];
+
+        $referer = trim((string) $this->request->getServer('HTTP_REFERER'));
+        foreach ($allowedPrefixes as $prefix) {
+            if ($referer !== '' && str_starts_with($referer, $prefix)) {
+                return $referer;
+            }
+        }
+
+        return base_url($defaultRoute);
     }
 }

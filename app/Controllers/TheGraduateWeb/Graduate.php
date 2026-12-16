@@ -115,7 +115,7 @@ class Graduate extends BaseController
             $jumlahPengajuanSkl = 0;
         }
 
-        // Ambil jumlah calon wisudawan (mahasiswa yang biodata & berkas pendaftaran wisudanya sudah DISETUJUI)
+        // Ambil jumlah calon wisudawan (biodata & berkas DISETUJUI, namun belum di-approve menjadi wisudawan)
         $jumlahCalonWisudawan = 0;
         try {
             $calonQuery = (new \App\Models\PendaftaranWisudaModel())
@@ -125,6 +125,10 @@ class Graduate extends BaseController
                         ->where('status_berkas', 'DISETUJUI')
                     ->groupEnd()
                     ->orWhere('status_verifikasi', 'DISETUJUI')
+                ->groupEnd()
+                ->groupStart()
+                    ->where('status_wisudawan IS NULL', null, false)
+                    ->orWhere('status_wisudawan !=', 'DISETUJUI')
                 ->groupEnd();
             if ($filterSemester) {
                 $calonQuery->where('kode_semester', $selectedSemester);
@@ -370,64 +374,10 @@ class Graduate extends BaseController
 
     public function pengambilan_ijazah()
     {
-        $userData = session()->get('user_session');
-        if (! $userData) {
-            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
-        }
+        $controller = new PengambilanIjazahController();
+        $controller->initController($this->request, $this->response, $this->logger);
 
-        $roles = PortalRouter::normalizeRoles($userData);
-        if (! PortalRouter::canUseGraduate($roles)) {
-            return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
-        }
-
-        $folder = PortalRouter::graduateFolder($roles);
-        if ($folder === null) {
-            return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
-        }
-
-        if ($folder === 'mahasiswa') {
-            session()->set('active_side', 'graduate');
-
-            // 1. Cek SK Yudisium
-            if ($this->mahasiswaBelumTerplot($userData)) {
-                return view('The-Graduate-Web/mahasiswa/belum_terplot', [
-                    'title' => 'Akses Ditolak',
-                    'user'  => $userData,
-                    'role'  => $roles,
-                    'fitur' => 'Formulir Pengambilan Ijazah',
-                ]);
-            }
-
-            // 2. Cek Tracer Study Awal
-            $npm = TracerStudyGate::resolveNpm($userData);
-            if (! TracerStudyGate::hasCompletedTracerAwal($npm)) {
-                return TracerStudyGate::lockedView($userData, $roles, 'Formulir Pengambilan Ijazah');
-            }
-
-            // 3. Cek Berkas Wisuda disetujui (ACC)
-            $pendaftaranModel = new \App\Models\PendaftaranWisudaModel();
-            $pendaftaran      = $npm !== '' ? $pendaftaranModel->where('npm', $npm)->orderBy('id', 'DESC')->first() : null;
-            $statusBerkas     = strtoupper((string) ($pendaftaran['status_berkas'] ?? ''));
-
-            if ($statusBerkas !== 'DISETUJUI') {
-                return view('The-Graduate-Web/mahasiswa/berkas_belum_disetujui', [
-                    'title'        => 'Pengambilan Ijazah Belum Dibuka',
-                    'user'         => $userData,
-                    'role'         => $roles,
-                    'pendaftaran'  => $pendaftaran,
-                    'statusBerkas' => $statusBerkas,
-                ]);
-            }
-
-            return view('The-Graduate-Web/mahasiswa/pengambilan_ijazah', [
-                'title'       => 'Pengambilan Ijazah',
-                'user'        => $userData,
-                'role'        => $roles,
-                'pendaftaran' => $pendaftaran,
-            ]);
-        }
-
-        return $this->halamanMenu('pengambilan_ijazah', 'Pengambilan Ijazah', 'Formulir Pengambilan Ijazah', true);
+        return $controller->index();
     }
 
     public function calon_wisudawan()
@@ -463,6 +413,10 @@ class Graduate extends BaseController
                 ->where('status_biodata', 'DISETUJUI')
                 ->where('status_berkas', 'DISETUJUI')
             ->groupEnd()
+        ->groupEnd()
+        ->groupStart()
+            ->where('status_wisudawan IS NULL', null, false)
+            ->orWhere('status_wisudawan !=', 'DISETUJUI')
         ->groupEnd();
 
         if ($selectedSemester !== 'SEMUA') {
@@ -490,6 +444,7 @@ class Graduate extends BaseController
             'user'             => $userData,
             'role'             => $roles,
             'daftarCalon'      => $daftarCalon,
+            'dataTambahanMap'  => (new \App\Models\DataTambahanMahasiswaModel())->mapByNpm(array_column($daftarCalon, 'npm')),
             'daftarSemester'   => $daftarSemester,
             'selectedSemester' => $selectedSemester,
             'kataCari'         => $q,
@@ -552,13 +507,16 @@ class Graduate extends BaseController
         }
 
         return view("The-Graduate-Web/{$folder}/mahasiswa_wisudawan", [
-            'title'            => 'Mahasiswa Wisudawan',
-            'user'             => $userData,
-            'role'             => $roles,
-            'daftarWisudawan'  => $daftarWisudawan,
-            'daftarSemester'   => $daftarSemester,
-            'selectedSemester' => $selectedSemester,
-            'kataCari'         => $q,
+            'title'                => 'Mahasiswa Wisudawan',
+            'user'                 => $userData,
+            'role'                 => $roles,
+            'daftarWisudawan'      => $daftarWisudawan,
+            'dataTambahanMap'      => (new \App\Models\DataTambahanMahasiswaModel())->mapByNpm(array_column($daftarWisudawan, 'npm')),
+            'daftarSemester'       => $daftarSemester,
+            'selectedSemester'     => $selectedSemester,
+            'kataCari'             => $q,
+            'tautanTracerLanjutan' => (new \App\Models\PengaturanGraduateModel())->getTautanTracerLanjutan(),
+            'tanggalSkMap'         => \App\Libraries\TracerLanjutanNotifier::mapTanggalSkYudisiumByNpm(array_column($daftarWisudawan, 'npm')),
         ]);
     }
 

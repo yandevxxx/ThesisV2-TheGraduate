@@ -23,7 +23,7 @@
                     <div class="alert alert-warning text-left d-inline-block col-md-10 mb-4">
                         <h6 class="font-weight-bold mb-1"><i class="fas fa-info-circle mr-1"></i> Biodata Wisuda Belum Dikirimkan</h6>
                         <p class="mb-0 small text-gray-700">
-                            Untuk dapat mengakses layanan Surat Keterangan Lulus (SKL), Anda diwajibkan mengisi dan mengirimkan <strong>Biodata Wisuda</strong> terlebih dahulu untuk diverifikasi dan disetujui oleh Tenaga Kependidikan (Tendik).
+                            Untuk dapat mengakses layanan Surat Keterangan Lulus (SKL), Anda diwajibkan mengisi dan mengirimkan <strong>Biodata Wisuda</strong> terlebih dahulu untuk diverifikasi dan disetujui oleh Staf.
                         </p>
                     </div>
                     <div>
@@ -35,7 +35,7 @@
                     <div class="alert alert-info text-left d-inline-block col-md-10 mb-4">
                         <h6 class="font-weight-bold mb-1"><i class="fas fa-hourglass-half mr-1"></i> Biodata Wisuda Menunggu Verifikasi</h6>
                         <p class="mb-0 small text-gray-700">
-                            Biodata Wisuda Anda telah dikirim dan saat ini <strong>sedang menunggu proses verifikasi &amp; persetujuan</strong> oleh Tenaga Kependidikan (Tendik). Layanan SKL akan otomatis terbuka segera setelah biodata Anda disetujui.
+                            Biodata Wisuda Anda telah dikirim dan saat ini <strong>sedang menunggu proses verifikasi &amp; persetujuan</strong> oleh Staf. Layanan SKL akan otomatis terbuka segera setelah biodata Anda disetujui.
                         </p>
                     </div>
                     <div>
@@ -47,11 +47,11 @@
                     <div class="alert alert-danger text-left d-inline-block col-md-10 mb-4">
                         <h6 class="font-weight-bold mb-1"><i class="fas fa-exclamation-circle mr-1"></i> Biodata Wisuda Perlu Perbaikan</h6>
                         <p class="mb-0 small text-gray-700">
-                            Biodata Wisuda Anda telah ditinjau oleh Tendik dan memerlukan perbaikan. Silakan periksa catatan revisi dari Tendik dan kirimkan kembali biodata yang telah diperbarui.
+                            Biodata Wisuda Anda telah ditinjau oleh Staf dan memerlukan perbaikan. Silakan periksa catatan revisi dari Staf dan kirimkan kembali biodata yang telah diperbarui.
                         </p>
                         <?php if (!empty($pendaftaran['catatan_biodata'])) : ?>
                             <div class="mt-2 p-2 bg-white rounded border border-danger small text-danger font-weight-bold">
-                                Catatan Tendik: <?= esc($pendaftaran['catatan_biodata']) ?>
+                                Catatan Staf: <?= esc($pendaftaran['catatan_biodata']) ?>
                             </div>
                         <?php endif; ?>
                     </div>

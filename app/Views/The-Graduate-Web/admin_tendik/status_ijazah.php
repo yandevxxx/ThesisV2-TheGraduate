@@ -1,0 +1,295 @@
+<?= $this->extend("The-Graduate-Web/layout/template"); ?>
+
+<?= $this->section("content"); ?>
+
+<?php
+use App\Models\StatusIjazahModel;
+
+$flashMessage = session()->getFlashdata('message');
+if (is_array($flashMessage) && ($flashMessage['text'] ?? '') !== '') : ?>
+    <div id="flashdata" data-open="true">
+        <p id="icon" hidden><?= esc((string) ($flashMessage['icon'] ?? 'info')); ?></p>
+        <p id="title" hidden><?= esc((string) ($flashMessage['title'] ?? '')); ?></p>
+        <p id="text" hidden><?= esc((string) $flashMessage['text']); ?></p>
+    </div>
+<?php endif; ?>
+
+<?php
+$lulusanList     = $lulusanList ?? [];
+$stats           = $stats ?? ['total' => 0];
+$filterStatus    = (string) ($filterStatus ?? 'ALL');
+$kataCari        = (string) ($kataCari ?? '');
+$canUbah         = ! empty($canUbah);
+$hasActiveFilter = ($filterStatus !== 'ALL') || ($kataCari !== '');
+
+$badgeIjazah = [
+    StatusIjazahModel::BELUM_SIAP    => 'badge-secondary',
+    StatusIjazahModel::SIAP_DIAMBIL  => 'badge-info',
+    StatusIjazahModel::SUDAH_DIAMBIL => 'badge-success',
+];
+$badgeForm = [
+    'MENUNGGU'  => ['badge-warning text-dark', 'Menunggu Verifikasi'],
+    'DISETUJUI' => ['badge-success', 'Disetujui'],
+    'DITOLAK'   => ['badge-danger', 'Ditolak'],
+];
+
+$formatDate = static function (?string $date): string {
+    $ts = ($date === null || $date === '' || str_starts_with($date, '0000')) ? false : strtotime($date);
+    return ($ts !== false && $ts > 0) ? date('d/m/Y', $ts) : '-';
+};
+$formatDateTime = static function (?string $dt): string {
+    $ts = ($dt === null || $dt === '' || str_starts_with($dt, '0000')) ? false : strtotime($dt);
+    return ($ts !== false && $ts > 0) ? date('d/m/Y H:i', $ts) : '-';
+};
+?>
+
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+    <h1 class="h3 mb-0 text-gray-800">
+        <i class="fas fa-certificate text-primary mr-2"></i>Status Ijazah
+    </h1>
+    <a href="<?= base_url('graduate/pengambilan_ijazah_verifikasi') ?>" class="btn btn-sm btn-outline-secondary shadow-sm mt-2 mt-sm-0">
+        <i class="fas fa-book-open fa-sm mr-1"></i> Verifikasi Pengambilan Ijazah
+    </a>
+</div>
+
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-list mr-1"></i> Status Ijazah per Lulusan
+        </h6>
+        <div class="d-flex flex-wrap align-items-center mt-2 mt-md-0" style="gap: 0.4rem;">
+            <span class="badge badge-primary px-2 py-1">Total: <?= (int) ($stats['total'] ?? 0) ?></span>
+            <?php foreach (StatusIjazahModel::LABEL as $kode => $label) : ?>
+                <span class="badge <?= $badgeIjazah[$kode] ?> px-2 py-1"><?= esc($label) ?>: <?= (int) ($stats[$kode] ?? 0) ?></span>
+            <?php endforeach; ?>
+        </div>
+    </div>
+
+    <div class="card-body">
+        <div class="bg-light border rounded p-3 mb-3">
+            <form method="get" action="<?= base_url('graduate/status_ijazah') ?>" class="form-row align-items-end mb-0">
+                <div class="form-group col-12 col-md-5 mb-2 mb-md-0">
+                    <label class="small font-weight-bold text-gray-700 mb-1" for="filterCari">Cari Lulusan</label>
+                    <div class="input-group input-group-sm">
+                        <input type="search" class="form-control" id="filterCari" name="cari"
+                               placeholder="Cari NPM, nama, atau program studi..."
+                               value="<?= esc($kataCari, 'attr') ?>">
+                        <div class="input-group-append">
+                            <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group col-12 col-md-4 col-lg-3 mb-2 mb-md-0">
+                    <label class="small font-weight-bold text-gray-700 mb-1" for="filterStatus">Status Ijazah</label>
+                    <select class="custom-select custom-select-sm" id="filterStatus" name="status">
+                        <option value="ALL" <?= $filterStatus === 'ALL' ? 'selected' : '' ?>>Semua Status</option>
+                        <?php foreach (StatusIjazahModel::LABEL as $kode => $label) : ?>
+                            <option value="<?= esc($kode, 'attr') ?>" <?= $filterStatus === $kode ? 'selected' : '' ?>><?= esc($label) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="form-group col-12 col-md-3 col-lg-auto mb-0 d-flex align-items-center">
+                    <button type="submit" class="btn btn-sm btn-primary font-weight-bold mr-2">
+                        <i class="fas fa-filter fa-xs mr-1"></i> Filter
+                    </button>
+                    <?php if ($hasActiveFilter) : ?>
+                        <a href="<?= base_url('graduate/status_ijazah') ?>" class="btn btn-sm btn-outline-secondary">Reset</a>
+                    <?php endif; ?>
+                </div>
+            </form>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-bordered table-hover mb-0" width="100%" cellspacing="0">
+                <thead class="thead-light">
+                    <tr>
+                        <th class="text-center" style="width: 50px;">No</th>
+                        <th style="width: 120px;">NPM</th>
+                        <th>Nama Lulusan</th>
+                        <th>Program Studi</th>
+                        <th class="text-center text-nowrap" style="width: 120px;">Tgl Wisuda</th>
+                        <th class="text-center text-nowrap" style="width: 150px;">Form Pengambilan</th>
+                        <th class="text-nowrap" style="width: 200px;">Status Ijazah</th>
+                        <th class="text-center text-nowrap" style="width: 110px;">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if ($lulusanList === []) : ?>
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-5">
+                                <i class="fas fa-folder-open fa-2x d-block mb-2 text-gray-400"></i>
+                                Belum ada lulusan berstatus Wisudawan<?= $hasActiveFilter ? ' sesuai filter yang dipilih' : '' ?>.
+                            </td>
+                        </tr>
+                    <?php else : ?>
+                        <?php foreach ($lulusanList as $idx => $item) : ?>
+                            <?php
+                            $stIjazah = $item['status_ijazah'];
+                            $form     = $badgeForm[$item['status_form']] ?? ['badge-light border text-muted', 'Belum Mengisi'];
+                            $riwayat  = array_map(static fn (array $r): array => [
+                                'pada' => $formatDateTime($r['dicatat_pada'] ?? null),
+                                'dari' => ($r['status_lama'] ?? null) !== null ? StatusIjazahModel::label($r['status_lama']) : '-',
+                                'ke'   => StatusIjazahModel::label($r['status_baru'] ?? null),
+                                'oleh' => (string) ($r['dicatat_oleh_nama'] ?? '-'),
+                            ], $item['riwayat']);
+                            ?>
+                            <tr>
+                                <td class="text-center align-middle font-weight-bold"><?= $idx + 1 ?></td>
+                                <td class="align-middle text-nowrap font-weight-bold text-gray-900"><?= esc($item['npm']) ?></td>
+                                <td class="align-middle text-gray-900"><?= esc($item['nama'] ?: '-') ?></td>
+                                <td class="align-middle"><?= esc($item['prodi'] ?: '-') ?></td>
+                                <td class="text-center align-middle text-nowrap"><?= esc($formatDate($item['tanggal_wisuda'])) ?></td>
+                                <td class="text-center align-middle">
+                                    <span class="badge <?= $form[0] ?> px-2 py-1 text-nowrap"><?= esc($form[1]) ?></span>
+                                </td>
+                                <td class="align-middle">
+                                    <span class="badge <?= $badgeIjazah[$stIjazah] ?> px-2 py-1 text-nowrap" data-status-ijazah="<?= esc($stIjazah, 'attr') ?>">
+                                        <?= esc(StatusIjazahModel::label($stIjazah)) ?>
+                                    </span>
+                                    <?php if ($item['dicatat_oleh_nama'] !== '') : ?>
+                                        <div class="small text-muted mt-1">
+                                            <?= esc($item['dicatat_oleh_nama']) ?> &middot; <?= esc($formatDateTime($item['dicatat_pada'])) ?>
+                                        </div>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="text-center align-middle text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-primary text-nowrap btn-status-ijazah"
+                                            data-npm="<?= esc($item['npm'], 'attr') ?>"
+                                            data-nama="<?= esc($item['nama'] ?: '-', 'attr') ?>"
+                                            data-prodi="<?= esc($item['prodi'] ?: '-', 'attr') ?>"
+                                            data-status="<?= esc($stIjazah, 'attr') ?>"
+                                            data-form-disetujui="<?= $item['status_form'] === 'DISETUJUI' ? '1' : '0' ?>"
+                                            data-form-label="<?= esc($form[1], 'attr') ?>"
+                                            data-riwayat="<?= esc((string) json_encode($riwayat), 'attr') ?>">
+                                        <i class="fas fa-<?= $canUbah ? 'edit' : 'history' ?> fa-xs mr-1"></i> <?= $canUbah ? 'Ubah' : 'Riwayat' ?>
+                                    </button>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Ubah Status & Riwayat (B-47) -->
+<div class="modal fade" id="modalStatusIjazah" tabindex="-1" role="dialog" aria-labelledby="modalStatusIjazahLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" role="document">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title font-weight-bold" id="modalStatusIjazahLabel">
+                    <i class="fas fa-certificate mr-2"></i>Status Ijazah
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <table class="table table-sm table-bordered mb-3">
+                    <tbody>
+                        <tr>
+                            <th class="bg-light" style="width: 32%;">NPM / Nama Lulusan</th>
+                            <td><strong id="stNama">-</strong> (<span id="stNpm">-</span>)</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light">Program Studi</th>
+                            <td id="stProdi">-</td>
+                        </tr>
+                        <tr>
+                            <th class="bg-light">Form Pengambilan</th>
+                            <td id="stForm">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <?php if ($canUbah) : ?>
+                <form method="post" action="<?= base_url('graduate/status_ijazah') ?>" id="formStatusIjazah" class="mb-3">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="npm" id="stInputNpm" value="">
+                    <div class="form-group mb-2">
+                        <label for="stSelect" class="font-weight-bold">Status Ijazah</label>
+                        <select class="custom-select" id="stSelect" name="status">
+                            <?php foreach (StatusIjazahModel::LABEL as $kode => $label) : ?>
+                                <option value="<?= esc($kode, 'attr') ?>"><?= esc($label) ?></option>
+                            <?php endforeach; ?>
+                        </select>
+                        <small class="form-text text-muted d-none" id="stHintSudah">
+                            <i class="fas fa-info-circle mr-1"></i>"Sudah Diambil" baru dapat dipilih setelah form pengambilan ijazah disetujui.
+                        </small>
+                    </div>
+                    <div class="d-flex justify-content-end">
+                        <button type="button" class="btn btn-secondary mr-2" data-dismiss="modal">Tutup</button>
+                        <button type="submit" class="btn btn-primary" id="stSimpan">
+                            <i class="fas fa-save mr-1"></i> Simpan Status
+                        </button>
+                    </div>
+                </form>
+                <?php endif; ?>
+
+                <h6 class="font-weight-bold text-gray-800 mb-2"><i class="fas fa-history mr-1"></i> Riwayat Perubahan</h6>
+                <div class="table-responsive">
+                    <table class="table table-sm table-striped mb-0">
+                        <thead class="thead-light">
+                            <tr>
+                                <th class="text-nowrap">Tanggal</th>
+                                <th>Dari</th>
+                                <th>Menjadi</th>
+                                <th>Dicatat Oleh</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stRiwayat"></tbody>
+                    </table>
+                </div>
+
+                <?php if (! $canUbah) : ?>
+                <div class="d-flex justify-content-end mt-3">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+                </div>
+                <?php endif; ?>
+            </div>
+        </div>
+    </div>
+</div>
+
+<?= $this->endSection(); ?>
+
+<?= $this->section("scripts"); ?>
+<script>
+$(function () {
+    $(document).on('click', '.btn-status-ijazah', function () {
+        var $btn = $(this);
+        var status = ($btn.data('status') || 'BELUM_SIAP').toString();
+        var formDisetujui = String($btn.data('form-disetujui')) === '1';
+        var riwayat = $btn.data('riwayat') || [];
+
+        $('#stNama').text($btn.data('nama') || '-');
+        $('#stNpm').text($btn.data('npm') || '-');
+        $('#stProdi').text($btn.data('prodi') || '-');
+        $('#stForm').text($btn.data('form-label') || '-');
+        $('#stInputNpm').val($btn.data('npm'));
+
+        var $opsiSudah = $('#stSelect option[value="SUDAH_DIAMBIL"]');
+        $opsiSudah.prop('disabled', ! formDisetujui && status !== 'SUDAH_DIAMBIL');
+        $('#stHintSudah').toggleClass('d-none', formDisetujui);
+        $('#stSelect').val(status);
+
+        var $body = $('#stRiwayat').empty();
+        if (! riwayat.length) {
+            $body.append($('<tr>').append($('<td colspan="4" class="text-center text-muted small">').text('Belum ada perubahan status yang dicatat.')));
+        }
+        $.each(riwayat, function (_, r) {
+            $body.append($('<tr>')
+                .append($('<td class="text-nowrap">').text(r.pada))
+                .append($('<td>').text(r.dari))
+                .append($('<td class="font-weight-bold">').text(r.ke))
+                .append($('<td>').text(r.oleh)));
+        });
+
+        $('#modalStatusIjazah').modal('show');
+    });
+});
+</script>
+<?= $this->endSection(); ?>

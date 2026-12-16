@@ -6,11 +6,12 @@
 <?php
 use App\Models\SemesterGraduateModel;
 
-$daftarWisudawan  = $daftarWisudawan ?? [];
-$daftarSemester   = $daftarSemester ?? [];
-$selectedSemester   = $selectedSemester ?? 'SEMUA';
-$kataCari           = $kataCari ?? '';
-$canManageWisudawan = \App\Libraries\AccessControl::hasAnyRole($role ?? [], ['tendik', 'staf', 'admin']);
+$daftarWisudawan       = $daftarWisudawan ?? [];
+$daftarSemester        = $daftarSemester ?? [];
+$selectedSemester      = $selectedSemester ?? 'SEMUA';
+$kataCari              = $kataCari ?? '';
+$tautanTracerLanjutan  = $tautanTracerLanjutan ?? '';
+$canManageWisudawan    = \App\Libraries\AccessControl::hasAnyRole($role ?? [], ['tendik', 'staf', 'admin', 'prodi', 'kaprodi']);
 
 $formatDate = static function (?string $date): string {
     if (empty($date) || $date === '0000-00-00') {
@@ -81,25 +82,51 @@ $formatDate = static function (?string $date): string {
         </span>
     </div>
     <div class="card-body">
+        <?php if ($canManageWisudawan && ! empty($daftarWisudawan)): ?>
+        <!-- B-37: Toolbar Aksi Massal (Bulk Action) -->
+        <div id="bulkActionToolbar" class="alert alert-primary border-left-primary d-none align-items-center justify-content-between flex-wrap py-2 px-3 mb-3 shadow-sm">
+            <div class="font-weight-bold text-primary mb-2 mb-md-0">
+                <i class="fas fa-check-square mr-1"></i>
+                <span id="bulkSelectedCount">0</span> wisudawan dipilih
+            </div>
+            <div class="d-flex flex-wrap align-items-center">
+                <button type="button" class="btn btn-sm btn-primary shadow-sm mr-2" id="btnBulkKirimTracer">
+                    <i class="fas fa-paper-plane mr-1"></i> Kirim Notifikasi Tracer Lanjutan
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-danger shadow-sm mr-2" id="btnBulkBatalWisudawan">
+                    <i class="fas fa-undo mr-1"></i> Batalkan Status Massal
+                </button>
+                <button type="button" class="btn btn-sm btn-light border" id="btnBulkClearSelection">
+                    Batal Pilih
+                </button>
+            </div>
+        </div>
+        <?php endif; ?>
+
         <div class="table-responsive">
             <table class="table table-bordered table-hover align-middle" width="100%" cellspacing="0">
                 <thead class="thead-light text-center">
                     <tr>
+                        <?php if ($canManageWisudawan): ?>
+                        <th style="width: 3%;">
+                            <input type="checkbox" id="checkAllWisudawan" title="Pilih Semua Wisudawan" aria-label="Pilih Semua Wisudawan">
+                        </th>
+                        <?php endif; ?>
                         <th style="width: 4%;">No</th>
                         <th style="width: 6%;">Foto</th>
                         <th style="width: 12%;">NPM</th>
-                        <th style="width: 22%;">Nama Lengkap</th>
+                        <th style="width: 21%;">Nama Lengkap</th>
                         <th style="width: 15%;">Program Studi</th>
                         <th style="width: 10%;">Semester</th>
-                        <th style="width: 11%;">Tgl. Disetujui</th>
-                        <th style="width: 10%;">Status</th>
+                        <th style="width: 10%;">Tgl. Wisuda</th>
+                        <th style="width: 9%;">Status</th>
                         <th style="width: 10%;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if (empty($daftarWisudawan)): ?>
                         <tr>
-                            <td colspan="9" class="text-center text-muted py-5">
+                            <td colspan="<?= $canManageWisudawan ? 10 : 9 ?>" class="text-center text-muted py-5">
                                 <i class="fas fa-info-circle fa-2x d-block mb-2 text-gray-400"></i>
                                 Belum ada calon wisudawan yang disetujui menjadi <strong>Wisudawan</strong> pada filter semester ini.
                             </td>
@@ -107,6 +134,11 @@ $formatDate = static function (?string $date): string {
                     <?php else: ?>
                         <?php $no = 1; foreach ($daftarWisudawan as $m): ?>
                             <tr>
+                                <?php if ($canManageWisudawan): ?>
+                                <td class="text-center align-middle">
+                                    <input type="checkbox" class="check-wisudawan-item" value="<?= (int) $m['id'] ?>" data-nama="<?= esc($m['nama'], 'attr') ?>" aria-label="Pilih <?= esc($m['nama'], 'attr') ?>">
+                                </td>
+                                <?php endif; ?>
                                 <td class="text-center align-middle font-weight-bold"><?= $no++ ?></td>
                                 <td class="text-center align-middle">
                                     <?php if (! empty($m['pas_foto'])): ?>
@@ -118,18 +150,38 @@ $formatDate = static function (?string $date): string {
                                     <?php endif; ?>
                                 </td>
                                 <td class="align-middle font-weight-bold text-gray-900"><?= esc($m['npm']) ?></td>
-                                <td class="align-middle font-weight-bold text-gray-800"><?= esc($m['nama']) ?></td>
+                                <td class="align-middle font-weight-bold text-gray-800">
+                                    <?= esc($m['nama']) ?>
+                                    <?= view('The-Graduate-Web/admin_tendik/_kontak_data_tambahan', ['m' => $m, 'dataTambahan' => ($dataTambahanMap ?? [])[(string) $m['npm']] ?? null]) ?>
+                                </td>
                                 <td class="align-middle"><?= esc($m['prodi'] ?? '-') ?></td>
                                 <td class="text-center align-middle">
                                     <span class="badge badge-light border text-dark px-2 py-1"><?= esc($m['kode_semester'] ?? '-') ?></span>
                                 </td>
-                                <td class="text-center align-middle small">
-                                    <?= ! empty($m['tgl_approval_wisudawan']) ? $formatDate($m['tgl_approval_wisudawan']) : $formatDate($m['tanggal_lulus'] ?? null) ?>
+                                <td class="text-center align-middle small font-weight-bold text-gray-800">
+                                    <?= ! empty($m['tanggal_wisuda'])
+                                        ? $formatDate($m['tanggal_wisuda'])
+                                        : (! empty($m['tgl_approval_wisudawan']) ? $formatDate($m['tgl_approval_wisudawan']) : $formatDate($m['tanggal_lulus'] ?? null)) ?>
                                 </td>
                                 <td class="text-center align-middle">
                                     <span class="badge badge-success px-2 py-1 shadow-sm">
                                         <i class="fas fa-graduation-cap mr-1"></i> Wisudawan
                                     </span>
+                                    <?php
+                                    $npmRow        = (string) ($m['npm'] ?? '');
+                                    $dikirimPada   = $m['notif_tracer_lanjutan_dikirim_pada'] ?? null;
+                                    $jadwalTracer  = \App\Libraries\TracerLanjutanNotifier::hitungJadwalAktif($m, ($tanggalSkMap ?? [])[$npmRow] ?? null);
+                                    ?>
+                                    <?php if (! empty($dikirimPada)): ?>
+                                        <small class="d-block text-success mt-1" title="Notifikasi Tracer Study Lanjutan sudah terkirim">
+                                            <i class="fas fa-envelope-open-text mr-1"></i>Tracer: <?= $formatDate($dikirimPada) ?>
+                                        </small>
+                                    <?php elseif ($jadwalTracer !== null): ?>
+                                        <small class="d-block <?= $jadwalTracer['sumber'] === 'manual' ? 'text-primary font-weight-bold' : 'text-muted' ?> mt-1"
+                                               title="<?= $jadwalTracer['sumber'] === 'manual' ? 'Jadwal kustom Staf/Prodi (menggantikan otomatis 2 tahun)' : 'Jadwal otomatis 2 tahun sejak SK Yudisium' ?>">
+                                            <i class="far fa-clock mr-1"></i><?= $jadwalTracer['sumber'] === 'manual' ? 'Kustom: ' : 'Auto 2 Thn: ' ?><?= $formatDate($jadwalTracer['tanggal']) ?>
+                                        </small>
+                                    <?php endif; ?>
                                 </td>
                                 <td class="text-center align-middle">
                                     <?php if (! $canManageWisudawan): ?>
@@ -152,17 +204,280 @@ $formatDate = static function (?string $date): string {
     </div>
 </div>
 
+<?php if ($canManageWisudawan): ?>
+<!-- Form Tersembunyi untuk Aksi Massal -->
+<form method="post" action="<?= base_url('graduate/mahasiswa_wisudawan/bulk_action') ?>" id="formBulkActionWisudawan" class="d-none">
+    <?= csrf_field() ?>
+    <input type="hidden" name="bulk_action" id="bulkActionInput" value="">
+    <input type="hidden" name="mode_kirim" id="bulkModeKirimInput" value="sekarang">
+    <input type="hidden" name="tanggal_kirim" id="bulkTanggalKirimInput" value="">
+    <input type="hidden" name="pesan_tambahan" id="bulkPesanTambahanInput" value="">
+    <div id="bulkIdsContainer"></div>
+</form>
+
+<!-- Modal B-37: Kirim Notifikasi Tracer Study Lanjutan Massal -->
+<div class="modal fade" id="modalBulkTracerLanjutan" tabindex="-1" role="dialog" aria-labelledby="modalBulkTracerLanjutanLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title font-weight-bold" id="modalBulkTracerLanjutanLabel">
+                    <i class="fas fa-paper-plane mr-2"></i> Kirim Notifikasi Tracer Study Lanjutan
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-light border small text-gray-700 mb-3">
+                    <i class="fas fa-users text-primary mr-1"></i>
+                    Notifikasi email undangan <strong>Tracer Study Lanjutan</strong> akan dikirim secara bersamaan ke <strong id="modalBulkCount">0</strong> wisudawan terpilih.
+                </div>
+                <?php if (! empty($tautanTracerLanjutan)): ?>
+                <div class="alert alert-info border-left-info small py-2 px-3 mb-3">
+                    <div class="font-weight-bold mb-1"><i class="fas fa-link mr-1"></i> Tautan Google Form yang akan disertakan:</div>
+                    <a href="<?= esc($tautanTracerLanjutan, 'attr') ?>" target="_blank" rel="noopener noreferrer" class="text-break font-weight-bold">
+                        <?= esc($tautanTracerLanjutan) ?> <i class="fas fa-external-link-alt fa-xs ml-1"></i>
+                    </a>
+                </div>
+                <?php else: ?>
+                <div class="alert alert-warning border-left-warning small py-2 px-3 mb-3">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    <strong>Perhatian:</strong> Tautan Google Form belum diatur. Email tetap dapat dikirim, namun belum menyertakan tombol link Google Form.
+                </div>
+                <?php endif; ?>
+                <div class="form-group mb-3">
+                    <label class="font-weight-bold text-dark small mb-1 d-block">Waktu Pengiriman (B-40)</label>
+                    <div class="custom-control custom-radio custom-control-inline">
+                        <input type="radio" id="modeKirimSekarang" name="modal_mode_kirim" class="custom-control-input" value="sekarang" checked>
+                        <label class="custom-control-label small" for="modeKirimSekarang">Kirim Sekarang</label>
+                    </div>
+                    <div class="custom-control custom-radio custom-control-inline">
+                        <input type="radio" id="modeKirimJadwalkan" name="modal_mode_kirim" class="custom-control-input" value="jadwalkan">
+                        <label class="custom-control-label small" for="modeKirimJadwalkan">Jadwalkan Tanggal Kustom</label>
+                    </div>
+                    <div id="wrapModalTanggalKirim" class="mt-2 d-none">
+                        <input type="date" class="form-control form-control-sm" id="modalBulkTanggalKirim" min="<?= date('Y-m-d') ?>" value="<?= date('Y-m-d') ?>">
+                        <small class="form-text text-muted">Jadwal kustom akan menggantikan jadwal otomatis 2 tahun agar wisudawan hanya menerima notifikasi 1 kali.</small>
+                    </div>
+                </div>
+                <div class="form-group mb-0">
+                    <label for="modalBulkPesanTambahan" class="font-weight-bold text-dark small mb-1">
+                        Pesan / Tautan Tambahan (Opsional)
+                    </label>
+                    <textarea class="form-control form-control-sm" id="modalBulkPesanTambahan" rows="3" placeholder="Misal: batas waktu pengisian atau tautan kuesioner Tracer Study Lanjutan..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Batal</button>
+                <button type="button" class="btn btn-primary btn-sm font-weight-bold" id="btnConfirmBulkKirimTracer">
+                    <i class="fas fa-paper-plane mr-1"></i> Kirim Sekarang
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <!-- End of Content -->
 
 <?= $this->endSection(); ?>
 
 <?= $this->section("scripts"); ?>
+<?php $flashMessage = session()->getFlashdata('message'); ?>
 <script>
+$(function () {
+    <?php if (is_array($flashMessage) && ! empty($flashMessage['text'])): ?>
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            icon: <?= json_encode((string) ($flashMessage['icon'] ?? 'info')) ?>,
+            title: <?= json_encode((string) ($flashMessage['title'] ?? 'Informasi')) ?>,
+            text: <?= json_encode((string) ($flashMessage['text'] ?? '')) ?>,
+            confirmButtonColor: '#1C476C'
+        });
+    }
+    <?php endif; ?>
+
+    function getSelectedWisudawanIds() {
+        var ids = [];
+        $('.check-wisudawan-item:checked').each(function () {
+            ids.push($(this).val());
+        });
+        return ids;
+    }
+
+    function refreshBulkToolbar() {
+        var $items   = $('.check-wisudawan-item');
+        var $checked = $('.check-wisudawan-item:checked');
+        var count    = $checked.length;
+
+        $('#bulkSelectedCount').text(count);
+        if (count > 0) {
+            $('#bulkActionToolbar').removeClass('d-none').addClass('d-flex');
+        } else {
+            $('#bulkActionToolbar').removeClass('d-flex').addClass('d-none');
+        }
+
+        var allChecked = ($items.length > 0 && count === $items.length);
+        $('#checkAllWisudawan').prop('checked', allChecked);
+        $('#checkAllWisudawan').prop('indeterminate', count > 0 && count < $items.length);
+    }
+
+    function submitBulkAction(action, pesanTambahan, modeKirim, tanggalKirim) {
+        var ids = getSelectedWisudawanIds();
+        if (ids.length === 0) {
+            return;
+        }
+        var $container = $('#bulkIdsContainer').empty();
+        ids.forEach(function (id) {
+            $container.append($('<input>', { type: 'hidden', name: 'ids[]', value: id }));
+        });
+        $('#bulkActionInput').val(action);
+        $('#bulkModeKirimInput').val(modeKirim || 'sekarang');
+        $('#bulkTanggalKirimInput').val(tanggalKirim || '');
+        $('#bulkPesanTambahanInput').val(pesanTambahan || '');
+        $('#formBulkActionWisudawan')[0].submit();
+    }
+
+    $('input[name="modal_mode_kirim"]').on('change', function () {
+        var mode = $('input[name="modal_mode_kirim"]:checked').val();
+        if (mode === 'jadwalkan') {
+            $('#wrapModalTanggalKirim').removeClass('d-none');
+            $('#btnConfirmBulkKirimTracer').html('<i class="fas fa-calendar-check mr-1"></i> Simpan Jadwal');
+        } else {
+            $('#wrapModalTanggalKirim').addClass('d-none');
+            $('#btnConfirmBulkKirimTracer').html('<i class="fas fa-paper-plane mr-1"></i> Kirim Sekarang');
+        }
+    });
+
+    $('#checkAllWisudawan').on('change', function () {
+        $('.check-wisudawan-item').prop('checked', $(this).is(':checked'));
+        refreshBulkToolbar();
+    });
+
+    $(document).on('change', '.check-wisudawan-item', refreshBulkToolbar);
+
+    $('#btnBulkClearSelection').on('click', function () {
+        $('.check-wisudawan-item, #checkAllWisudawan').prop('checked', false);
+        refreshBulkToolbar();
+    });
+
+    $('#btnBulkKirimTracer').on('click', function () {
+        var ids = getSelectedWisudawanIds();
+        if (ids.length === 0) return;
+        $('#modalBulkCount').text(ids.length);
+        $('#modalBulkPesanTambahan').val('');
+        $('#modeKirimSekarang').prop('checked', true).trigger('change');
+        $('#modalBulkTanggalKirim').val('<?= date('Y-m-d') ?>');
+        $('#modalBulkTracerLanjutan').modal('show');
+    });
+
+    $('#btnConfirmBulkKirimTracer').on('click', function () {
+        var ids   = getSelectedWisudawanIds();
+        var pesan = $.trim($('#modalBulkPesanTambahan').val() || '');
+        var mode  = $('input[name="modal_mode_kirim"]:checked').val() || 'sekarang';
+        var tgl   = $.trim($('#modalBulkTanggalKirim').val() || '');
+        if (ids.length === 0) return;
+
+        if (mode === 'jadwalkan' && !tgl) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Tanggal Wajib Diisi',
+                    text: 'Silakan pilih tanggal jadwal pengiriman notifikasi terlebih dahulu.',
+                    confirmButtonColor: '#1C476C'
+                });
+            }
+            return;
+        }
+
+        var parts  = tgl.split('-');
+        var tglFmt = parts.length === 3 ? (parts[2] + '/' + parts[1] + '/' + parts[0]) : tgl;
+        var title  = mode === 'jadwalkan' ? 'Konfirmasi Jadwal Pengiriman' : 'Konfirmasi Kirim Massal';
+        var text   = mode === 'jadwalkan'
+            ? 'Jadwalkan pengiriman Tracer Study Lanjutan untuk ' + ids.length + ' wisudawan terpilih pada tanggal ' + tglFmt + '?'
+            : 'Kirim notifikasi Tracer Study Lanjutan sekarang ke ' + ids.length + ' wisudawan terpilih?';
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'question',
+                title: title,
+                text: text,
+                showCancelButton: true,
+                confirmButtonColor: '#1C476C',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: mode === 'jadwalkan' ? 'Ya, Jadwalkan' : 'Ya, Kirim',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    $('#modalBulkTracerLanjutan').modal('hide');
+                    submitBulkAction('kirim_tracer_lanjutan', pesan, mode, mode === 'jadwalkan' ? tgl : '');
+                }
+            });
+        } else if (window.confirm(text)) {
+            $('#modalBulkTracerLanjutan').modal('hide');
+            submitBulkAction('kirim_tracer_lanjutan', pesan, mode, mode === 'jadwalkan' ? tgl : '');
+        }
+    });
+
+    $('#btnBulkBatalWisudawan').on('click', function () {
+        var ids = getSelectedWisudawanIds();
+        if (ids.length === 0) return;
+
+        var text = 'Batalkan status wisudawan untuk ' + ids.length + ' mahasiswa terpilih dan kembalikan ke daftar Calon Wisudawan?';
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Konfirmasi Pembatalan Massal',
+                text: text,
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Batalkan Semua',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    submitBulkAction('batal_wisudawan', '');
+                }
+            });
+        } else if (window.confirm(text)) {
+            submitBulkAction('batal_wisudawan', '');
+        }
+    });
+});
+
 $(document).on('submit', '.form-confirm-batal-wisudawan', function (e) {
-    var nama = String($(this).data('confirm-nama') || '');
-    var msg  = 'Apakah Anda yakin ingin membatalkan status wisudawan untuk ' + nama + '? Status akan dikembalikan menjadi Calon Wisudawan.';
-    if (!window.confirm(msg)) {
-        e.preventDefault();
+    var $form = $(this);
+    if ($form.data('confirmed')) {
+        return true;
+    }
+
+    e.preventDefault();
+
+    var nama = String($form.data('confirm-nama') || '');
+    var text = 'Apakah Anda yakin ingin membatalkan status wisudawan untuk ' + nama + '? Status akan dikembalikan menjadi Calon Wisudawan.';
+
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Batalkan Status Wisudawan?',
+            text: text,
+            showCancelButton: true,
+            confirmButtonColor: '#dc3545',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Ya, Batalkan',
+            cancelButtonText: 'Batal',
+            reverseButtons: true
+        }).then(function (result) {
+            if (result.isConfirmed) {
+                $form.data('confirmed', true);
+                $form[0].submit();
+            }
+        });
+    } else if (window.confirm(text)) {
+        $form.data('confirmed', true);
+        $form[0].submit();
     }
 });
 </script>

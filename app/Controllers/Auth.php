@@ -1206,6 +1206,11 @@ class Auth extends BaseController
         if (in_array($primary, ['mahasiswa', 'alumni'], true)) {
             $mahasiswa = $this->mahasiswaModel->where('email', $akunData['email'])->first();
 
+            // Fallback: jika email akun dan mahasiswa sempat tidak sinkron, cek berdasarkan NPM pada username
+            if ($mahasiswa === null && ! empty($akunData['username']) && preg_match('/^\d{8,20}$/', (string) $akunData['username'])) {
+                $mahasiswa = $this->mahasiswaModel->find((string) $akunData['username']);
+            }
+
             if ($mahasiswa === null) {
                 return null;
             }

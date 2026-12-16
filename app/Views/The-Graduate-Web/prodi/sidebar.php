@@ -58,6 +58,11 @@
             'path'  => 'graduate/tracer_studi_pantau',
             'label' => 'Pantau Tracer Study',
         ],
+        [
+            'menu'  => 'tracer_studi_lanjutan',
+            'path'  => 'graduate/tracer_studi_lanjutan',
+            'label' => 'Tracer Study Lanjutan',
+        ],
     ];
     $visibleTracerItems = array_values(array_filter(
         $tracerItems,
@@ -86,6 +91,20 @@
         </div>
     </li>
     <?php endif; ?>
+
+    <li class="nav-item <?= (uri_string() === 'graduate/calon_wisudawan') ? 'active' : '' ?>">
+        <a class="nav-link py-2" href="<?= base_url('graduate/calon_wisudawan') ?>">
+            <i class="fas fa-fw fa-user-graduate"></i>
+            <span>Calon Wisudawan</span>
+        </a>
+    </li>
+
+    <li class="nav-item <?= (uri_string() === 'graduate/mahasiswa_wisudawan') ? 'active' : '' ?>">
+        <a class="nav-link py-2" href="<?= base_url('graduate/mahasiswa_wisudawan') ?>">
+            <i class="fas fa-fw fa-graduation-cap"></i>
+            <span>Mahasiswa Wisudawan</span>
+        </a>
+    </li>
 
     <hr class="sidebar-divider d-none d-md-block">
 

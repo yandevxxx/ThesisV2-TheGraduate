@@ -33,6 +33,13 @@
         </a>
     </li>
 
+    <li class="nav-item <?= (uri_string() === 'graduate/pengambilan_ijazah') ? 'active' : '' ?>">
+        <a class="nav-link py-2" href="<?= base_url('graduate/pengambilan_ijazah') ?>">
+            <i class="fas fa-fw fa-book-open"></i>
+            <span>Pengambilan Ijazah</span>
+        </a>
+    </li>
+
     <hr class="sidebar-divider d-none d-md-block">
 
     <!-- Sidebar Toggler (Sidebar) -->

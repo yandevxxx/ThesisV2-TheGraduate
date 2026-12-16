@@ -118,7 +118,7 @@ class SklController extends BaseController
         if (! $this->isBiodataApproved($npm)) {
             return $this->response->setJSON([
                 'success'    => false,
-                'message'    => 'Layanan SKL belum dapat diakses: Biodata Wisuda Anda belum disetujui oleh Tendik.',
+                'message'    => 'Layanan SKL belum dapat diakses: Biodata Wisuda Anda belum disetujui oleh Staf.',
                 'csrf_token' => csrf_token(),
                 'csrf_hash'  => csrf_hash(),
             ]);
@@ -224,7 +224,14 @@ class SklController extends BaseController
         // Ambil peta berkas yang sudah diunggah oleh mahasiswa
         $berkasMap = $this->berkasModel->getBerkasMapByNpm($npm);
 
+        // B-32: data tambahan (HP baru, LinkedIn, Gmail) diisi bersama pengajuan SKL dan dapat diperbarui kapan saja.
+        $dataTambahan        = (new \App\Models\DataTambahanMahasiswaModel())->getByNpm($npm);
+        $prefillDataTambahan = DataTambahanController::prefill($dataTambahan, $pengajuan, $pendaftaran, $userData);
+
         return view('The-Graduate-Web/mahasiswa/skl', [
+            'dataTambahan'        => $dataTambahan,
+            'prefillDataTambahan' => $prefillDataTambahan,
+            'emailNotifikasi'     => $prefillDataTambahan['email'],
             'title'             => 'SKL',
             'user'              => $userData,
             'role'              => $roles,
@@ -379,8 +386,9 @@ class SklController extends BaseController
             @mkdir($targetDir, 0755, true);
         }
 
-        $cleanPersyaratanSlug = url_title($persyaratan['nama'], '_', true);
-        $newFileName          = 'skl_' . $npm . '_' . $cleanPersyaratanSlug . '_' . time() . '.' . $ext;
+        // Nama simpanan acak (tidak memuat NPM); pemilik dipetakan lewat berkas_pengajuan_skl.
+        // Nama yang terbaca (SKL_<npm>_<persyaratan>) diberikan saat berkas dibuka di previewBerkas().
+        $newFileName = GraduateInputValidator::randomStoredFileName('skl', $ext);
 
         try {
             $file->move($targetDir, $newFileName);
@@ -561,10 +569,26 @@ class SklController extends BaseController
             session()->setFlashdata('message', [
                 'icon'  => 'warning',
                 'title' => 'Akses Ditolak',
-                'text'  => 'Layanan SKL belum dapat diakses karena Biodata Wisuda Anda belum disetujui oleh Tendik.',
+                'text'  => 'Layanan SKL belum dapat diakses karena Biodata Wisuda Anda belum disetujui oleh Staf.',
             ]);
             return redirect()->to(base_url('graduate/skl'));
         }
+
+        // B-32 / B-21b: data tambahan (HP baru, Gmail tujuan notifikasi, LinkedIn) diisi bersama pengajuan SKL
+        $dataTambahanCheck = DataTambahanController::validasi(
+            $this->request->getPost('no_hp'),
+            $this->request->getPost('email_notifikasi'),
+            $this->request->getPost('linkedin')
+        );
+        if (! $dataTambahanCheck['valid']) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => $dataTambahanCheck['judul'],
+                'text'  => $dataTambahanCheck['pesan'],
+            ]);
+            return redirect()->to(base_url('graduate/skl'))->withInput();
+        }
+        $emailCheck = ['value' => $dataTambahanCheck['data']['email']];
 
         // Validasi kelengkapan semua persyaratan dinamis yang bersifat wajib (is_wajib = 1)
         $persyaratanAktif = $this->persyaratanModel->getPersyaratanAktif();
@@ -591,7 +615,7 @@ class SklController extends BaseController
         $terplot      = $terplotModel->where('npm', $npm)->first();
 
         $namaMahasiswa = $userData['nama'] ?? ($terplot['nama'] ?? 'Mahasiswa');
-        $idProdi       = $terplot['id_prodi'] ?? null;
+        $idProdi       = $this->resolveIdProdi($npm, $terplot);
         $kodeSemester  = $terplot['kode_semester'] ?? null;
 
         if (empty($kodeSemester)) {
@@ -612,6 +636,7 @@ class SklController extends BaseController
         $dataPengajuan = [
             'npm'           => $npm,
             'nama'          => $namaMahasiswa,
+            'email'         => $emailCheck['value'],
             'id_prodi'      => $idProdi,
             'kode_semester' => $kodeSemester,
             'status'        => 'menunggu',
@@ -630,10 +655,13 @@ class SklController extends BaseController
             // Hubungkan semua berkas mahasiswa ke pengajuan_id ini
             $this->berkasModel->where('npm', $npm)->set(['pengajuan_id' => $pengajuanId])->update();
 
+            // B-32: simpan data tambahan (sekaligus menyamakan Gmail pengajuan SKL)
+            DataTambahanController::simpanData($npm, $dataTambahanCheck['data']);
+
             session()->setFlashdata('message', [
                 'icon'  => 'success',
                 'title' => 'Pengajuan SKL Berhasil',
-                'text'  => 'Pengajuan SKL Anda telah berhasil dikirim dan sedang menunggu verifikasi tim akademik/tendik.',
+                'text'  => 'Pengajuan SKL Anda telah berhasil dikirim dan sedang menunggu verifikasi Staf.',
             ]);
         } catch (\Throwable $e) {
             log_message('error', 'Gagal submit pengajuan SKL: ' . $e->getMessage());
@@ -697,10 +725,22 @@ class SklController extends BaseController
             $this->pengajuanModel->update($id, $updateData);
 
             $statusText = $status === 'disetujui' ? 'disetujui' : ($status === 'ditolak' ? 'ditolak' : 'diperbarui');
+            $pesanTeks  = 'Pengajuan SKL untuk mahasiswa ' . $pengajuan['nama'] . ' berhasil ' . $statusText . '.';
+
+            // B-51: kirim notifikasi email otomatis ke Gmail mahasiswa saat disetujui atau ditolak
+            if (in_array($status, ['disetujui', 'ditolak'], true)) {
+                $emailResult = $this->kirimNotifikasiKeputusanSkl($pengajuan, $status, $catatan);
+                if (! empty($emailResult['status'])) {
+                    $pesanTeks .= ' Notifikasi keputusan telah dikirimkan ke email mahasiswa (' . $emailResult['email'] . ').';
+                } elseif (! empty($emailResult['email'])) {
+                    $pesanTeks .= ' (Catatan: Notifikasi email ke ' . $emailResult['email'] . ' mengalami kendala, namun status verifikasi tetap tersimpan).';
+                }
+            }
+
             session()->setFlashdata('message', [
                 'icon'  => 'success',
                 'title' => 'Verifikasi Berhasil',
-                'text'  => 'Pengajuan SKL untuk mahasiswa ' . $pengajuan['nama'] . ' berhasil ' . $statusText . '.',
+                'text'  => $pesanTeks,
             ]);
         } catch (\Throwable $e) {
             log_message('error', 'Gagal verifikasi SKL: ' . $e->getMessage());
@@ -807,9 +847,10 @@ class SklController extends BaseController
         // Program Studi Resmi, Gelar, dan Tembusan sesuai dokumen resmi FTI YARSI
         $prodi = $biodata['prodi'] ?? null;
         if (empty($prodi)) {
-            $db = \Config\Database::connect();
-            $prodiRow = $db->table('program_studi')->where('id', $pengajuan['id_prodi'] ?? 1)->get()->getRowArray();
-            $prodi = $prodiRow['nama'] ?? 'Teknik Informatika';
+            $prodi = $this->resolveNamaProdi($pengajuan);
+            if ($prodi === '-') {
+                $prodi = 'Teknik Informatika';
+            }
         }
 
         $prodiLower = strtolower((string) $prodi);
@@ -992,7 +1033,9 @@ class SklController extends BaseController
             @mkdir($targetDir, 0755, true);
         }
 
-        $newFileName = 'SKL_Resmi_' . $pengajuan['npm'] . '_' . time() . '.' . $ext;
+        // Format nama sesuai permintaan dosen. Aman karena disimpan di writable/ (di luar webroot)
+        // dan hanya dapat diambil lewat downloadSklResmi() yang memeriksa pemilik.
+        $newFileName = GraduateInputValidator::sklResmiFileName((string) $pengajuan['npm'], $pengajuan['nama'] ?? null, time(), $ext);
 
         try {
             // Hapus file lama jika ada
@@ -1045,15 +1088,108 @@ class SklController extends BaseController
     }
 
     /**
-     * Cari email tujuan mahasiswa dari Pendaftaran Wisuda, Mahasiswa, atau Akun.
+     * Mencari id_prodi mahasiswa: data terplot SK Yudisium, lalu tabel mahasiswa.
+     *
+     * id_prodi pada terplot hanya disalin sekali saat SK Yudisium diimpor, sehingga bisa
+     * kosong bila data mahasiswa baru lengkap setelahnya. Bila ditemukan di tabel mahasiswa,
+     * baris terplot yang masih kosong ikut dilengkapi.
      */
-    private function cariEmailMahasiswa(string $npm): ?string
+    protected function resolveIdProdi(string $npm, ?array $terplot = null): ?int
     {
+        $fromTerplot = (int) ($terplot['id_prodi'] ?? 0);
+        if ($fromTerplot > 0) {
+            return $fromTerplot;
+        }
+
         if ($npm === '') {
             return null;
         }
 
-        // 1. Prioritas dari biodata pendaftaran wisuda
+        try {
+            $mhs     = (new MahasiswaModel())->select('id_prodi')->where('npm', $npm)->first();
+            $fromMhs = (int) ($mhs['id_prodi'] ?? 0);
+            if ($fromMhs <= 0) {
+                return null;
+            }
+
+            if ($terplot !== null && ! empty($terplot['id'])) {
+                (new MahasiswaTerplotModel())->update((int) $terplot['id'], ['id_prodi' => $fromMhs]);
+            }
+
+            return $fromMhs;
+        } catch (\Throwable $e) {
+            log_message('error', '[SKL] Gagal mencari id_prodi untuk NPM ' . $npm . ': ' . $e->getMessage());
+
+            return null;
+        }
+    }
+
+    /**
+     * Nama program studi untuk pengajuan SKL. Urutan sumber: id_prodi pengajuan,
+     * id_prodi terplot/mahasiswa, lalu teks prodi pada biodata wisuda. Mengembalikan '-'
+     * bila tidak ada sumber yang terisi.
+     */
+    protected function resolveNamaProdi(array $pengajuan): string
+    {
+        $npm     = trim((string) ($pengajuan['npm'] ?? ''));
+        $idProdi = (int) ($pengajuan['id_prodi'] ?? 0);
+
+        try {
+            if ($idProdi <= 0 && $npm !== '') {
+                $terplot = (new MahasiswaTerplotModel())->where('npm', $npm)->first();
+                $idProdi = (int) $this->resolveIdProdi($npm, $terplot);
+            }
+
+            if ($idProdi > 0) {
+                $nama = trim((string) ((new ProgramStudiModel())->find($idProdi)['nama'] ?? ''));
+                if ($nama !== '') {
+                    return $nama;
+                }
+            }
+
+            if ($npm !== '') {
+                $biodata = (new PendaftaranWisudaModel())->getByNpm($npm);
+                $nama    = trim((string) ($biodata['prodi'] ?? ''));
+                if ($nama !== '') {
+                    return $nama;
+                }
+            }
+        } catch (\Throwable $e) {
+            log_message('error', '[SKL] Gagal mencari nama prodi untuk NPM ' . $npm . ': ' . $e->getMessage());
+        }
+
+        return '-';
+    }
+
+    /**
+     * Cari email tujuan mahasiswa dari Pendaftaran Wisuda, Mahasiswa, atau Akun.
+     */
+    private function cariEmailMahasiswa(string $npm, ?array $pengajuan = null): ?string
+    {
+        // B-32: Gmail terbaru dari Data Tambahan menjadi tujuan utama notifikasi.
+        if ($npm !== '') {
+            try {
+                $dataTambahan = (new \App\Models\DataTambahanMahasiswaModel())->getByNpm($npm);
+                $emailTambahan = trim((string) ($dataTambahan['email'] ?? ''));
+                if ($emailTambahan !== '' && filter_var($emailTambahan, FILTER_VALIDATE_EMAIL)) {
+                    return $emailTambahan;
+                }
+            } catch (\Throwable $e) {
+                log_message('error', 'Gagal cek email data tambahan: ' . $e->getMessage());
+            }
+        }
+
+        // 0. Gmail yang diisi mahasiswa pada pengajuan SKL (B-21b)
+        $emailPengajuan = trim((string) ($pengajuan['email'] ?? ''));
+        if ($emailPengajuan !== '' && filter_var($emailPengajuan, FILTER_VALIDATE_EMAIL)) {
+            return $emailPengajuan;
+        }
+
+        if ($npm === '') {
+            return null;
+        }
+
+        // 1. Cadangan: biodata pendaftaran wisuda (data lama sebelum isian email pengajuan ada)
         try {
             $pendaftaranModel = new PendaftaranWisudaModel();
             $pendaftaran = $pendaftaranModel->getByNpm($npm);
@@ -1090,12 +1226,21 @@ class SklController extends BaseController
     }
 
     /**
-     * Kirim email pemberitahuan SKL resmi ke mahasiswa (pemberitahuan saja tanpa lampiran berkas)
+     * B-51: Kirim email pemberitahuan keputusan pengajuan SKL (disetujui / ditolak beserta komentar perbaikan)
      */
-    private function kirimNotifikasiEmailSkl(array $pengajuan, string $tglTerbit, string $catatan, ?string $filePath = null): array
+    protected function kirimNotifikasiKeputusanSkl(array $pengajuan, string $status, string $catatan = ''): array
     {
-        $npm = (string) ($pengajuan['npm'] ?? '');
-        $emailTujuan = $this->cariEmailMahasiswa($npm);
+        $status = strtolower(trim($status));
+        if (! in_array($status, ['disetujui', 'ditolak'], true)) {
+            return [
+                'status'  => false,
+                'message' => 'Status keputusan tidak memerlukan notifikasi email.',
+                'email'   => null,
+            ];
+        }
+
+        $npm         = (string) ($pengajuan['npm'] ?? '');
+        $emailTujuan = $this->cariEmailMahasiswa($npm, $pengajuan);
 
         if (empty($emailTujuan)) {
             return [
@@ -1106,12 +1251,75 @@ class SklController extends BaseController
         }
 
         try {
-            $namaProdi = '-';
-            if (! empty($pengajuan['id_prodi'])) {
-                $prodiModel = new ProgramStudiModel();
-                $prodi = $prodiModel->find($pengajuan['id_prodi']);
-                $namaProdi = $prodi['nama'] ?? '-';
+            $namaProdi = $this->resolveNamaProdi($pengajuan);
+
+            $emailData = [
+                'nama'          => $pengajuan['nama'] ?? 'Mahasiswa',
+                'npm'           => $npm,
+                'prodi'         => $namaProdi,
+                'status'        => $status,
+                'tgl_keputusan' => date('d F Y'),
+                'catatan'       => $catatan,
+            ];
+
+            $pesanHtml = view('emails/notifikasi_keputusan_skl', $emailData);
+
+            $subject = $status === 'disetujui'
+                ? 'Pengajuan SKL Disetujui - ' . ($pengajuan['nama'] ?? $npm)
+                : 'Pengajuan SKL Ditolak (Perlu Perbaikan) - ' . ($pengajuan['nama'] ?? $npm);
+
+            $email = \Config\Services::email();
+            $email->clear(true);
+            $emailConfig   = config('Email');
+            $pengirimEmail = ! empty($emailConfig->fromEmail) ? $emailConfig->fromEmail : (! empty($emailConfig->SMTPUser) ? $emailConfig->SMTPUser : 'no-reply@yarsi.ac.id');
+            $email->setFrom($pengirimEmail, 'Layanan SKL The Graduate');
+            $email->setTo($emailTujuan);
+            $email->setSubject($subject);
+            $email->setMessage($pesanHtml);
+
+            if (! $email->send()) {
+                $debugInfo = $email->printDebugger(['headers']);
+                log_message('error', 'Gagal kirim email keputusan SKL (' . $status . ') ke ' . $emailTujuan . ': ' . print_r($debugInfo, true));
+                return [
+                    'status'  => false,
+                    'message' => 'Gagal mengirim email melalui SMTP.',
+                    'email'   => $emailTujuan,
+                ];
             }
+
+            return [
+                'status'  => true,
+                'message' => 'Email keputusan berhasil dikirim.',
+                'email'   => $emailTujuan,
+            ];
+        } catch (\Throwable $e) {
+            log_message('error', 'Exception saat kirim email keputusan SKL: ' . $e->getMessage());
+            return [
+                'status'  => false,
+                'message' => 'Gagal mengirim email notifikasi keputusan SKL.',
+                'email'   => $emailTujuan,
+            ];
+        }
+    }
+
+    /**
+     * Kirim email pemberitahuan SKL resmi ke mahasiswa (pemberitahuan saja tanpa lampiran berkas)
+     */
+    private function kirimNotifikasiEmailSkl(array $pengajuan, string $tglTerbit, string $catatan, ?string $filePath = null): array
+    {
+        $npm = (string) ($pengajuan['npm'] ?? '');
+        $emailTujuan = $this->cariEmailMahasiswa($npm, $pengajuan);
+
+        if (empty($emailTujuan)) {
+            return [
+                'status'  => false,
+                'message' => 'Email mahasiswa tidak ditemukan di database.',
+                'email'   => null,
+            ];
+        }
+
+        try {
+            $namaProdi = $this->resolveNamaProdi($pengajuan);
 
             $emailData = [
                 'nama'       => $pengajuan['nama'] ?? 'Mahasiswa',
@@ -1216,7 +1424,13 @@ class SklController extends BaseController
         }
 
         $mime = mime_content_type($filePath) ?: 'application/pdf';
-        $downloadName = 'SKL_Resmi_' . $pengajuan['npm'] . '_' . url_title($pengajuan['nama'], '_', true) . '.' . pathinfo($filePath, PATHINFO_EXTENSION);
+        $waktuKirim   = strtotime((string) ($pengajuan['dikirim_pada'] ?? '')) ?: (int) filemtime($filePath);
+        $downloadName = GraduateInputValidator::sklResmiFileName(
+            (string) $pengajuan['npm'],
+            $pengajuan['nama'] ?? null,
+            $waktuKirim,
+            (string) pathinfo($filePath, PATHINFO_EXTENSION)
+        );
 
         return $this->response
             ->setHeader('Content-Type', $mime)
@@ -1234,38 +1448,54 @@ class SklController extends BaseController
             return redirect()->to(base_url('auth/login'));
         }
 
+        $roles    = PortalRouter::normalizeRoles($userData);
+        $isStaff  = AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'fakultas']);
         $fileName = basename((string) $fileName);
-        $filePath = GraduateInputValidator::resolveGraduateUploadPath('skl', $fileName);
 
-        if ($filePath === null) {
-            return $this->response->setStatusCode(404)->setBody('File tidak ditemukan di server.');
+        if ($fileName === '' || preg_match('/[^a-zA-Z0-9_\.-]/', $fileName)) {
+            return $isStaff
+                ? $this->response->setStatusCode(404)->setBody('File tidak ditemukan di server.')
+                : AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
         }
 
-        // Keamanan: Tendik/Staf/Admin/Fakultas boleh melihat, Mahasiswa hanya berkas miliknya sendiri
-        $roles   = PortalRouter::normalizeRoles($userData);
-        $isStaff = AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'fakultas']);
+        // Pemetaan nama berkas -> pemilik selalu diambil dari database.
+        $berkasRow = $this->berkasModel->where('nama_file', $fileName)->first();
 
+        // Keamanan (tolak secara bawaan): Tendik/Staf/Admin/Fakultas boleh melihat semua berkas,
+        // Mahasiswa hanya berkas yang tercatat atas NPM-nya sendiri. Otorisasi diperiksa sebelum
+        // keberadaan berkas agar mahasiswa lain tidak dapat menebak berkas yang ada (403, bukan 404).
         if (! $isStaff) {
             if (! in_array('mahasiswa', $roles, true)) {
                 return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
             }
 
             $npm = TracerStudyGate::resolveNpm($userData);
+            if ($npm === '' || $berkasRow === null || (string) ($berkasRow['npm'] ?? '') !== $npm) {
+                return AccessControl::forbiddenResponse($this->request, 'Anda tidak memiliki hak untuk melihat berkas ini.', $roles);
+            }
+
             if (! TracerStudyGate::hasCompletedTracerAwal($npm)) {
                 return AccessControl::forbiddenResponse($this->request, 'Silakan isi Tracer Study Awal terlebih dahulu sebelum mengakses berkas SKL.', $roles);
             }
-
-            $berkasRow = $this->berkasModel->where('nama_file', $fileName)->first();
-            if ($berkasRow && (string) ($berkasRow['npm'] ?? '') !== $npm) {
-                return AccessControl::forbiddenResponse($this->request, 'Anda tidak memiliki hak untuk melihat berkas ini.', $roles);
-            }
         }
+
+        $filePath = GraduateInputValidator::resolveGraduateUploadPath('skl', $fileName);
+        if ($filePath === null) {
+            return $this->response->setStatusCode(404)->setBody('File tidak ditemukan di server.');
+        }
+
+        // Nama tampilan yang terbaca, walaupun nama simpanannya acak.
+        $ext         = strtolower((string) pathinfo($filePath, PATHINFO_EXTENSION));
+        $displayName = $berkasRow !== null
+            ? 'SKL_' . preg_replace('/[^0-9]/', '', (string) $berkasRow['npm']) . '_'
+                . GraduateInputValidator::fileNameSlug($berkasRow['nama_persyaratan'] ?? null) . '.' . $ext
+            : $fileName;
 
         $mime = mime_content_type($filePath) ?: 'application/pdf';
 
         return $this->response
             ->setHeader('Content-Type', $mime)
-            ->setHeader('Content-Disposition', 'inline; filename="' . $fileName . '"')
+            ->setHeader('Content-Disposition', 'inline; filename="' . $displayName . '"')
             ->setBody((string) file_get_contents($filePath));
     }
 

@@ -267,10 +267,11 @@ class Rbac extends BaseConfig
             'pengambilanijazahverifikasi' => ['admin', 'tendik', 'staf'],
             'previewberkas'               => ['mahasiswa', 'alumni', 'admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi'],
         ],
-        // B-47: status ijazah per lulusan; hanya Staf yang dapat mengubah.
+        // B-47 & B-57: status ijazah per lulusan & pengaturan info pengambilan per periode; hanya Staf yang dapat mengubah.
         'statusijazahcontroller' => [
-            'index'  => ['admin', 'tendik', 'staf', 'fakultas'],
-            'simpan' => ['admin', 'tendik', 'staf'],
+            'index'                 => ['admin', 'tendik', 'staf', 'fakultas'],
+            'simpan'                => ['admin', 'tendik', 'staf'],
+            'simpaninfopengambilan' => ['admin', 'tendik', 'staf'],
         ],
         'pendaftaranwisudacontroller' => [
             '*'                           => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],

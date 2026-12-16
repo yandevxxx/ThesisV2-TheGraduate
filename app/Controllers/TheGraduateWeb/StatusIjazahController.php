@@ -5,7 +5,9 @@ namespace App\Controllers\TheGraduateWeb;
 use App\Controllers\BaseController;
 use App\Libraries\AccessControl;
 use App\Libraries\PortalRouter;
+use App\Models\InfoPengambilanIjazahModel;
 use App\Models\PengambilanIjazahModel;
+use App\Models\SemesterGraduateModel;
 use App\Models\StatusIjazahModel;
 
 /**
@@ -62,15 +64,25 @@ class StatusIjazahController extends BaseController
             return mb_strpos($haystack, mb_strtolower($kataCari, 'UTF-8'), 0, 'UTF-8') !== false;
         }));
 
+        $daftarPeriode      = self::daftarPeriode($lulusan);
+        $infoPengambilanMap = (new InfoPengambilanIjazahModel())->mapAll();
+        $selectedPeriode    = trim((string) ($this->request->getGet('periode') ?? ''));
+        if ($selectedPeriode === '' || ! isset($daftarPeriode[$selectedPeriode])) {
+            $selectedPeriode = $this->resolveDefaultPeriode($daftarPeriode);
+        }
+
         return view('The-Graduate-Web/admin_tendik/status_ijazah', [
-            'title'        => 'Status Ijazah',
-            'user'         => $userData,
-            'role'         => $roles,
-            'lulusanList'  => $filtered,
-            'stats'        => $stats,
-            'filterStatus' => $filterStatus,
-            'kataCari'     => $kataCari,
-            'canUbah'      => AccessControl::hasAnyRole($roles, self::ROLE_UBAH),
+            'title'              => 'Status Ijazah',
+            'user'               => $userData,
+            'role'               => $roles,
+            'lulusanList'        => $filtered,
+            'stats'              => $stats,
+            'filterStatus'       => $filterStatus,
+            'kataCari'           => $kataCari,
+            'canUbah'            => AccessControl::hasAnyRole($roles, self::ROLE_UBAH),
+            'daftarPeriode'      => $daftarPeriode,
+            'selectedPeriode'    => $selectedPeriode,
+            'infoPengambilanMap' => $infoPengambilanMap,
         ]);
     }
 
@@ -122,13 +134,88 @@ class StatusIjazahController extends BaseController
             return $this->gagal('error', 'Gagal Menyimpan', 'Terjadi kesalahan sistem saat menyimpan status ijazah. Silakan coba lagi.');
         }
 
+        $pesanTeks = 'Status ijazah ' . $lulusan['nama'] . ' kini "' . StatusIjazahModel::label($status) . '".';
+
+        // B-57: kirim notifikasi email otomatis ke Gmail mahasiswa saat status diubah menjadi "Siap Diambil".
+        if ($status === StatusIjazahModel::SIAP_DIAMBIL) {
+            $emailResult = $this->kirimNotifikasiIjazahSiapDiambil($lulusan);
+            if (! empty($emailResult['status'])) {
+                $pesanTeks .= ' Notifikasi email telah dikirim ke ' . $emailResult['email'] . '.';
+            } elseif (! empty($emailResult['email'])) {
+                $pesanTeks .= ' (Catatan: Notifikasi email ke ' . $emailResult['email'] . ' gagal dikirim.)';
+            }
+        }
+
         session()->setFlashdata('message', [
             'icon'  => 'success',
             'title' => 'Status Ijazah Dicatat',
-            'text'  => 'Status ijazah ' . $lulusan['nama'] . ' kini "' . StatusIjazahModel::label($status) . '".',
+            'text'  => $pesanTeks,
         ]);
 
         return redirect()->to(base_url(self::ROUTE));
+    }
+
+    /**
+     * B-57 - Staf menginput / memperbarui lokasi, jadwal pengambilan, dan dokumen yang harus dibawa
+     * untuk setiap periode (semester).
+     */
+    public function simpanInfoPengambilan()
+    {
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $roles = PortalRouter::normalizeRoles($userData);
+        if (! AccessControl::hasAnyRole($roles, self::ROLE_UBAH)) {
+            return AccessControl::forbiddenResponse($this->request, 'Hanya Staf yang dapat mengubah informasi pengambilan ijazah.', $roles);
+        }
+
+        $kodeSemester = trim((string) $this->request->getPost('kode_semester'));
+        $lokasi       = trim((string) $this->request->getPost('lokasi'));
+        $jadwal       = trim((string) $this->request->getPost('jadwal_pengambilan'));
+        $dokumen      = trim((string) $this->request->getPost('dokumen_dibawa'));
+
+        if ($kodeSemester === '' || mb_strlen($kodeSemester, 'UTF-8') > 50 || preg_match('/[\x00-\x1F\x7F]/', $kodeSemester)) {
+            return $this->gagal('warning', 'Periode Tidak Valid', 'Silakan pilih periode semester yang valid.');
+        }
+
+        if ($lokasi === '' || mb_strlen($lokasi, 'UTF-8') > 255 || preg_match('/[\x00-\x1F\x7F]/', $lokasi)) {
+            return $this->gagal('warning', 'Lokasi Wajib Diisi', 'Harap isi lokasi pengambilan ijazah (maks. 255 karakter).', $kodeSemester);
+        }
+
+        if ($jadwal === '' || mb_strlen($jadwal, 'UTF-8') > 2000 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $jadwal)) {
+            return $this->gagal('warning', 'Jadwal Pengambilan Wajib Diisi', 'Harap isi jadwal pengambilan ijazah (maks. 2000 karakter).', $kodeSemester);
+        }
+
+        if ($dokumen === '' || mb_strlen($dokumen, 'UTF-8') > 2000 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $dokumen)) {
+            return $this->gagal('warning', 'Dokumen Wajib Diisi', 'Harap isi daftar dokumen yang harus dibawa (maks. 2000 karakter).', $kodeSemester);
+        }
+
+        $stafId   = isset($userData['id']) && is_numeric($userData['id']) ? (int) $userData['id'] : null;
+        $stafNama = trim((string) ($userData['nama'] ?? '')) ?: trim((string) ($userData['username'] ?? '')) ?: 'Staf';
+
+        try {
+            $infoModel = new InfoPengambilanIjazahModel();
+            if (! $infoModel->tabelTersedia()) {
+                return $this->gagal('error', 'Tabel Belum Tersedia', 'Tabel info_pengambilan_ijazah belum tersedia. Jalankan migrasi terlebih dahulu.', $kodeSemester);
+            }
+
+            $infoModel->simpanPeriode($kodeSemester, $lokasi, $jadwal, $dokumen, $stafId, $stafNama);
+        } catch (\Throwable $e) {
+            log_message('error', '[StatusIjazah::simpanInfoPengambilan] Gagal simpan periode ' . $kodeSemester . ': ' . $e->getMessage());
+
+            return $this->gagal('error', 'Gagal Menyimpan', 'Terjadi kesalahan sistem saat menyimpan informasi pengambilan ijazah.', $kodeSemester);
+        }
+
+        $labelPeriode = SemesterGraduateModel::formatNama(null, $kodeSemester);
+        session()->setFlashdata('message', [
+            'icon'  => 'success',
+            'title' => 'Info Pengambilan Ijazah Disimpan',
+            'text'  => 'Lokasi, jadwal pengambilan, dan dokumen untuk periode ' . $labelPeriode . ' berhasil diperbarui.',
+        ]);
+
+        return redirect()->to(base_url(self::ROUTE . '?periode=' . rawurlencode($kodeSemester)));
     }
 
     /**
@@ -196,10 +283,244 @@ class StatusIjazahController extends BaseController
         return $hasil;
     }
 
-    private function gagal(string $icon, string $judul, string $pesan)
+    /**
+     * B-57 - Kirim email notifikasi "Ijazah Siap Diambil" ke Gmail mahasiswa
+     * dengan lokasi, jadwal pengambilan, dan dokumen yang harus dibawa sesuai periode yang berlaku.
+     *
+     * @return array{status: bool, message: string, email: string|null}
+     */
+    protected function kirimNotifikasiIjazahSiapDiambil(array $lulusan): array
+    {
+        $emailTujuan = $this->resolveEmailMahasiswa($lulusan);
+        if ($emailTujuan === null) {
+            return [
+                'status'  => false,
+                'message' => 'Email mahasiswa tidak ditemukan.',
+                'email'   => null,
+            ];
+        }
+
+        $nama         = (string) ($lulusan['nama'] ?? 'Mahasiswa');
+        $npm          = (string) ($lulusan['npm'] ?? '-');
+        $prodi        = (string) ($lulusan['prodi'] ?? '-');
+        $kodeSemester = trim((string) ($lulusan['kode_semester'] ?? ''));
+
+        $infoPengambilan = (new InfoPengambilanIjazahModel())->resolveUntukPeriode($kodeSemester);
+        $periodeKode     = trim((string) ($infoPengambilan['kode_semester'] ?? $kodeSemester));
+        $periodeLabel    = $this->resolveLabelPeriode($periodeKode);
+
+        try {
+            $pesanHtml = view('emails/notifikasi_ijazah_siap_diambil', [
+                'nama'               => $nama,
+                'npm'                => $npm,
+                'prodi'              => $prodi,
+                'periode_label'      => $periodeLabel,
+                'tgl_notifikasi'     => date('d F Y'),
+                'lokasi'             => (string) ($infoPengambilan['lokasi'] ?? ''),
+                'jadwal_pengambilan' => (string) ($infoPengambilan['jadwal_pengambilan'] ?? ''),
+                'dokumen_dibawa'     => (string) ($infoPengambilan['dokumen_dibawa'] ?? ''),
+            ]);
+
+            $subject = 'Ijazah Anda Siap Diambil - ' . $nama;
+
+            $email         = \Config\Services::email();
+            $email->clear(true);
+            $emailConfig   = config('Email');
+            $pengirimEmail = ! empty($emailConfig->fromEmail)
+                ? $emailConfig->fromEmail
+                : (! empty($emailConfig->SMTPUser) ? $emailConfig->SMTPUser : 'no-reply@yarsi.ac.id');
+
+            $email->setFrom($pengirimEmail, 'Layanan Pengambilan Ijazah The Graduate');
+            $email->setTo($emailTujuan);
+            $email->setSubject($subject);
+            $email->setMessage($pesanHtml);
+
+            if (! $email->send()) {
+                log_message('error', '[IjazahSiapDiambil] Gagal kirim email ke ' . $emailTujuan);
+
+                return [
+                    'status'  => false,
+                    'message' => 'Gagal mengirim email melalui SMTP.',
+                    'email'   => $emailTujuan,
+                ];
+            }
+
+            return [
+                'status'  => true,
+                'message' => 'Email notifikasi ijazah siap diambil berhasil dikirim.',
+                'email'   => $emailTujuan,
+            ];
+        } catch (\Throwable $e) {
+            log_message('error', '[IjazahSiapDiambil] Exception kirim email ke ' . $emailTujuan . ': ' . $e->getMessage());
+
+            return [
+                'status'  => false,
+                'message' => 'Gagal mengirim email notifikasi ijazah siap diambil.',
+                'email'   => $emailTujuan,
+            ];
+        }
+    }
+
+    /**
+     * Cari alamat email terbaru wisudawan/alumni
+     * (prioritas: Data Tambahan B-32 -> Pengajuan SKL -> Pendaftaran Wisuda -> Mahasiswa -> Akun).
+     */
+    protected function resolveEmailMahasiswa(array $lulusan): ?string
+    {
+        $npm = trim((string) ($lulusan['npm'] ?? ''));
+        $db  = \Config\Database::connect();
+
+        if ($npm !== '') {
+            try {
+                if ($db->tableExists('data_tambahan_mahasiswa')) {
+                    $dt    = $db->table('data_tambahan_mahasiswa')->where('npm', $npm)->get()->getRowArray();
+                    $email = trim((string) ($dt['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            try {
+                if ($db->tableExists('pengajuan_skl') && $db->fieldExists('email', 'pengajuan_skl')) {
+                    $skl   = $db->table('pengajuan_skl')->where('npm', $npm)->orderBy('id', 'DESC')->get()->getRowArray();
+                    $email = trim((string) ($skl['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            try {
+                if ($db->tableExists('pendaftaran_wisuda') && $db->fieldExists('email', 'pendaftaran_wisuda')) {
+                    $pw    = $db->table('pendaftaran_wisuda')->where('npm', $npm)->orderBy('id', 'DESC')->get()->getRowArray();
+                    $email = trim((string) ($pw['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            try {
+                if ($db->tableExists('mahasiswa')) {
+                    $mhs   = $db->table('mahasiswa')->where('npm', $npm)->get()->getRowArray();
+                    $email = trim((string) ($mhs['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            try {
+                if ($db->tableExists('akun')) {
+                    $akun  = $db->table('akun')->where('username', $npm)->get()->getRowArray();
+                    $email = trim((string) ($akun['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Kumpulkan daftar periode (semester) dari semester_graduate dan data lulusan.
+     *
+     * @param array[] $lulusan
+     *
+     * @return array<string, array{kode: string, label: string, aktif: bool}>
+     */
+    private static function daftarPeriode(array $lulusan): array
+    {
+        $db      = \Config\Database::connect();
+        $periode = [];
+
+        try {
+            if ($db->tableExists('semester_graduate')) {
+                $semList = (new SemesterGraduateModel())->orderBy('kode', 'DESC')->findAll();
+                foreach ($semList as $sem) {
+                    $kode = trim((string) ($sem['kode'] ?? ''));
+                    if ($kode === '') {
+                        continue;
+                    }
+                    $periode[$kode] = [
+                        'kode'  => $kode,
+                        'label' => SemesterGraduateModel::formatNama($sem['nama'] ?? null, $kode),
+                        'aktif' => strtoupper((string) ($sem['status'] ?? '')) === 'AKTIF',
+                    ];
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        foreach ($lulusan as $row) {
+            $kode = trim((string) ($row['kode_semester'] ?? ''));
+            if ($kode !== '' && ! isset($periode[$kode])) {
+                $periode[$kode] = [
+                    'kode'  => $kode,
+                    'label' => SemesterGraduateModel::formatNama(null, $kode),
+                    'aktif' => false,
+                ];
+            }
+        }
+
+        krsort($periode);
+
+        return $periode;
+    }
+
+    /**
+     * @param array<string, array{kode: string, label: string, aktif: bool}> $daftarPeriode
+     */
+    private function resolveDefaultPeriode(array $daftarPeriode): string
+    {
+        foreach ($daftarPeriode as $kode => $item) {
+            if (! empty($item['aktif'])) {
+                return (string) $kode;
+            }
+        }
+
+        $keys = array_keys($daftarPeriode);
+
+        return isset($keys[0]) ? (string) $keys[0] : '';
+    }
+
+    private function resolveLabelPeriode(string $kodeSemester): string
+    {
+        if ($kodeSemester === '') {
+            return '-';
+        }
+
+        $db = \Config\Database::connect();
+        try {
+            if ($db->tableExists('semester_graduate')) {
+                $sem = (new SemesterGraduateModel())->find($kodeSemester);
+                if (is_array($sem)) {
+                    return SemesterGraduateModel::formatNama($sem['nama'] ?? null, $kodeSemester);
+                }
+            }
+        } catch (\Throwable $e) {
+        }
+
+        return SemesterGraduateModel::formatNama(null, $kodeSemester);
+    }
+
+    private function gagal(string $icon, string $judul, string $pesan, ?string $periode = null)
     {
         session()->setFlashdata('message', ['icon' => $icon, 'title' => $judul, 'text' => $pesan]);
 
-        return redirect()->to(base_url(self::ROUTE));
+        $url = self::ROUTE;
+        if ($periode !== null && trim($periode) !== '') {
+            $url .= '?periode=' . rawurlencode(trim($periode));
+        }
+
+        return redirect()->to(base_url($url));
     }
 }

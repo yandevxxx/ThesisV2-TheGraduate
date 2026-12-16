@@ -123,7 +123,7 @@ $formatDateTime = static function (?string $dt): string {
                         <th>Program Studi</th>
                         <th class="text-center text-nowrap" style="width: 130px;">Tgl Pengambilan</th>
                         <th>Penerima</th>
-                        <th class="text-center text-nowrap" style="width: 110px;">Berkas</th>
+                        <th class="text-center text-nowrap" style="width: 110px;">Berkas SKL</th>
                         <th class="text-center text-nowrap" style="width: 145px;">Status</th>
                         <th class="text-center text-nowrap" style="width: 120px;">Aksi</th>
                     </tr>
@@ -257,7 +257,7 @@ $formatDateTime = static function (?string $dt): string {
                             </td>
                         </tr>
                         <tr>
-                            <th class="bg-light">Berkas Diunggah</th>
+                            <th class="bg-light">Berkas SKL</th>
                             <td>
                                 <a href="#" target="_blank" id="detFileLink" class="btn btn-sm btn-outline-info d-none">
                                     <i class="fas fa-external-link-alt mr-1"></i> Buka Berkas di Tab Baru

@@ -143,7 +143,7 @@ class PengambilanIjazahController extends BaseController
             return redirect()->to(base_url('graduate/pengambilan_ijazah'));
         }
 
-        $jenisBerkas = 'HARDCOVER_SKL';
+        $jenisBerkas = 'SKL';
 
         // Validasi tanggal pengambilan (wajib)
         $tglCheck = GraduateInputValidator::validateDate(
@@ -182,17 +182,17 @@ class PengambilanIjazahController extends BaseController
             $hubunganPenerima = $rawHub !== '' ? $rawHub : null;
         }
 
-        // Validasi unggahan berkas Hardcover / SKL (wajib pada pengajuan baru; opsional saat perbaikan bila berkas lama sudah ada)
+        // Validasi unggahan berkas SKL (wajib pada pengajuan baru; opsional saat perbaikan bila berkas lama sudah ada)
         $file          = $this->request->getFile('file_berkas');
         $hasNewFile    = ($file !== null && $file->getError() !== UPLOAD_ERR_NO_FILE);
         $savedFileName = $existing['file_berkas'] ?? '';
 
         if (! $hasNewFile && $savedFileName === '') {
-            return $this->rejectInput('Berkas Wajib Diunggah', 'Harap unggah berkas bukti Hardcover / SKL (PDF, JPG, atau PNG maks. 5 MB) sebelum mengirim form.');
+            return $this->rejectInput('Berkas Wajib Diunggah', 'Harap unggah berkas SKL (PDF, JPG, atau PNG maks. 5 MB) sebelum mengirim form.');
         }
 
         if ($hasNewFile) {
-            $fileCheck = GraduateInputValidator::validateUploadedFile($file, ['pdf', 'jpg', 'jpeg', 'png'], 5120, 'Berkas Hardcover / SKL');
+            $fileCheck = GraduateInputValidator::validateUploadedFile($file, ['pdf', 'jpg', 'jpeg', 'png'], 5120, 'Berkas SKL');
             if (! $fileCheck['valid']) {
                 return $this->rejectInput('Berkas Ditolak', (string) $fileCheck['error']);
             }
@@ -454,18 +454,34 @@ class PengambilanIjazahController extends BaseController
                 'diverifikasi_pada' => date('Y-m-d H:i:s'),
             ]);
 
+            $emailResult = $this->kirimNotifikasiKeputusanIjazah($row, $statusBaru, $catatan);
+
             $namaMhs = (string) ($row['nama'] ?? $row['npm'] ?? 'Mahasiswa');
             if ($statusBaru === 'DISETUJUI') {
+                $pesanTeks = "Form pengambilan ijazah milik {$namaMhs} telah disetujui.";
+                if (! empty($emailResult['status'])) {
+                    $pesanTeks .= ' Notifikasi keputusan telah dikirimkan ke email ' . $emailResult['email'] . '.';
+                } elseif (! empty($emailResult['email'])) {
+                    $pesanTeks .= ' (Catatan: Notifikasi email ke ' . $emailResult['email'] . ' gagal dikirim.)';
+                }
+
                 session()->setFlashdata('message', [
                     'icon'  => 'success',
                     'title' => 'Form Pengambilan Ijazah Disetujui',
-                    'text'  => "Form pengambilan ijazah milik {$namaMhs} telah disetujui.",
+                    'text'  => $pesanTeks,
                 ]);
             } else {
+                $pesanTeks = "Form pengambilan ijazah milik {$namaMhs} telah ditolak dengan alasan yang dicatat.";
+                if (! empty($emailResult['status'])) {
+                    $pesanTeks .= ' Notifikasi keputusan telah dikirimkan ke email ' . $emailResult['email'] . '.';
+                } elseif (! empty($emailResult['email'])) {
+                    $pesanTeks .= ' (Catatan: Notifikasi email ke ' . $emailResult['email'] . ' gagal dikirim.)';
+                }
+
                 session()->setFlashdata('message', [
                     'icon'  => 'info',
                     'title' => 'Form Pengambilan Ijazah Ditolak',
-                    'text'  => "Form pengambilan ijazah milik {$namaMhs} telah ditolak dengan alasan yang dicatat.",
+                    'text'  => $pesanTeks,
                 ]);
             }
         } catch (\Throwable $e) {
@@ -481,7 +497,7 @@ class PengambilanIjazahController extends BaseController
     }
 
     /**
-     * Pratinjau aman berkas Hardcover / SKL pengambilan ijazah.
+     * Pratinjau aman berkas SKL pengambilan ijazah.
      */
     public function previewBerkas($fileName = null)
     {
@@ -512,6 +528,162 @@ class PengambilanIjazahController extends BaseController
             ->setHeader('Content-Type', $mime)
             ->setHeader('Content-Disposition', 'inline; filename="' . $fileName . '"')
             ->setBody((string) file_get_contents($filePath));
+    }
+
+    /**
+     * Kirim notifikasi email keputusan verifikasi pengambilan ijazah (DISETUJUI / DITOLAK)
+     * ke Gmail mahasiswa/alumni (prioritas Data Tambahan B-32).
+     *
+     * @return array{status: bool, message: string, email: string|null}
+     */
+    protected function kirimNotifikasiKeputusanIjazah(array $pengajuan, string $status, string $catatan = ''): array
+    {
+        $status = strtoupper(trim($status));
+        if (! in_array($status, ['DISETUJUI', 'DITOLAK'], true)) {
+            return [
+                'status'  => false,
+                'message' => 'Status keputusan tidak memerlukan notifikasi email.',
+                'email'   => null,
+            ];
+        }
+
+        $emailTujuan = $this->resolveEmailMahasiswa($pengajuan);
+        if ($emailTujuan === null) {
+            return [
+                'status'  => false,
+                'message' => 'Email mahasiswa tidak ditemukan.',
+                'email'   => null,
+            ];
+        }
+
+        $nama = (string) ($pengajuan['nama'] ?? 'Mahasiswa');
+        $npm  = (string) ($pengajuan['npm'] ?? '-');
+
+        $tglPengambilanRaw = (string) ($pengajuan['tanggal_pengambilan'] ?? '');
+        $tsPengambilan     = $tglPengambilanRaw !== '' ? strtotime($tglPengambilanRaw) : false;
+        $tglPengambilan    = ($tsPengambilan !== false && $tsPengambilan > 0) ? date('d/m/Y', $tsPengambilan) : '-';
+
+        try {
+            $pesanHtml = view('emails/notifikasi_keputusan_pengambilan_ijazah', [
+                'nama'              => $nama,
+                'npm'               => $npm,
+                'prodi'             => (string) ($pengajuan['prodi'] ?? '-'),
+                'tgl_pengambilan'   => $tglPengambilan,
+                'jenis_penerima'    => (string) ($pengajuan['jenis_penerima'] ?? 'DIRI_SENDIRI'),
+                'nama_penerima'     => (string) ($pengajuan['nama_penerima'] ?? '-'),
+                'hubungan_penerima' => (string) ($pengajuan['hubungan_penerima'] ?? ''),
+                'status'            => $status,
+                'tgl_keputusan'     => date('d F Y'),
+                'catatan'           => $catatan,
+            ]);
+
+            $subject = $status === 'DISETUJUI'
+                ? 'Form Pengambilan Ijazah Disetujui - ' . $nama
+                : 'Form Pengambilan Ijazah Ditolak (Perlu Perbaikan) - ' . $nama;
+
+            $email         = \Config\Services::email();
+            $email->clear(true);
+            $emailConfig   = config('Email');
+            $pengirimEmail = ! empty($emailConfig->fromEmail)
+                ? $emailConfig->fromEmail
+                : (! empty($emailConfig->SMTPUser) ? $emailConfig->SMTPUser : 'no-reply@yarsi.ac.id');
+
+            $email->setFrom($pengirimEmail, 'Layanan Pengambilan Ijazah The Graduate');
+            $email->setTo($emailTujuan);
+            $email->setSubject($subject);
+            $email->setMessage($pesanHtml);
+
+            if (! $email->send()) {
+                log_message('error', '[KeputusanPengambilanIjazah] Gagal kirim email (' . $status . ') ke ' . $emailTujuan);
+                return [
+                    'status'  => false,
+                    'message' => 'Gagal mengirim email melalui SMTP.',
+                    'email'   => $emailTujuan,
+                ];
+            }
+
+            return [
+                'status'  => true,
+                'message' => 'Email keputusan pengambilan ijazah berhasil dikirim.',
+                'email'   => $emailTujuan,
+            ];
+        } catch (\Throwable $e) {
+            log_message('error', '[KeputusanPengambilanIjazah] Exception kirim email ke ' . $emailTujuan . ': ' . $e->getMessage());
+            return [
+                'status'  => false,
+                'message' => 'Gagal mengirim email notifikasi keputusan pengambilan ijazah.',
+                'email'   => $emailTujuan,
+            ];
+        }
+    }
+
+    /**
+     * Cari alamat email terbaru wisudawan/alumni
+     * (prioritas: Data Tambahan B-32 -> Pengajuan SKL -> Pendaftaran Wisuda -> Mahasiswa -> Akun).
+     */
+    protected function resolveEmailMahasiswa(array $pengajuan): ?string
+    {
+        $npm = trim((string) ($pengajuan['npm'] ?? ''));
+        $db  = \Config\Database::connect();
+
+        if ($npm !== '') {
+            try {
+                if ($db->tableExists('data_tambahan_mahasiswa')) {
+                    $dt    = $db->table('data_tambahan_mahasiswa')->where('npm', $npm)->get()->getRowArray();
+                    $email = trim((string) ($dt['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            try {
+                if ($db->tableExists('pengajuan_skl') && $db->fieldExists('email', 'pengajuan_skl')) {
+                    $skl   = $db->table('pengajuan_skl')->where('npm', $npm)->orderBy('id', 'DESC')->get()->getRowArray();
+                    $email = trim((string) ($skl['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            try {
+                if ($db->tableExists('pendaftaran_wisuda') && $db->fieldExists('email', 'pendaftaran_wisuda')) {
+                    $pw    = $db->table('pendaftaran_wisuda')->where('npm', $npm)->orderBy('id', 'DESC')->get()->getRowArray();
+                    $email = trim((string) ($pw['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            try {
+                if ($db->tableExists('mahasiswa')) {
+                    $mhs   = $db->table('mahasiswa')->where('npm', $npm)->get()->getRowArray();
+                    $email = trim((string) ($mhs['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+
+            try {
+                if ($db->tableExists('akun')) {
+                    $akun  = $db->table('akun')->where('username', $npm)->get()->getRowArray();
+                    $email = trim((string) ($akun['email'] ?? ''));
+                    if ($email !== '' && filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                        return $email;
+                    }
+                }
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return null;
     }
 
     private function rejectInput(string $title, string $text)

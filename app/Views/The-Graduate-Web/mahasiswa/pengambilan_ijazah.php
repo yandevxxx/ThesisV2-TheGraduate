@@ -109,7 +109,7 @@ $valHubungan       = old('hubungan_penerima', $pengajuan['hubungan_penerima'] ??
         <table class="table table-sm table-bordered mb-0">
             <tbody>
                 <tr>
-                    <th class="bg-light" style="width: 30%;">Berkas Hardcover / SKL</th>
+                    <th class="bg-light" style="width: 30%;">Berkas SKL</th>
                     <td>
                         <?php if (! empty($pengajuan['file_berkas'])): ?>
                             <a href="<?= base_url('graduate/pengambilan_ijazah/berkas/' . rawurlencode($pengajuan['file_berkas'])) ?>" target="_blank" class="btn btn-sm btn-outline-info">
@@ -151,14 +151,14 @@ $valHubungan       = old('hubungan_penerima', $pengajuan['hubungan_penerima'] ??
             <?= csrf_field() ?>
 
             <div class="form-row">
-                <!-- Unggah Berkas Hardcover / SKL -->
+                <!-- Unggah Berkas SKL -->
                 <div class="form-group col-md-7">
                     <label for="fileBerkas" class="font-weight-bold">
-                        Unggah Berkas Hardcover / SKL <span class="text-danger">*</span>
+                        Unggah Berkas SKL <span class="text-danger">*</span>
                     </label>
                     <div class="custom-file">
                         <input type="file" class="custom-file-input" id="fileBerkas" name="file_berkas" accept=".pdf,.jpg,.jpeg,.png" <?= empty($pengajuan['file_berkas']) ? 'required' : '' ?>>
-                        <label class="custom-file-label text-truncate" for="fileBerkas">Pilih berkas (PDF, JPG, PNG, maks. 5 MB)...</label>
+                        <label class="custom-file-label text-truncate" for="fileBerkas">Pilih berkas SKL (PDF, JPG, PNG, maks. 5 MB)...</label>
                     </div>
                     <?php if (! empty($pengajuan['file_berkas'])): ?>
                         <small class="form-text text-muted mt-1">
@@ -167,7 +167,7 @@ $valHubungan       = old('hubungan_penerima', $pengajuan['hubungan_penerima'] ??
                             (kosongkan jika tidak ingin mengganti berkas).
                         </small>
                     <?php else: ?>
-                        <small class="form-text text-muted">Unggah salah satu berkas (Hardcover atau SKL). Format: PDF, JPG, JPEG, PNG (maks. 5 MB).</small>
+                        <small class="form-text text-muted">Unggah berkas SKL (Surat Keterangan Lulus). Format: PDF, JPG, JPEG, PNG (maks. 5 MB).</small>
                     <?php endif; ?>
                 </div>
 

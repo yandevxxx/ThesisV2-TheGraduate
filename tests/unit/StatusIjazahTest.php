@@ -3,9 +3,11 @@
 namespace Tests\Unit;
 
 use App\Controllers\TheGraduateWeb\StatusIjazahController;
+use App\Database\Migrations\CreateInfoPengambilanIjazahTable;
 use App\Database\Migrations\CreatePengambilanIjazahTable;
 use App\Database\Migrations\CreateStatusIjazahTables;
 use App\Libraries\AccessControl;
+use App\Models\InfoPengambilanIjazahModel;
 use App\Models\StatusIjazahModel;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\RedirectResponse;
@@ -26,7 +28,7 @@ final class StatusIjazahTest extends CIUnitTestCase
     private const NPM_LULUSAN_FORM  = '2099000472';
     private const NPM_BELUM_LULUSAN = '2099000473';
 
-    private const TABLES = ['riwayat_status_ijazah', 'status_ijazah', 'pengambilan_ijazah', 'pendaftaran_wisuda'];
+    private const TABLES = ['info_pengambilan_ijazah', 'riwayat_status_ijazah', 'status_ijazah', 'pengambilan_ijazah', 'pendaftaran_wisuda'];
 
     protected function setUp(): void
     {
@@ -34,6 +36,7 @@ final class StatusIjazahTest extends CIUnitTestCase
 
         require_once APPPATH . 'Database/Migrations/2026-12-03-180000_CreatePengambilanIjazahTable.php';
         require_once APPPATH . 'Database/Migrations/2026-12-06-150000_CreateStatusIjazahTables.php';
+        require_once APPPATH . 'Database/Migrations/2026-12-16-200000_CreateInfoPengambilanIjazahTable.php';
 
         $forge = \Config\Database::forge();
         foreach (self::TABLES as $table) {
@@ -57,6 +60,7 @@ final class StatusIjazahTest extends CIUnitTestCase
         $db->resetDataCache();
         (new CreatePengambilanIjazahTable(\Config\Database::forge()))->up();
         (new CreateStatusIjazahTables(\Config\Database::forge()))->up();
+        (new CreateInfoPengambilanIjazahTable(\Config\Database::forge()))->up();
         $db->resetDataCache();
 
         $db->table('pendaftaran_wisuda')->insertBatch([
@@ -257,6 +261,97 @@ final class StatusIjazahTest extends CIUnitTestCase
         $this->assertSame('SIAP_DIAMBIL', $status['status']);
     }
 
+    public function testStafDapatMenginputDanMemperbaruiInfoPengambilanPerPeriode(): void
+    {
+        $this->assertTrue(AccessControl::canAccess('StatusIjazahController', 'simpanInfoPengambilan', ['tendik']));
+        $this->assertTrue(AccessControl::canAccess('StatusIjazahController', 'simpanInfoPengambilan', ['staf']));
+        $this->assertFalse(AccessControl::canAccess('StatusIjazahController', 'simpanInfoPengambilan', ['fakultas']));
+        $this->assertFalse(AccessControl::canAccess('StatusIjazahController', 'simpanInfoPengambilan', ['mahasiswa']));
+
+        $this->setActor(['tendik'], 'Staf Akademik');
+
+        // Input awal periode 2026-1
+        $res = $this->controller('post', [
+            'kode_semester'      => '2026-1',
+            'lokasi'             => 'Ruang Akademik Lantai 2',
+            'jadwal_pengambilan' => 'Senin - Jumat, 09.00 - 15.00 WIB',
+            'dokumen_dibawa'     => "1. KTP Asli\n2. SKL Asli",
+        ])->simpanInfoPengambilan();
+
+        $this->assertInstanceOf(RedirectResponse::class, $res);
+        $row = (new InfoPengambilanIjazahModel())->getByKodeSemester('2026-1');
+        $this->assertIsArray($row);
+        $this->assertSame('Ruang Akademik Lantai 2', $row['lokasi']);
+        $this->assertSame('Senin - Jumat, 09.00 - 15.00 WIB', $row['jadwal_pengambilan']);
+        $this->assertStringContainsString('SKL Asli', $row['dokumen_dibawa']);
+
+        // Perbarui periode yang sama
+        $this->controller('post', [
+            'kode_semester'      => '2026-1',
+            'lokasi'             => 'Loket Akademik Lantai 3',
+            'jadwal_pengambilan' => 'Senin - Kamis, 10.00 - 14.00 WIB',
+            'dokumen_dibawa'     => 'KTP Asli dan Berkas SKL',
+        ])->simpanInfoPengambilan();
+
+        $updated = (new InfoPengambilanIjazahModel())->getByKodeSemester('2026-1');
+        $this->assertSame('Loket Akademik Lantai 3', $updated['lokasi']);
+        $this->assertSame('Senin - Kamis, 10.00 - 14.00 WIB', $updated['jadwal_pengambilan']);
+        $this->assertSame('KTP Asli dan Berkas SKL', $updated['dokumen_dibawa']);
+    }
+
+    public function testEmailNotifikasiIjazahSiapDiambilMemuatLokasiJadwalDanDokumen(): void
+    {
+        $html = view('emails/notifikasi_ijazah_siap_diambil', [
+            'nama'               => 'Fajar Nugroho',
+            'npm'                => self::NPM_LULUSAN,
+            'prodi'              => 'Teknik Informatika',
+            'periode_label'      => 'Semester Ganjil 2026/2027',
+            'tgl_notifikasi'     => '16 December 2026',
+            'lokasi'             => 'Loket Akademik Lantai 3',
+            'jadwal_pengambilan' => 'Senin - Jumat, 09.00 - 15.00 WIB',
+            'dokumen_dibawa'     => "1. KTP Asli\n2. Berkas SKL Asli",
+        ]);
+
+        $this->assertStringContainsString('Ijazah Anda Sudah Siap Diambil', $html);
+        $this->assertStringContainsString('Loket Akademik Lantai 3', $html);
+        $this->assertStringContainsString('Senin - Jumat, 09.00 - 15.00 WIB', $html);
+        $this->assertStringContainsString('Berkas SKL Asli', $html);
+        $this->assertStringContainsString('Semester Ganjil 2026/2027', $html);
+
+        // T-42: Kasus info periode belum diisi -> template tetap tampil dengan teks fallback tanpa error
+        $htmlKosong = view('emails/notifikasi_ijazah_siap_diambil', [
+            'nama'               => 'Fajar Nugroho',
+            'npm'                => self::NPM_LULUSAN,
+            'prodi'              => 'Teknik Informatika',
+            'periode_label'      => '-',
+            'tgl_notifikasi'     => '16 December 2026',
+            'lokasi'             => '',
+            'jadwal_pengambilan' => '',
+            'dokumen_dibawa'     => '',
+        ]);
+        $this->assertStringContainsString('Ijazah Anda Sudah Siap Diambil', $htmlKosong);
+        $this->assertStringContainsString('Silakan konfirmasi ke Bagian Akademik', $htmlKosong);
+        $this->assertStringContainsString('Sesuai jam layanan Bagian Akademik', $htmlKosong);
+    }
+
+    public function testUbahStatusSiapDiambilTetapBerhasilSaatInfoPeriodeBelumDiisiDanEmailKosong(): void
+    {
+        $this->setActor(['tendik'], 'Staf Akademik');
+
+        // Info periode belum diisi & tidak ada email mahasiswa di DB -> status tetap tersimpan tanpa error
+        $this->assertNull((new InfoPengambilanIjazahModel())->resolveUntukPeriode('2026-1'));
+
+        $res = $this->simpan(self::NPM_LULUSAN, 'SIAP_DIAMBIL');
+        $this->assertInstanceOf(RedirectResponse::class, $res);
+
+        $flash = session()->getFlashdata('message');
+        $this->assertSame('Status Ijazah Dicatat', $flash['title'] ?? null);
+        $this->assertSame('success', $flash['icon'] ?? null);
+
+        $status = $this->db()->table('status_ijazah')->where('npm', self::NPM_LULUSAN)->get()->getRowArray();
+        $this->assertSame('SIAP_DIAMBIL', $status['status']);
+    }
+
     private function simpan(string $npm, string $status)
     {
         return $this->controller('post', ['npm' => $npm, 'status' => $status])->simpan();
@@ -291,7 +386,7 @@ final class StatusIjazahTest extends CIUnitTestCase
         $this->db()->table('pengambilan_ijazah')->insert([
             'npm'                 => $npm,
             'nama'                => 'Lulusan',
-            'jenis_berkas'        => 'HARDCOVER_SKL',
+            'jenis_berkas'        => 'SKL',
             'file_berkas'         => 'ijazah_' . $npm . '.pdf',
             'tanggal_pengambilan' => '2026-12-22',
             'jenis_penerima'      => 'DIRI_SENDIRI',

@@ -136,6 +136,8 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $this->assertIsString($htmlOpen);
         $this->assertStringContainsString('id="formPengambilanIjazah"', $htmlOpen);
         $this->assertStringContainsString('name="file_berkas"', $htmlOpen);
+        $this->assertStringContainsString('Unggah Berkas SKL', $htmlOpen);
+        $this->assertStringNotContainsString('Hardcover', $htmlOpen);
         $this->assertStringContainsString('name="tanggal_pengambilan"', $htmlOpen);
         $this->assertStringContainsString('name="nama_penerima"', $htmlOpen);
     }
@@ -147,7 +149,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
 
         // 1. Tanggal pengambilan kosong -> ditolak
         $this->controller('post', [
-            'jenis_berkas'        => 'HARDCOVER',
+            'jenis_berkas'        => 'SKL',
             'tanggal_pengambilan' => '',
             'jenis_penerima'      => 'DIRI_SENDIRI',
             'nama_penerima'       => 'Fajar Nugroho',
@@ -157,7 +159,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
 
         // 2. Perwakilan tanpa nama penerima -> ditolak
         $this->controller('post', [
-            'jenis_berkas'        => 'HARDCOVER',
+            'jenis_berkas'        => 'SKL',
             'tanggal_pengambilan' => '2026-12-28',
             'jenis_penerima'      => 'PERWAKILAN',
             'nama_penerima'       => '   ',
@@ -167,7 +169,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
 
         // 3. Tanpa unggahan berkas -> ditolak
         $this->controller('post', [
-            'jenis_berkas'        => 'HARDCOVER',
+            'jenis_berkas'        => 'SKL',
             'tanggal_pengambilan' => '2026-12-28',
             'jenis_penerima'      => 'DIRI_SENDIRI',
             'nama_penerima'       => 'Fajar Nugroho',
@@ -184,7 +186,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $uploadedFile = $this->createDummyPdfUpload();
 
         $this->controller('post', [
-            'jenis_berkas'        => 'HARDCOVER_DAN_SKL',
+            'jenis_berkas'        => 'SKL',
             'tanggal_pengambilan' => '2026-12-28',
             'jenis_penerima'      => 'PERWAKILAN',
             'nama_penerima'       => 'Bapak Budi Santoso',
@@ -194,7 +196,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $row = \Config\Database::connect()->table('pengambilan_ijazah')->where('npm', self::NPM)->get()->getRowArray();
         $this->assertIsArray($row);
         $this->assertSame('MENUNGGU', $row['status']);
-        $this->assertSame('HARDCOVER_SKL', $row['jenis_berkas']);
+        $this->assertSame('SKL', $row['jenis_berkas']);
         $this->assertSame('2026-12-28', $row['tanggal_pengambilan']);
         $this->assertSame('PERWAKILAN', $row['jenis_penerima']);
         $this->assertSame('Bapak Budi Santoso', $row['nama_penerima']);
@@ -202,7 +204,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $this->assertNotEmpty($row['file_berkas']);
 
         $resolvedPath = GraduateInputValidator::resolveGraduateUploadPath('ijazah', (string) $row['file_berkas']);
-        $this->assertNotNull($resolvedPath, 'Berkas Hardcover/SKL harus tersimpan aman di WRITEPATH');
+        $this->assertNotNull($resolvedPath, 'Berkas SKL harus tersimpan aman di WRITEPATH');
 
         // Saat dibuka ulang, halaman menampilkan status "Menunggu Verifikasi Staf"
         $htmlAfter = $this->controller('get', [])->index();
@@ -342,6 +344,40 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $this->assertStringNotContainsString('id="formPengambilanIjazah"', $htmlMhsApproved);
     }
 
+    public function testNotifikasiEmailKeputusanPengambilanIjazah(): void
+    {
+        $htmlSetuju = view('emails/notifikasi_keputusan_pengambilan_ijazah', [
+            'nama'              => 'Fajar Nugroho',
+            'npm'               => self::NPM,
+            'prodi'             => 'Teknik Informatika',
+            'tgl_pengambilan'   => '30/12/2026',
+            'jenis_penerima'    => 'DIRI_SENDIRI',
+            'nama_penerima'     => 'Fajar Nugroho',
+            'hubungan_penerima' => '',
+            'status'            => 'DISETUJUI',
+            'tgl_keputusan'     => '16 December 2026',
+            'catatan'           => '',
+        ]);
+        $this->assertStringContainsString('Form Pengambilan Ijazah Anda Telah Disetujui', $htmlSetuju);
+        $this->assertStringContainsString('30/12/2026', $htmlSetuju);
+
+        $htmlTolak = view('emails/notifikasi_keputusan_pengambilan_ijazah', [
+            'nama'              => 'Fajar Nugroho',
+            'npm'               => self::NPM,
+            'prodi'             => 'Teknik Informatika',
+            'tgl_pengambilan'   => '30/12/2026',
+            'jenis_penerima'    => 'PERWAKILAN',
+            'nama_penerima'     => 'Ibu Siti Aminah',
+            'hubungan_penerima' => 'Ibu Kandung',
+            'status'            => 'DITOLAK',
+            'tgl_keputusan'     => '16 December 2026',
+            'catatan'           => 'Berkas SKL buram, mohon unggah ulang.',
+        ]);
+        $this->assertStringContainsString('Form Pengambilan Ijazah Anda Ditolak', $htmlTolak);
+        $this->assertStringContainsString('Berkas SKL buram, mohon unggah ulang.', $htmlTolak);
+        $this->assertStringContainsString('Ibu Siti Aminah', $htmlTolak);
+    }
+
     private function seedWisudawan(): void
     {
         \Config\Database::connect()->table('pendaftaran_wisuda')->insert([
@@ -373,7 +409,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         file_put_contents($tmp, "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n");
         $this->tempFiles[] = $tmp;
 
-        return new class($tmp, 'bukti_hardcover.pdf') extends UploadedFile {
+        return new class($tmp, 'bukti_skl.pdf') extends UploadedFile {
             public function isValid(): bool
             {
                 return true;

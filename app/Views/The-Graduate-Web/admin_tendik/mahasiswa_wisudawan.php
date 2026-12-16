@@ -156,7 +156,7 @@ $formatDate = static function (?string $date): string {
                                 </td>
                                 <td class="align-middle"><?= esc($m['prodi'] ?? '-') ?></td>
                                 <td class="text-center align-middle">
-                                    <span class="badge badge-light border text-dark px-2 py-1"><?= esc($m['kode_semester'] ?? '-') ?></span>
+                                    <span class="badge badge-light border text-dark px-2 py-1 text-wrap"><?= esc(SemesterGraduateModel::formatNama(null, ($m['kode_semester'] ?? '') ?: '-')) ?></span>
                                 </td>
                                 <td class="text-center align-middle small font-weight-bold text-gray-800">
                                     <?= ! empty($m['tanggal_wisuda'])

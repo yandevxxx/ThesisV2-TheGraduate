@@ -124,7 +124,7 @@ $formatDate = static function (?string $date): string {
                                 </td>
                                 <td class="align-middle"><?= esc($m['prodi'] ?? '-') ?></td>
                                 <td class="text-center align-middle">
-                                    <span class="badge badge-light border text-dark px-2 py-1"><?= esc($m['kode_semester'] ?? '-') ?></span>
+                                    <span class="badge badge-light border text-dark px-2 py-1 text-wrap"><?= esc(SemesterGraduateModel::formatNama(null, ($m['kode_semester'] ?? '') ?: '-')) ?></span>
                                 </td>
                                 <td class="text-center align-middle">
                                     <span class="badge badge-success px-2 py-1 shadow-sm" data-toggle="tooltip" title="Biodata & Berkas Disetujui">

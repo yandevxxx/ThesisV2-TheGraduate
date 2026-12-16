@@ -145,10 +145,13 @@ final class TetapkanTanggalWisudaTest extends CIUnitTestCase
         $this->assertStringContainsString('20/12/2026', (string) ($flash['text'] ?? ''));
     }
 
-    public function testProdiDapatMenetapkanTanggalWisudaSementaraFakultasTetapReadOnly(): void
+    public function testProdiDapatMenetapkanTanggalWisudaSementaraFakultasDitolak(): void
     {
         $this->assertTrue(AccessControl::canAccess('Graduate', 'calon_wisudawan', ['prodi']));
         $this->assertTrue(AccessControl::canAccess('Graduate', 'mahasiswa_wisudawan', ['prodi']));
+        // Fakultas tidak punya halaman daftar wisudawan.
+        $this->assertFalse(AccessControl::canAccess('Graduate', 'calon_wisudawan', ['fakultas']));
+        $this->assertFalse(AccessControl::canAccess('Graduate', 'mahasiswa_wisudawan', ['fakultas']));
         $this->assertTrue(AccessControl::canAccess('PendaftaranWisudaController', 'approvewisudawan', ['prodi']));
         $this->assertFalse(AccessControl::canAccess('PendaftaranWisudaController', 'approvewisudawan', ['fakultas']));
 

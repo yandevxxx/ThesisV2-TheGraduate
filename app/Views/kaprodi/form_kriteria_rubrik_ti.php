@@ -6,6 +6,9 @@
     $bobotKelompok = isset($kelompok['bobot']) ? rtrim(rtrim(number_format((float) $kelompok['bobot'], 2, ',', '.'), '0'), ',') : '—';
     $kodeKriteria = $kriteria['kode_kriteria'] ?? '';
     $namaKriteria = $kriteria['nama_kriteria'] ?? '';
+    $cpl = $kriteria['cpl'] ?? '';
+    $ranahCpl = $kriteria['ranah_cpl'] ?? '';
+    $bobotKriteria = $kriteria['bobot_kriteria'] ?? '';
     $idKelompok = (int) ($kelompok['id_kelompok'] ?? 0);
     $idVersi = (int) ($kelompok['id_versi'] ?? 0);
     $idKriteria = (int) ($kriteria['id_kriteria'] ?? 0);
@@ -22,16 +25,15 @@
 .kriteria-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:13px}
 .kriteria-card-head .heading{display:flex;align-items:center;gap:8px;font-weight:700;color:#27364a;font-size:11px}
 .kriteria-card-head .heading i{color:#2454d7}
-.kriteria-card-head small{font-size:9px;color:#7b8794}
 .kriteria-meta{font-size:9px;color:#596779;background:#f5f7fb;border:1px solid #e2e8f0;padding:4px 8px;border-radius:12px}
-.kriteria-grid{display:grid;grid-template-columns:1.15fr 1.15fr 1.15fr;gap:10px 12px}
+.kriteria-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 12px}
 .kriteria-field label{display:block;font-size:9px;font-weight:600;color:#354256;margin-bottom:4px}
 .kriteria-field label .required{color:#dc3545}
 .kriteria-field .form-control{height:32px;border:1px solid #d6deea;border-radius:6px;font-size:10px;color:#344054;box-shadow:none;padding:6px 9px}
 .kriteria-field .form-control:focus{border-color:#8ba7ed;box-shadow:0 0 0 2px rgba(36,84,215,.08)}
 .kriteria-field .form-control[readonly],.kriteria-field .form-control:disabled{background:#f8fafc;color:#596579}
 .kriteria-field.full{grid-column:1/-1}
-.kriteria-field textarea.form-control{height:auto;min-height:44px;resize:vertical}
+.kriteria-field textarea.form-control{height:auto;min-height:55px;resize:vertical}
 .kriteria-hint{font-size:8px;color:#8792a2;margin-top:3px}
 .kriteria-level-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:11px}
 .kriteria-level-head .title{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:700}
@@ -61,13 +63,12 @@
 
 <div class="container-fluid kriteria-page">
     <a class="kriteria-back" href="<?= site_url('Kaprodi/rubrik') ?>"><i class="fas fa-arrow-left"></i> Kembali ke Detail Rubrik Penilaian</a>
-
     <div class="kriteria-title-row">
         <div>
-            <h4><?= $isEdit ? 'Tambah / Edit Kriteria Penilaian' : 'Tambah Kriteria Penilaian' ?></h4>
-            <p>Kelola butir penilaian berdasarkan jalur Tugas Akhir, lembar penilai, CPL, cakupan, bobot, dan indikator.</p>
+            <h4><?= $isEdit ? 'Edit Kriteria Penilaian' : 'Tambah Kriteria Penilaian' ?></h4>
+            <p>Isi CPL, ranah, bobot, cakupan kemampuan, dan indikator penilaian.</p>
         </div>
-        <span class="kriteria-context-badge"><?= esc($namaKelompok) ?> · Bobot <?= esc($bobotKelompok) ?>%</span>
+        <span class="kriteria-context-badge"><?= esc($namaKelompok) ?> · Bobot kelompok <?= esc($bobotKelompok) ?>%</span>
     </div>
 
     <form id="formKriteriaRubrik">
@@ -77,34 +78,49 @@
 
         <section class="kriteria-card">
             <div class="kriteria-card-head">
-                <div class="heading"><i class="fas fa-sliders-h"></i> Informasi Kriteria</div>
-                <span class="kriteria-meta">Butir Rubrik: <?= $isEdit ? esc($kodeKriteria) : 'Butir baru' ?></span>
+                <div class="heading"><i class="fas fa-info-circle"></i> Informasi Kelompok Penilaian</div>
             </div>
             <div class="kriteria-grid">
                 <div class="kriteria-field">
-                    <label>Jalur Tugas Akhir <span class="required">*</span></label>
-                    <input class="form-control" type="text" value="Jenis tugas akhir mengikuti kelompok rubrik" readonly>
-                </div>
-                <div class="kriteria-field">
-                    <label>Lembar Penilai <span class="required">*</span></label>
+                    <label>Kelompok Penilaian</label>
                     <input class="form-control" type="text" value="<?= esc($namaKelompok) ?>" readonly>
                 </div>
                 <div class="kriteria-field">
-                    <label>No. Kriteria <span class="required">*</span></label>
-                    <input class="form-control" type="text" name="kode_kriteria" id="kode_kriteria" maxlength="30" value="<?= esc($kodeKriteria, 'attr') ?>" placeholder="Contoh: 1" required>
+                    <label>Bobot Kelompok</label>
+                    <input class="form-control" type="text" value="<?= esc($bobotKelompok) ?>%" readonly>
                 </div>
+                <div class="kriteria-field">
+                    <label>No. Kriteria <span class="required">*</span></label>
+                    <input class="form-control" type="text" name="kode_kriteria" maxlength="30" value="<?= esc($kodeKriteria, 'attr') ?>" placeholder="Contoh: 1" required>
+                </div>
+            </div>
+        </section>
+
+        <section class="kriteria-card">
+            <div class="kriteria-card-head"><div class="heading"><i class="fas fa-list-check"></i> Informasi Kriteria</div></div>
+            <div class="kriteria-grid">
                 <div class="kriteria-field">
                     <label>CPL <span class="required">*</span></label>
-                    <input class="form-control" type="text" value="Diatur melalui data CPL" readonly>
+                    <input class="form-control" type="text" name="cpl" maxlength="255" value="<?= esc($cpl, 'attr') ?>" placeholder="Contoh: CPL-01" required>
+                    <div class="kriteria-hint">Masukkan kode atau nama CPL.</div>
                 </div>
                 <div class="kriteria-field">
-                    <label>Bobot (%) <span class="required">*</span></label>
-                    <input class="form-control" type="text" value="Bobot kelompok <?= esc($bobotKelompok) ?>%" readonly>
+                    <label>Ranah CPL <span class="required">*</span></label>
+                    <select class="form-control" name="ranah_cpl" required>
+                        <option value="">Pilih ranah CPL</option>
+                        <?php foreach (['Sikap', 'Pengetahuan', 'Keterampilan Umum', 'Keterampilan Khusus'] as $ranah): ?>
+                            <option value="<?= esc($ranah, 'attr') ?>" <?= $ranahCpl === $ranah ? 'selected' : '' ?>><?= esc($ranah) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+                <div class="kriteria-field">
+                    <label>Bobot Kriteria (%) <span class="required">*</span></label>
+                    <input class="form-control" type="number" name="bobot_kriteria" min="0" max="100" step="0.01" value="<?= esc($bobotKriteria, 'attr') ?>" placeholder="Contoh: 20" required>
                 </div>
                 <div class="kriteria-field full">
                     <label>Cakupan / Nama Kriteria <span class="required">*</span></label>
-                    <textarea class="form-control" name="nama_kriteria" id="nama_kriteria" maxlength="150" rows="2" placeholder="Tuliskan cakupan kemampuan yang dinilai" required><?= esc($namaKriteria) ?></textarea>
-                    <div class="kriteria-hint">Nama/cakupan kriteria akan disimpan ke data kriteria yang sudah digunakan aplikasi.</div>
+                    <textarea class="form-control" name="nama_kriteria" maxlength="255" rows="2" placeholder="Tuliskan cakupan kemampuan yang dinilai" required><?= esc($namaKriteria) ?></textarea>
+                    <div class="kriteria-hint">Tuliskan kemampuan atau aspek yang akan dinilai pada kriteria ini.</div>
                 </div>
             </div>
         </section>
@@ -112,20 +128,17 @@
         <section class="kriteria-card">
             <div class="kriteria-level-head">
                 <div class="title"><i class="fas fa-clipboard-check"></i> Indikator Penilaian</div>
-                <small>Klik ikon pensil untuk mengubah rentang nilai atau tempat sampah untuk menghapus deskripsi.</small>
-            </div>
-            <div class="d-flex justify-content-end mb-2">
-                <span class="kriteria-meta">Tingkat capaian mengikuti pengaturan rubrik</span>
+                <small>Isi rentang skor dan deskripsi untuk tiga tingkat: Rendah, Sedang, dan Tinggi.</small>
             </div>
             <div class="kriteria-level-list" id="kriteriaLevelList">
-                <?php foreach (($tingkat ?? []) as $index => $level): ?>
+                <?php foreach (array_slice(($tingkat ?? []), 0, 3) as $index => $level): ?>
                     <?php
                         $idTingkat = (int) ($level['id_tingkat'] ?? 0);
                         $min = $level['skor_min'] ?? '';
                         $max = $level['skor_max'] ?? '';
-                        $namaLevel = $level['nama_tingkat'] ?? 'Tingkat ' . ($index + 1);
+                        $namaLevel = ['Rendah', 'Sedang', 'Tinggi'][$index] ?? 'Tingkat ' . ($index + 1);
                         $deskripsiLevel = $deskripsi[$idTingkat] ?? '';
-                        $warnaLevel = ['green', 'blue', 'yellow', 'red'][$index % 4];
+                        $warnaLevel = ['green', 'blue', 'green'][$index] ?? 'blue';
                     ?>
                     <div class="kriteria-level" data-id-tingkat="<?= $idTingkat ?>">
                         <div class="kriteria-level-top">
@@ -147,13 +160,13 @@
                 <?php endforeach; ?>
             </div>
             <?php if (empty($tingkat)): ?>
-                <div class="alert alert-warning mb-0">Tingkat capaian untuk rubrik ini belum tersedia. Atur tingkat capaian terlebih dahulu.</div>
+                <div class="alert alert-warning mb-0">Tingkat penilaian untuk rubrik ini belum tersedia. Hubungi pengelola untuk menyiapkan Rendah, Sedang, dan Tinggi.</div>
             <?php endif; ?>
         </section>
 
         <div class="kriteria-actions">
             <a href="<?= site_url('Kaprodi/rubrik') ?>" class="btn btn-light border">Batal</a>
-            <button type="submit" class="btn btn-primary" id="btnSimpanKriteria"><i class="fas fa-save mr-1"></i> Simpan Kriteria</button>
+            <button type="submit" class="btn btn-primary" id="btnSimpanKriteria" <?= empty($tingkat) ? 'disabled' : '' ?>><i class="fas fa-save mr-1"></i> <?= $isEdit ? 'Simpan Perubahan' : 'Simpan Kriteria' ?></button>
         </div>
     </form>
 </div>
@@ -165,6 +178,13 @@ document.addEventListener('DOMContentLoaded', function () {
     const idKriteria = <?= $idKriteria ?>;
     const modeEdit = <?= $isEdit ? 'true' : 'false' ?>;
     const idVersi = <?= $idVersi ?>;
+    if (!form || !saveButton) return;
+
+    if (!idVersi) {
+        saveButton.disabled = true;
+        alert('Versi rubrik tidak ditemukan. Kembali ke halaman rubrik dan pilih kelompok yang benar.');
+        return;
+    }
 
     document.querySelectorAll('.btn-edit-score').forEach(function (button) {
         button.addEventListener('click', function () {
@@ -184,15 +204,16 @@ document.addEventListener('DOMContentLoaded', function () {
         event.preventDefault();
         if (!form.reportValidity()) return;
         const levels = Array.from(document.querySelectorAll('.kriteria-level'));
-        if (levels.length !== 4) {
-            alert('Rubrik harus memiliki empat tingkat capaian sebelum kriteria disimpan.');
+        if (levels.length === 0) {
+            alert('Rubrik belum memiliki tingkat capaian.');
             return;
         }
         for (const level of levels) {
             const min = level.querySelector('.score-min').value;
             const max = level.querySelector('.score-max').value;
-            if ((min === '') !== (max === '') || (min !== '' && Number(min) > Number(max))) {
-                alert('Rentang skor minimum dan maksimum tidak valid.');
+            if ((min === '') !== (max === '') ||
+                (min !== '' && (Number(min) < 0 || Number(max) > 100 || Number(min) > Number(max)))) {
+                alert('Rentang skor harus berada pada 0 sampai 100 dan skor minimum tidak boleh melebihi maksimum.');
                 return;
             }
         }
@@ -221,7 +242,7 @@ document.addEventListener('DOMContentLoaded', function () {
         } catch (error) {
             alert(error.message || 'Terjadi kesalahan saat menyimpan kriteria.');
             saveButton.disabled = false;
-            saveButton.innerHTML = '<i class="fas fa-save mr-1"></i> Simpan Kriteria';
+            saveButton.innerHTML = '<i class="fas fa-save mr-1"></i> ' + (modeEdit ? 'Simpan Perubahan' : 'Simpan Kriteria');
         }
     });
 });

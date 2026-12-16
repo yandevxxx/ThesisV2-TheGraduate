@@ -13,9 +13,6 @@ if ($session) {
     }
 }
 
-// Menu Rubrik Penilaian hanya ditampilkan untuk Kaprodi Teknik Informatika.
-$prodiSession = strtoupper(trim((string) ($session['prodi'] ?? '')));
-$isKaprodiTI = in_array('kaprodi', $roles, true) && $prodiSession === 'TI';
 ?>
 
 <?php
@@ -393,9 +390,7 @@ $isActive = function ($path) use ($currentPath) {
                     <a class="collapse-item" href="<?= base_url('Kaprodi/bidang') ?>">Data Bidang</a>
                     <a class="collapse-item" href="<?= base_url('Kaprodi/mataKuliah') ?>">Mata Kuliah</a>
                     <a class="collapse-item" href="<?= base_url('Kaprodi/jenisTugasAkhir') ?>">Jenis Tugas Akhir</a>
-                    <?php if ($isKaprodiTI) : ?>
-                        <a class="collapse-item" href="<?= base_url('Kaprodi/rubrik') ?>">Rubrik Penilaian</a>
-                    <?php endif; ?>
+                    <a class="collapse-item" href="<?= base_url('Kaprodi/rubrik') ?>">Rubrik Penilaian</a>
 
                 </div>
             </div>

@@ -4664,6 +4664,7 @@ public function rubrik()
             ->get()->getRowArray();
 
         $data = [
+            'id_jenis_tugas_akhir' => (int) $j['id_jenis_tugas_akhir'],
             'id_rubrik' => $rubrik['id_rubrik'] ?? null,
             'nama_jenis_tugas_akhir' => $j['nama_jenis_tugas_akhir'],
             'versi' => [],
@@ -4814,10 +4815,18 @@ private function getProdiRubrik()
         return null;
     }
 
+    // Ikuti pola autentikasi dan pemetaan prodi yang digunakan
+    // pada method Kaprodi lainnya di project ini.
     $session = session()->get('user_session');
-    $prodi = $this->prodiModel->find($session['id'] ?? null);
+    $idAkun = $session['id'] ?? null;
 
-    return $prodi['id'] ?? null;
+    if (empty($idAkun)) {
+        return null;
+    }
+
+    $prodi = $this->prodiModel->find($idAkun);
+
+    return !empty($prodi['id']) ? (int) $prodi['id'] : null;
 }
 
 /**
@@ -4841,10 +4850,11 @@ private function cekVersiRubrik($idVersi, $idProdi)
 
 
 /**
- * Memastikan versi rubrik berstatus arsip (Nonaktif).
- * Semua operasi tambah, edit, dan hapus hanya boleh dilakukan pada status ini.
+ * Memastikan versi rubrik milik prodi yang sedang login dan dapat dikelola.
+ * Status Draft dan Nonaktif (arsip) boleh tambah, edit, dan hapus.
+ * Status Aktif dikunci agar rubrik yang sedang digunakan tidak berubah.
  */
-private function cekVersiNonaktifRubrik($idVersi, $idProdi)
+private function cekVersiBisaKelolaRubrik($idVersi, $idProdi)
 {
     $db = \Config\Database::connect();
 
@@ -4853,7 +4863,7 @@ private function cekVersiNonaktifRubrik($idVersi, $idProdi)
         ->join('jenis_tugas_akhir j', 'j.id_jenis_tugas_akhir = r.id_jenis_tugas_akhir')
         ->where('v.id_versi', $idVersi)
         ->where('j.id_prodi', $idProdi)
-        ->where('v.status', 'arsip')
+        ->whereIn('v.status', ['draft', 'arsip'])
         ->get()->getRowArray();
 }
 
@@ -5122,11 +5132,11 @@ public function formKriteriaRubrik($idKelompok = 0, $idKriteria = null)
         ->get()->getRowArray();
 
     if (!$kelompok ||
-        !$this->cekVersiNonaktifRubrik($kelompok['id_versi'], $idProdi)) {
+        !$this->cekVersiBisaKelolaRubrik($kelompok['id_versi'], $idProdi)) {
         return redirect()->to(base_url('Kaprodi/rubrik'))->with('message', [
             'icon' => 'warning',
-            'title' => 'Rubrik Belum Nonaktif',
-            'text' => 'Nonaktifkan rubrik terlebih dahulu sebelum menambah atau mengedit kriteria.'
+            'title' => 'Rubrik Tidak Dapat Dikelola',
+            'text' => 'Kriteria hanya dapat dikelola saat rubrik berstatus Draft atau Nonaktif.'
         ]);
     }
 
@@ -5149,7 +5159,19 @@ public function formKriteriaRubrik($idKelompok = 0, $idKriteria = null)
         }
     }
 
-    return view('kaprodi/form_kriteria_rubrik', [
+    // Pilih form berdasarkan program studi Kaprodi yang sedang login.
+    // ID 1 = Teknik Informatika, ID 2 = Perpustakaan dan Sains Informasi.
+    if ((int) $idProdi === 1) {
+        $viewFormKriteria = 'kaprodi/form_kriteria_rubrik_ti';
+    } elseif ((int) $idProdi === 2) {
+        $viewFormKriteria = 'kaprodi/form_kriteria_rubrik_pdsi';
+    } else {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+            'Form kriteria rubrik untuk program studi ini belum tersedia.'
+        );
+    }
+
+    return view($viewFormKriteria, [
         'title' => $kriteria
             ? 'Edit Kriteria Penilaian'
             : 'Tambah Kriteria Penilaian',
@@ -5183,12 +5205,12 @@ public function apiSimpanKelompokRubrik()
     $nama = trim((string) $this->request->getPost('nama_kelompok'));
     $bobotInput = $this->request->getPost('bobot');
 
-    // Tambah kelompok hanya diperbolehkan ketika versi berstatus arsip (Nonaktif).
-    if (!$this->cekVersiNonaktifRubrik($idVersi, $idProdi)) {
+    // Tambah kelompok diperbolehkan ketika versi berstatus Draft atau Nonaktif (arsip).
+    if (!$this->cekVersiBisaKelolaRubrik($idVersi, $idProdi)) {
         return $this->response->setStatusCode(403)
             ->setJSON([
                 'status' => 'error',
-                'message' => 'Rubrik harus dalam status Nonaktif terlebih dahulu sebelum data dapat ditambah, diedit, atau dihapus.'
+                'message' => 'Rubrik hanya dapat dikelola saat berstatus Draft atau Nonaktif.'
             ]);
     }
 
@@ -5254,10 +5276,10 @@ public function apiUpdateKelompokRubrik($id)
     if (
         !$idProdi ||
         !$kelompok ||
-        !$this->cekVersiNonaktifRubrik($kelompok['id_versi'], $idProdi)
+        !$this->cekVersiBisaKelolaRubrik($kelompok['id_versi'], $idProdi)
     ) {
         return $this->response->setStatusCode(404)
-            ->setJSON(['status' => 'error', 'message' => 'Kelompok tidak ditemukan atau rubrik belum berstatus Nonaktif. Nonaktifkan rubrik terlebih dahulu untuk mengelola data.']);
+            ->setJSON(['status' => 'error', 'message' => 'Kelompok tidak ditemukan atau rubrik berstatus Aktif. Rubrik hanya dapat dikelola saat berstatus Draft atau Nonaktif.']);
     }
 
     $nama = trim((string) $this->request->getPost('nama_kelompok'));
@@ -5312,12 +5334,12 @@ public function apiHapusKelompokRubrik($id)
     if (
         !$idProdi ||
         !$kelompok ||
-        !$this->cekVersiNonaktifRubrik($kelompok['id_versi'], $idProdi)
+        !$this->cekVersiBisaKelolaRubrik($kelompok['id_versi'], $idProdi)
     ) {
         return $this->response->setStatusCode(404)
             ->setJSON([
                 'status' => 'error',
-                'message' => 'Kelompok tidak ditemukan atau rubrik belum berstatus Nonaktif. Nonaktifkan rubrik terlebih dahulu untuk mengelola data.'
+                'message' => 'Kelompok tidak ditemukan atau rubrik berstatus Aktif. Rubrik hanya dapat dikelola saat berstatus Draft atau Nonaktif.'
             ]);
     }
 
@@ -5369,7 +5391,7 @@ public function apiSimpanKriteriaRubrik()
 
     if (!$idProdi) {
         return $this->response->setStatusCode(403)
-            ->setJSON(['status' => 'error', 'message' => 'Rubrik harus berstatus Nonaktif terlebih dahulu sebelum data dapat ditambah, diedit, atau dihapus.']);
+            ->setJSON(['status' => 'error', 'message' => 'Rubrik hanya dapat dikelola saat berstatus Draft atau Nonaktif.']);
     }
 
     $idKelompok = (int) $this->request->getPost('id_kelompok');
@@ -5379,9 +5401,9 @@ public function apiSimpanKriteriaRubrik()
         ->get()->getRowArray();
 
     if (!$kelompok ||
-        !$this->cekVersiNonaktifRubrik($kelompok['id_versi'], $idProdi)) {
+        !$this->cekVersiBisaKelolaRubrik($kelompok['id_versi'], $idProdi)) {
         return $this->response->setStatusCode(404)
-            ->setJSON(['status' => 'error', 'message' => 'Kelompok tidak ditemukan atau rubrik belum berstatus Nonaktif. Nonaktifkan rubrik terlebih dahulu untuk mengelola data.']);
+            ->setJSON(['status' => 'error', 'message' => 'Kelompok tidak ditemukan atau rubrik berstatus Aktif. Rubrik hanya dapat dikelola saat berstatus Draft atau Nonaktif.']);
     }
 
     $kode = trim((string) $this->request->getPost('kode_kriteria'));
@@ -5463,7 +5485,7 @@ public function apiUpdateKriteriaRubrik($id)
 
     if (!$idProdi || !$kriteria) {
         return $this->response->setStatusCode(404)
-            ->setJSON(['status' => 'error', 'message' => 'Kriteria tidak ditemukan atau rubrik belum berstatus Nonaktif. Nonaktifkan rubrik terlebih dahulu untuk mengelola data.']);
+            ->setJSON(['status' => 'error', 'message' => 'Kriteria tidak ditemukan atau rubrik berstatus Aktif. Rubrik hanya dapat dikelola saat berstatus Draft atau Nonaktif.']);
     }
 
     $kelompok = $db->table('rubrik_kelompok')
@@ -5471,9 +5493,9 @@ public function apiUpdateKriteriaRubrik($id)
         ->get()->getRowArray();
 
     if (!$kelompok ||
-        !$this->cekVersiNonaktifRubrik($kelompok['id_versi'], $idProdi)) {
+        !$this->cekVersiBisaKelolaRubrik($kelompok['id_versi'], $idProdi)) {
         return $this->response->setStatusCode(403)
-            ->setJSON(['status' => 'error', 'message' => 'Rubrik harus berstatus Nonaktif terlebih dahulu sebelum data dapat ditambah, diedit, atau dihapus.']);
+            ->setJSON(['status' => 'error', 'message' => 'Rubrik hanya dapat dikelola saat berstatus Draft atau Nonaktif.']);
     }
 
     $kode = trim((string) $this->request->getPost('kode_kriteria'));
@@ -5560,7 +5582,7 @@ public function apiHapusKriteriaRubrik($id)
         return $this->response->setStatusCode(404)
             ->setJSON([
                 'status' => 'error',
-                'message' => 'Kriteria tidak ditemukan atau rubrik belum berstatus Nonaktif. Nonaktifkan rubrik terlebih dahulu untuk mengelola data.'
+                'message' => 'Kriteria tidak ditemukan atau rubrik berstatus Aktif. Rubrik hanya dapat dikelola saat berstatus Draft atau Nonaktif.'
             ]);
     }
 
@@ -5570,12 +5592,12 @@ public function apiHapusKriteriaRubrik($id)
 
     if (
         !$kelompok ||
-        !$this->cekVersiNonaktifRubrik($kelompok['id_versi'], $idProdi)
+        !$this->cekVersiBisaKelolaRubrik($kelompok['id_versi'], $idProdi)
     ) {
         return $this->response->setStatusCode(403)
             ->setJSON([
                 'status' => 'error',
-                'message' => 'Rubrik harus berstatus Nonaktif terlebih dahulu sebelum data dapat ditambah, diedit, atau dihapus.'
+                'message' => 'Rubrik hanya dapat dikelola saat berstatus Draft atau Nonaktif.'
             ]);
     }
 
@@ -5622,6 +5644,7 @@ public function apiAktifkanRubrik($id)
     }
 
     $rubrik = $db->table('rubrik_penilaian r')
+        ->select('r.id_rubrik, r.id_jenis_tugas_akhir, j.id_prodi, j.status AS status_jenis')
         ->join('jenis_tugas_akhir j', 'j.id_jenis_tugas_akhir = r.id_jenis_tugas_akhir')
         ->where('r.id_rubrik', $idRubrik)
         ->where('j.id_prodi', $idProdi)
@@ -5631,7 +5654,7 @@ public function apiAktifkanRubrik($id)
         return $this->response->setStatusCode(404)->setJSON(['status' => 'error', 'message' => 'Rubrik tidak ditemukan.']);
     }
 
-    if (($rubrik['status'] ?? 'aktif') !== 'aktif') {
+    if (strtolower((string) ($rubrik['status_jenis'] ?? '')) !== 'aktif') {
         return $this->response->setStatusCode(409)->setJSON([
             'status' => 'error',
             'message' => 'Rubrik tidak dapat diaktifkan karena Jenis Tugas Akhir sedang Nonaktif.'
@@ -5678,6 +5701,7 @@ public function apiNonaktifkanRubrik($id)
     }
 
     $rubrik = $db->table('rubrik_penilaian r')
+        ->select('r.id_rubrik, r.id_jenis_tugas_akhir, j.id_prodi, j.status AS status_jenis')
         ->join('jenis_tugas_akhir j', 'j.id_jenis_tugas_akhir = r.id_jenis_tugas_akhir')
         ->where('r.id_rubrik', $idRubrik)
         ->where('j.id_prodi', $idProdi)
@@ -5859,45 +5883,43 @@ public function apiSimpanTingkatRubrik()
     $idVersi = (int) $this->request->getPost('id_versi');
     $data = $this->request->getPost('tingkat');
 
-    // Rentang skor hanya boleh diperbarui ketika rubrik berstatus Nonaktif (arsip).
-    $versiRubrik = $this->cekVersiNonaktifRubrik($idVersi, $idProdi);
+    // Rentang skor hanya dapat diperbarui ketika rubrik berstatus Draft atau Nonaktif (arsip).
+    $versiRubrik = $this->cekVersiBisaKelolaRubrik($idVersi, $idProdi);
 
     if (!$idProdi || $idVersi <= 0 || !$versiRubrik) {
         return $this->response->setStatusCode(403)
             ->setJSON([
                 'status' => 'error',
-                'message' => 'Rubrik harus dalam status Nonaktif terlebih dahulu sebelum data dapat ditambah, diedit, atau dihapus.'
+                'message' => 'Rubrik hanya dapat dikelola saat berstatus Draft atau Nonaktif.'
             ]);
     }
 
-    if (!is_array($data) || count($data) !== 4) {
-        return $this->response->setJSON([
-            'status' => 'error',
-            'message' => 'Data harus berisi empat tingkat capaian.'
-        ]);
-    }
-
-    // Pastikan empat ID berbeda.
-    $idTingkat = array_map('intval', array_keys($data));
-
-    if (count(array_unique($idTingkat)) !== 4 || in_array(0, $idTingkat, true)) {
-        return $this->response->setJSON([
-            'status' => 'error',
-            'message' => 'ID tingkat capaian tidak valid.'
-        ]);
-    }
-
-    // Ambil semua tingkat yang benar-benar milik versi ini.
+    // Jumlah tingkat mengikuti data pada versi rubrik yang sedang diedit.
+    // TI menggunakan 3 tingkat, sedangkan PDSI menggunakan 4 tingkat.
+    // Dengan membaca jumlah dari database, endpoint ini tidak memaksakan
+    // semua program studi memakai jumlah tingkat yang sama.
     $tingkatDatabase = $db->table('rubrik_tingkat')
         ->where('id_versi', $idVersi)
         ->orderBy('urutan', 'ASC')
         ->get()
         ->getResultArray();
 
-    if (count($tingkatDatabase) !== 4) {
+    $jumlahTingkat = count($tingkatDatabase);
+
+    if ($jumlahTingkat === 0 || !is_array($data) || count($data) !== $jumlahTingkat) {
         return $this->response->setJSON([
             'status' => 'error',
-            'message' => 'Versi harus memiliki tepat empat tingkat capaian.'
+            'message' => 'Data harus berisi ' . $jumlahTingkat . ' tingkat capaian sesuai program studi.'
+        ]);
+    }
+
+    // Pastikan ID tingkat yang dikirim berbeda dan sesuai jumlah tingkat versi ini.
+    $idTingkat = array_map('intval', array_keys($data));
+
+    if (count(array_unique($idTingkat)) !== $jumlahTingkat || in_array(0, $idTingkat, true)) {
+        return $this->response->setJSON([
+            'status' => 'error',
+            'message' => 'ID tingkat capaian tidak valid.'
         ]);
     }
 
@@ -6028,11 +6050,11 @@ public function apiSimpanKonversiRubrik()
     $idVersi = (int) $this->request->getPost('id_versi');
     $data = $this->request->getPost('konversi');
 
-    if (!$idProdi || !$this->cekVersiNonaktifRubrik($idVersi, $idProdi)) {
+    if (!$idProdi || !$this->cekVersiBisaKelolaRubrik($idVersi, $idProdi)) {
         return $this->response->setStatusCode(403)
             ->setJSON([
                 'status' => 'error',
-                'message' => 'Rubrik harus dalam status Nonaktif terlebih dahulu sebelum data dapat ditambah, diedit, atau dihapus.'
+                'message' => 'Rubrik hanya dapat dikelola saat berstatus Draft atau Nonaktif.'
             ]);
     }
 

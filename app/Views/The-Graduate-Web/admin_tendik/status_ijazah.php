@@ -3,6 +3,7 @@
 <?= $this->section("content"); ?>
 
 <?php
+use App\Controllers\TheGraduateWeb\StatusIjazahController;
 use App\Models\StatusIjazahModel;
 
 $flashMessage = session()->getFlashdata('message');
@@ -20,7 +21,9 @@ $stats              = $stats ?? ['total' => 0];
 $filterStatus       = (string) ($filterStatus ?? 'ALL');
 $kataCari           = (string) ($kataCari ?? '');
 $canUbah            = ! empty($canUbah);
-$hasActiveFilter    = ($filterStatus !== 'ALL') || ($kataCari !== '');
+$filterSemester     = (string) ($filterSemester ?? 'ALL');
+$rekapPeriode       = $rekapPeriode ?? [];
+$hasActiveFilter    = ($filterSemester !== 'ALL') || ($filterStatus !== 'ALL') || ($kataCari !== '');
 $daftarPeriode      = $daftarPeriode ?? [];
 $selectedPeriode    = (string) ($selectedPeriode ?? '');
 $infoPengambilanMap = $infoPengambilanMap ?? [];
@@ -134,6 +137,61 @@ $formatDateTime = static function (?string $dt): string {
     </div>
 </div>
 
+<!-- Rekap jumlah per periode (B-58) -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-chart-bar mr-1"></i> Rekap Pengambilan Ijazah per Periode
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered mb-0" id="tabelRekapPeriode">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Periode</th>
+                        <?php foreach (StatusIjazahModel::LABEL as $label) : ?>
+                            <th class="text-center text-nowrap"><?= esc($label) ?></th>
+                        <?php endforeach; ?>
+                        <th class="text-center">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if ($rekapPeriode === []) : ?>
+                        <tr><td colspan="5" class="text-center text-muted py-3">Belum ada lulusan pada periode ini.</td></tr>
+                    <?php endif; ?>
+                    <?php foreach ($rekapPeriode as $kodeSem => $rekap) : ?>
+                        <tr>
+                            <td>
+                                <?php if ((string) $kodeSem !== '') : ?>
+                                    <a href="<?= base_url('graduate/status_ijazah') . '?semester=' . rawurlencode((string) $kodeSem) ?>"><?= esc($rekap['label']) ?></a>
+                                <?php else : ?>
+                                    <?= esc($rekap['label']) ?>
+                                <?php endif; ?>
+                            </td>
+                            <?php foreach (array_keys(StatusIjazahModel::LABEL) as $kode) : ?>
+                                <td class="text-center"><?= (int) $rekap[$kode] ?></td>
+                            <?php endforeach; ?>
+                            <td class="text-center font-weight-bold"><?= (int) $rekap['total'] ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+                <?php if (count($rekapPeriode) > 1) : ?>
+                <tfoot class="font-weight-bold bg-light">
+                    <tr>
+                        <td>Total</td>
+                        <?php foreach (array_keys(StatusIjazahModel::LABEL) as $kode) : ?>
+                            <td class="text-center"><?= (int) ($stats[$kode] ?? 0) ?></td>
+                        <?php endforeach; ?>
+                        <td class="text-center"><?= (int) $stats['total'] ?></td>
+                    </tr>
+                </tfoot>
+                <?php endif; ?>
+            </table>
+        </div>
+    </div>
+</div>
+
 <div class="card shadow mb-4">
     <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between">
         <h6 class="m-0 font-weight-bold text-primary">
@@ -150,7 +208,17 @@ $formatDateTime = static function (?string $dt): string {
     <div class="card-body">
         <div class="bg-light border rounded p-3 mb-3">
             <form method="get" action="<?= base_url('graduate/status_ijazah') ?>" class="form-row align-items-end mb-0">
-                <div class="form-group col-12 col-md-5 mb-2 mb-md-0">
+                <div class="form-group col-12 col-md-6 col-lg-3 mb-2 mb-lg-0">
+                    <label class="small font-weight-bold text-gray-700 mb-1" for="filterSemester">Periode / Semester</label>
+                    <select class="custom-select custom-select-sm" id="filterSemester" name="semester">
+                        <option value="ALL">Semua Periode</option>
+                        <?php foreach ($daftarPeriode as $kodeSem => $semInfo) : ?>
+                            <option value="<?= esc((string) $kodeSem, 'attr') ?>" <?= (string) $kodeSem === $filterSemester ? 'selected' : '' ?>><?= esc($semInfo['label']) ?><?= ! empty($semInfo['aktif']) ? ' (Aktif)' : '' ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="form-group col-12 col-md-6 col-lg-3 mb-2 mb-lg-0">
                     <label class="small font-weight-bold text-gray-700 mb-1" for="filterCari">Cari Lulusan</label>
                     <div class="input-group input-group-sm">
                         <input type="search" class="form-control" id="filterCari" name="cari"
@@ -162,23 +230,27 @@ $formatDateTime = static function (?string $dt): string {
                     </div>
                 </div>
 
-                <div class="form-group col-12 col-md-4 col-lg-3 mb-2 mb-md-0">
+                <div class="form-group col-12 col-md-6 col-lg-3 mb-2 mb-lg-0">
                     <label class="small font-weight-bold text-gray-700 mb-1" for="filterStatus">Status Ijazah</label>
                     <select class="custom-select custom-select-sm" id="filterStatus" name="status">
                         <option value="ALL" <?= $filterStatus === 'ALL' ? 'selected' : '' ?>>Semua Status</option>
-                        <?php foreach (StatusIjazahModel::LABEL as $kode => $label) : ?>
+                        <?php foreach (StatusIjazahController::labelFilterStatus() as $kode => $label) : ?>
                             <option value="<?= esc($kode, 'attr') ?>" <?= $filterStatus === $kode ? 'selected' : '' ?>><?= esc($label) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
 
-                <div class="form-group col-12 col-md-3 col-lg-auto mb-0 d-flex align-items-center">
+                <div class="form-group col-12 col-md-6 col-lg-3 mb-0 d-flex flex-wrap align-items-center" style="row-gap: 0.4rem;">
                     <button type="submit" class="btn btn-sm btn-primary font-weight-bold mr-2">
                         <i class="fas fa-filter fa-xs mr-1"></i> Filter
                     </button>
                     <?php if ($hasActiveFilter) : ?>
-                        <a href="<?= base_url('graduate/status_ijazah') ?>" class="btn btn-sm btn-outline-secondary">Reset</a>
+                        <a href="<?= base_url('graduate/status_ijazah') ?>" class="btn btn-sm btn-outline-secondary mr-2">Reset</a>
                     <?php endif; ?>
+                    <a href="<?= base_url('graduate/status_ijazah/ekspor') . '?' . esc(http_build_query(['semester' => $filterSemester, 'status' => $filterStatus, 'cari' => $kataCari])) ?>"
+                       class="btn btn-sm btn-success" id="btnEksporRekap">
+                        <i class="fas fa-file-excel fa-xs mr-1"></i> Ekspor Excel
+                    </a>
                 </div>
             </form>
         </div>
@@ -191,6 +263,7 @@ $formatDateTime = static function (?string $dt): string {
                         <th style="width: 120px;">NPM</th>
                         <th>Nama Lulusan</th>
                         <th>Program Studi</th>
+                        <th>Periode</th>
                         <th class="text-center text-nowrap" style="width: 120px;">Tgl Wisuda</th>
                         <th class="text-center text-nowrap" style="width: 150px;">Form Pengambilan</th>
                         <th class="text-nowrap" style="width: 200px;">Status Ijazah</th>
@@ -200,7 +273,7 @@ $formatDateTime = static function (?string $dt): string {
                 <tbody>
                     <?php if ($lulusanList === []) : ?>
                         <tr>
-                            <td colspan="8" class="text-center text-muted py-5">
+                            <td colspan="9" class="text-center text-muted py-5">
                                 <i class="fas fa-folder-open fa-2x d-block mb-2 text-gray-400"></i>
                                 Belum ada lulusan berstatus Wisudawan<?= $hasActiveFilter ? ' sesuai filter yang dipilih' : '' ?>.
                             </td>
@@ -222,6 +295,7 @@ $formatDateTime = static function (?string $dt): string {
                                 <td class="align-middle text-nowrap font-weight-bold text-gray-900"><?= esc($item['npm']) ?></td>
                                 <td class="align-middle text-gray-900"><?= esc($item['nama'] ?: '-') ?></td>
                                 <td class="align-middle"><?= esc($item['prodi'] ?: '-') ?></td>
+                                <td class="align-middle"><?= esc($daftarPeriode[trim($item['kode_semester'])]['label'] ?? '-') ?></td>
                                 <td class="text-center align-middle text-nowrap"><?= esc($formatDate($item['tanggal_wisuda'])) ?></td>
                                 <td class="text-center align-middle">
                                     <span class="badge <?= $form[0] ?> px-2 py-1 text-nowrap"><?= esc($form[1]) ?></span>

@@ -5,13 +5,16 @@ namespace App\Controllers\TheGraduateWeb;
 use App\Controllers\BaseController;
 use App\Libraries\AccessControl;
 use App\Libraries\PortalRouter;
+use App\Libraries\RekapIjazahExcel;
 use App\Models\InfoPengambilanIjazahModel;
 use App\Models\PengambilanIjazahModel;
 use App\Models\SemesterGraduateModel;
 use App\Models\StatusIjazahModel;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
  * B-47 - Staf mencatat status ijazah per lulusan: Belum Siap, Siap Diambil, Sudah Diambil.
+ * B-58 - Rekap per periode dan status, dapat diunduh ke Excel.
  *
  * Lulusan = pendaftar wisuda yang sudah ditetapkan Wisudawan (B-36). "Sudah Diambil" hanya dapat
  * dipilih bila form pengambilan ijazah lulusan tersebut sudah disetujui Staf (B-46a).
@@ -23,6 +26,9 @@ class StatusIjazahController extends BaseController
 
     /** Boleh mengubah status ijazah (Staf). */
     public const ROLE_UBAH = ['admin', 'tendik', 'staf'];
+
+    /** B-58: filter gabungan untuk lulusan yang perlu ditindaklanjuti. */
+    public const BELUM_DIAMBIL = 'BELUM_DIAMBIL';
 
     private const ROUTE = 'graduate/status_ijazah';
 
@@ -40,31 +46,11 @@ class StatusIjazahController extends BaseController
 
         session()->set('active_side', 'graduate');
 
-        $filterStatus = strtoupper(trim((string) ($this->request->getGet('status') ?? 'ALL')));
-        if ($filterStatus !== 'ALL' && ! isset(StatusIjazahModel::LABEL[$filterStatus])) {
-            $filterStatus = 'ALL';
-        }
-        $kataCari = trim((string) ($this->request->getGet('cari') ?? ''));
+        $lulusan       = self::daftarLulusan();
+        $daftarPeriode = self::daftarPeriode($lulusan);
+        $filter        = $this->bacaFilter($daftarPeriode);
+        $perPeriode    = self::saringPeriode($lulusan, $filter['semester']);
 
-        $lulusan = self::daftarLulusan();
-        $stats   = ['total' => count($lulusan)] + array_fill_keys(array_keys(StatusIjazahModel::LABEL), 0);
-        foreach ($lulusan as $row) {
-            $stats[$row['status_ijazah']]++;
-        }
-
-        $filtered = array_values(array_filter($lulusan, static function (array $r) use ($filterStatus, $kataCari): bool {
-            if ($filterStatus !== 'ALL' && $r['status_ijazah'] !== $filterStatus) {
-                return false;
-            }
-            if ($kataCari === '') {
-                return true;
-            }
-            $haystack = mb_strtolower(implode(' ', [$r['npm'], $r['nama'], $r['prodi']]), 'UTF-8');
-
-            return mb_strpos($haystack, mb_strtolower($kataCari, 'UTF-8'), 0, 'UTF-8') !== false;
-        }));
-
-        $daftarPeriode      = self::daftarPeriode($lulusan);
         $infoPengambilanMap = (new InfoPengambilanIjazahModel())->mapAll();
         $selectedPeriode    = trim((string) ($this->request->getGet('periode') ?? ''));
         if ($selectedPeriode === '' || ! isset($daftarPeriode[$selectedPeriode])) {
@@ -75,15 +61,75 @@ class StatusIjazahController extends BaseController
             'title'              => 'Status Ijazah',
             'user'               => $userData,
             'role'               => $roles,
-            'lulusanList'        => $filtered,
-            'stats'              => $stats,
-            'filterStatus'       => $filterStatus,
-            'kataCari'           => $kataCari,
+            'lulusanList'        => self::saringLulusan($perPeriode, $filter['status'], $filter['cari']),
+            'stats'              => self::hitungStatus($perPeriode),
+            'rekapPeriode'       => self::rekapPerPeriode($perPeriode, $daftarPeriode),
+            'filterSemester'     => $filter['semester'],
+            'filterStatus'       => $filter['status'],
+            'kataCari'           => $filter['cari'],
             'canUbah'            => AccessControl::hasAnyRole($roles, self::ROLE_UBAH),
             'daftarPeriode'      => $daftarPeriode,
             'selectedPeriode'    => $selectedPeriode,
             'infoPengambilanMap' => $infoPengambilanMap,
         ]);
+    }
+
+    /**
+     * B-58 - Unduh rekap ijazah (.xlsx) sesuai filter periode, status, dan pencarian di halaman.
+     */
+    public function eksporRekap()
+    {
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $roles = PortalRouter::normalizeRoles($userData);
+        if (! AccessControl::hasAnyRole($roles, self::ROLE_LIHAT)) {
+            return AccessControl::forbiddenResponse($this->request, 'Hanya Staf yang dapat mengunduh rekap ijazah.', $roles);
+        }
+
+        $lulusan       = self::daftarLulusan();
+        $daftarPeriode = self::daftarPeriode($lulusan);
+        $filter        = $this->bacaFilter($daftarPeriode);
+        $perPeriode    = self::saringPeriode($lulusan, $filter['semester']);
+        $baris         = self::saringLulusan($perPeriode, $filter['status'], $filter['cari']);
+
+        if ($baris === []) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Tidak Ada Data',
+                'text'  => 'Tidak ada lulusan yang sesuai dengan filter, sehingga rekap tidak dapat diunduh.',
+            ]);
+
+            return redirect()->to(base_url(self::ROUTE) . '?' . http_build_query($filter));
+        }
+
+        $keterangan = [
+            'Periode'       => $daftarPeriode[$filter['semester']]['label'] ?? 'Semua Periode',
+            'Status Ijazah' => self::labelFilterStatus()[$filter['status']] ?? 'Semua Status',
+        ];
+        if ($filter['cari'] !== '') {
+            $keterangan['Pencarian'] = $filter['cari'];
+        }
+        $keterangan['Diunduh'] = date('d/m/Y H:i');
+
+        $spreadsheet = (new RekapIjazahExcel())->buat(self::rekapPerPeriode($perPeriode, $daftarPeriode), $baris, $keterangan);
+
+        ob_start();
+        try {
+            (new Xlsx($spreadsheet))->save('php://output');
+        } finally {
+            $binary = (string) ob_get_clean();
+        }
+
+        $slug = $filter['semester'] === 'ALL' ? 'Semua_Periode' : preg_replace('/[^A-Za-z0-9_-]/', '', $filter['semester']);
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->setHeader('Content-Disposition', 'attachment; filename="Rekap_Ijazah_' . $slug . '_' . date('Ymd_His') . '.xlsx"')
+            ->setHeader('Cache-Control', 'max-age=0')
+            ->setBody($binary);
     }
 
     public function simpan()
@@ -527,6 +573,85 @@ class StatusIjazahController extends BaseController
         }
 
         return SemesterGraduateModel::formatNama(null, $kodeSemester);
+    }
+
+    /** Pilihan filter status: gabungan "Belum Diambil" (B-58), lalu ketiga status. */
+    public static function labelFilterStatus(): array
+    {
+        return [self::BELUM_DIAMBIL => 'Semua yang Belum Diambil'] + StatusIjazahModel::LABEL;
+    }
+
+    /**
+     * @return array{semester: string, status: string, cari: string} nilai tak dikenal menjadi "ALL"
+     */
+    private function bacaFilter(array $daftarPeriode): array
+    {
+        $semester = trim((string) ($this->request->getGet('semester') ?? ''));
+        $status   = strtoupper(trim((string) ($this->request->getGet('status') ?? '')));
+
+        return [
+            'semester' => isset($daftarPeriode[$semester]) ? $semester : 'ALL',
+            'status'   => isset(self::labelFilterStatus()[$status]) ? $status : 'ALL',
+            'cari'     => trim((string) ($this->request->getGet('cari') ?? '')),
+        ];
+    }
+
+    private static function saringPeriode(array $lulusan, string $semester): array
+    {
+        return $semester === 'ALL'
+            ? $lulusan
+            : array_values(array_filter($lulusan, static fn (array $r): bool => trim($r['kode_semester']) === $semester));
+    }
+
+    private static function saringLulusan(array $lulusan, string $status, string $kataCari): array
+    {
+        return array_values(array_filter($lulusan, static function (array $r) use ($status, $kataCari): bool {
+            if ($status === self::BELUM_DIAMBIL) {
+                if ($r['status_ijazah'] === StatusIjazahModel::SUDAH_DIAMBIL) {
+                    return false;
+                }
+            } elseif ($status !== 'ALL' && $r['status_ijazah'] !== $status) {
+                return false;
+            }
+            if ($kataCari === '') {
+                return true;
+            }
+            $haystack = mb_strtolower(implode(' ', [$r['npm'], $r['nama'], $r['prodi']]), 'UTF-8');
+
+            return mb_strpos($haystack, mb_strtolower($kataCari, 'UTF-8'), 0, 'UTF-8') !== false;
+        }));
+    }
+
+    /** @return array<string, int> jumlah per status ditambah kunci "total" */
+    private static function hitungStatus(array $lulusan): array
+    {
+        $jumlah = ['total' => count($lulusan)] + array_fill_keys(array_keys(StatusIjazahModel::LABEL), 0);
+        foreach ($lulusan as $row) {
+            $jumlah[$row['status_ijazah']]++;
+        }
+
+        return $jumlah;
+    }
+
+    /**
+     * B-58 - Jumlah lulusan per status untuk setiap periode, terbaru lebih dulu.
+     *
+     * @return array<string, array> dikunci kode semester; kunci kosong = periode belum tercatat
+     */
+    private static function rekapPerPeriode(array $lulusan, array $daftarPeriode): array
+    {
+        $kelompok = [];
+        foreach ($lulusan as $row) {
+            $kelompok[trim($row['kode_semester'])][] = $row;
+        }
+        krsort($kelompok);
+
+        $rekap = [];
+        foreach ($kelompok as $kode => $baris) {
+            $rekap[$kode] = ['label' => $daftarPeriode[$kode]['label'] ?? 'Periode belum tercatat'] + self::hitungStatus($baris);
+        }
+
+        return $rekap;
     }
 
     private function gagal(string $icon, string $judul, string $pesan, ?string $periode = null)

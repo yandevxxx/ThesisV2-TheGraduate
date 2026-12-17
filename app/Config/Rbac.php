@@ -271,6 +271,7 @@ class Rbac extends BaseConfig
         'statusijazahcontroller' => [
             'index'                 => ['admin', 'tendik', 'staf', 'fakultas'],
             'simpan'                => ['admin', 'tendik', 'staf'],
+            'eksporrekap'           => ['admin', 'tendik', 'staf', 'fakultas'],
             'simpaninfopengambilan' => ['admin', 'tendik', 'staf'],
         ],
         'pendaftaranwisudacontroller' => [

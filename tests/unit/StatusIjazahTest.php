@@ -420,6 +420,114 @@ final class StatusIjazahTest extends CIUnitTestCase
         $this->assertSame([], $this->email->terkirim);
     }
 
+    public function testRekapDapatDifilterPerPeriodeDanStatus(): void
+    {
+        $this->siapkanRekap();
+        $this->setActor(['tendik']);
+
+        $data = $this->dataRekap(['semester' => self::PERIODE]);
+        $this->assertSame(['total' => 3, 'BELUM_SIAP' => 1, 'SIAP_DIAMBIL' => 1, 'SUDAH_DIAMBIL' => 1], $data['stats']);
+        $this->assertCount(3, $data['lulusanList']);
+        $this->assertSame([self::PERIODE], array_keys($data['rekapPeriode']));
+
+        // Filter status menyaring daftar, tetapi jumlah per status tetap untuk seluruh periode.
+        $data = $this->dataRekap(['semester' => self::PERIODE, 'status' => 'SUDAH_DIAMBIL']);
+        $this->assertSame([self::NPM_LULUSAN_FORM], array_column($data['lulusanList'], 'npm'));
+        $this->assertSame(3, $data['stats']['total']);
+
+        // "Belum Diambil" = Belum Siap + Siap Diambil.
+        $this->assertCount(2, $this->dataRekap(['semester' => self::PERIODE, 'status' => 'BELUM_DIAMBIL'])['lulusanList']);
+
+        // Periode tak dikenal dianggap tanpa filter: semua periode, terbaru lebih dulu.
+        $data = $this->dataRekap(['semester' => "x' OR 1=1"]);
+        $this->assertSame('ALL', $data['filterSemester']);
+        $this->assertSame(['2026-1', self::PERIODE], array_keys($data['rekapPeriode']));
+        $this->assertSame(4, $data['stats']['total']);
+    }
+
+    public function testHalamanMenampilkanRekapDanTombolEksporSesuaiFilter(): void
+    {
+        $this->siapkanRekap();
+        $this->setActor(['tendik']);
+
+        $html = $this->controller('get', [], ['semester' => self::PERIODE, 'status' => 'BELUM_DIAMBIL'])->index();
+
+        $this->assertStringContainsString('id="tabelRekapPeriode"', $html);
+        $this->assertStringContainsString('Semester Genap 2025/2026', $html);
+        $this->assertStringContainsString('status_ijazah/ekspor?semester=' . self::PERIODE . '&amp;status=BELUM_DIAMBIL', $html);
+    }
+
+    public function testEksporRekapMenghasilkanBerkasXlsx(): void
+    {
+        $this->siapkanRekap();
+        $this->setActor(['tendik']);
+
+        $res = $this->controller('get', [], ['semester' => self::PERIODE])->eksporRekap();
+
+        $this->assertStringContainsString('spreadsheetml.sheet', $res->getHeaderLine('Content-Type'));
+        $this->assertMatchesRegularExpression('/Rekap_Ijazah_2025-2_\d{8}_\d{6}\.xlsx/', $res->getHeaderLine('Content-Disposition'));
+        $this->assertStringStartsWith('PK', $res->getBody());
+    }
+
+    public function testIsiExcelRekapDanDaftarLulusan(): void
+    {
+        $excel = (new \App\Libraries\RekapIjazahExcel())->buat(
+            [self::PERIODE => ['label' => 'Semester Genap 2025/2026', 'BELUM_SIAP' => 1, 'SIAP_DIAMBIL' => 2, 'SUDAH_DIAMBIL' => 3, 'total' => 6]],
+            [[
+                'npm' => '0123010099', 'nama' => '=1+1', 'prodi' => 'Teknik Informatika', 'kode_semester' => self::PERIODE,
+                'tanggal_wisuda' => '2026-12-20', 'status_form' => '', 'status_ijazah' => 'SIAP_DIAMBIL',
+                'dicatat_oleh_nama' => 'Staf', 'dicatat_pada' => '2026-12-17 10:00:00',
+            ]],
+            ['Periode' => 'Semester Genap 2025/2026']
+        );
+
+        $rekap = $excel->getSheetByName('Rekap per Periode')->toArray();
+        $this->assertSame(['Periode', 'Belum Siap', 'Siap Diambil', 'Sudah Diambil', 'Total'], $rekap[3]);
+        $this->assertEquals(['Semester Genap 2025/2026', 1, 2, 3, 6], $rekap[4]);
+        $this->assertEquals(['Total', 1, 2, 3, 6], $rekap[5]);
+
+        // Nol di depan NPM tetap utuh dan teks "=1+1" tidak menjadi rumus.
+        $daftar = $excel->getSheetByName('Daftar Lulusan');
+        $this->assertSame('0123010099', $daftar->getCell('B5')->getValue());
+        $this->assertSame('=1+1', $daftar->getCell('C5')->getValue());
+        $this->assertSame('s', $daftar->getCell('C5')->getDataType());
+        $this->assertSame('Siap Diambil', $daftar->getCell('H5')->getValue());
+    }
+
+    public function testEksporRekapDitolakBilaKosongAtauBukanStaf(): void
+    {
+        $this->assertTrue(AccessControl::canAccess('StatusIjazahController', 'eksporRekap', ['tendik']));
+        $this->assertFalse(AccessControl::canAccess('StatusIjazahController', 'eksporRekap', ['mahasiswa']));
+
+        $this->setActor(['mahasiswa']);
+        $this->assertSame(403, $this->controller('get')->eksporRekap()->getStatusCode());
+
+        $this->setActor(['tendik']);
+        $res = $this->controller('get', [], ['cari' => 'tidak ada'])->eksporRekap();
+        $this->assertInstanceOf(RedirectResponse::class, $res);
+        $this->assertSame('Tidak Ada Data', session()->getFlashdata('message')['title']);
+    }
+
+    /** Periode 2025-2: satu lulusan untuk tiap status. Periode 2026-1: satu Belum Siap. */
+    private function siapkanRekap(): void
+    {
+        $this->db()->table('pendaftaran_wisuda')->insertBatch([
+            ['npm' => '2099000474', 'nama' => 'Lulusan Siap', 'prodi' => 'Teknik Informatika', 'kode_semester' => self::PERIODE, 'status_wisudawan' => 'DISETUJUI'],
+            ['npm' => '2099000475', 'nama' => 'Lulusan Periode Lain', 'prodi' => 'Teknik Informatika', 'kode_semester' => '2026-1', 'status_wisudawan' => 'DISETUJUI'],
+        ]);
+        $model = new StatusIjazahModel();
+        $model->ubahStatus('2099000474', 'SIAP_DIAMBIL', 77, 'Petugas Uji');
+        $model->ubahStatus(self::NPM_LULUSAN_FORM, 'SUDAH_DIAMBIL', 77, 'Petugas Uji');
+    }
+
+    /** Jalankan index() lalu ambil data yang dikirim ke view. */
+    private function dataRekap(array $get): array
+    {
+        $this->controller('get', [], $get)->index();
+
+        return service('renderer')->getData();
+    }
+
     private function isiInfo(string $periode, string $lokasi): void
     {
         (new InfoPengambilanIjazahModel())->simpanPeriode($periode, $lokasi, 'Jadwal ' . $periode, 'Dokumen ' . $periode, 77, 'Petugas Uji');
@@ -460,11 +568,12 @@ final class StatusIjazahTest extends CIUnitTestCase
         return $this->controller('post', ['npm' => $npm, 'status' => $status])->simpan();
     }
 
-    private function controller(string $method, array $post = []): StatusIjazahController
+    private function controller(string $method, array $post = [], array $get = []): StatusIjazahController
     {
         $request = new IncomingRequest(new App(), new URI('http://localhost/graduate/status_ijazah'), null, new UserAgent());
         $request->setMethod($method);
         $request->setGlobal('post', $post);
+        $request->setGlobal('get', $get);
 
         $controller = new StatusIjazahController();
         $controller->initController($request, new Response(new App()), service('logger'));

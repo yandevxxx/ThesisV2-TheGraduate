@@ -1010,21 +1010,12 @@ public function tolakSemua($idPembimbing)
 
 
 
-        $userSession = session()->get("user_session");
-        $role = $userSession['roles'][0] ?? '';
+        $role = session()->get("user_session")['roles'][0];
 
         if ($role == "dosen" || $role == "dospem eksternal") {
-            $dataAkun = $this->dosenModel->find($userSession['id']);
+            $dataAkun = $this->dosenModel->find(session()->get("user_session")['id']);
         } else {
-            $dataAkun = $this->klienModel->find($userSession['id']);
-        }
-
-        // Identifikasi program studi untuk memisahkan alur PDSI dan TI.
-        // Klien tidak memiliki identitas program studi dosen.
-        $inisialProdi = '';
-        if (($role == "dosen" || $role == "dospem eksternal") && !empty($dataAkun['id_prodi'])) {
-            $prodi = $this->prodiModel->find($dataAkun['id_prodi']);
-            $inisialProdi = strtolower(trim($prodi['inisial'] ?? ''));
+            $dataAkun = $this->klienModel->find(session()->get("user_session")['id']);
         }
 
         $kodeSemester = $this->request->getGet("semester");
@@ -1048,10 +1039,6 @@ public function tolakSemua($idPembimbing)
             'dataAkun' => $dataAkun,
 
             'semesterList' => $allSemester,
-
-            'role' => $role,
-
-            'inisialProdi' => $inisialProdi,
 
         ];
 
@@ -1506,68 +1493,7 @@ public function tolakSemua($idPembimbing)
 
 
     
-/**
-     * Membuka formulir PDSI berdasarkan pilihan rubrik pada modal.
-     */
-    public function pilihRubrikPenilaian($idSidangSkripsi, $jenisRubrik)
-    {
-        if (!$this->authenticate(["dosen", "dospem eksternal", "klien"])) {
-            return redirect()->to(base_url("unauthorized.php"));
-        }
-
-        $pilihanRubrik = ["skripsi", "proyek", "publikasi-ilmiah"];
-        $jenisRubrik = strtolower(trim((string) $jenisRubrik));
-
-        if (!in_array($jenisRubrik, $pilihanRubrik, true)) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        $detailSidangSkripsi = $this->sidangSkripsiModel
-            ->getDetailSidangSkripsiById($idSidangSkripsi);
-
-        if (empty($detailSidangSkripsi)) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        $userSession = session()->get("user_session");
-        $role = strtolower((string) ($userSession["roles"][0] ?? ""));
-        $idPenilai = (int) ($userSession["id"] ?? 0);
-        $dataAkun = ($role === "klien")
-            ? $this->klienModel->find($idPenilai)
-            : $this->dosenModel->find($idPenilai);
-
-        if (!$dataAkun) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        $detail = $detailSidangSkripsi[0];
-        $peran = null;
-
-        if ($role === "klien" && (int) ($detail["id_klien"] ?? 0) === $idPenilai) {
-            $peran = "Klien";
-        } elseif ((int) ($detail["id_pembimbing1"] ?? 0) === $idPenilai) {
-            $peran = "Pembimbing Ilmu 1";
-        } elseif ((int) ($detail["id_pembimbing2"] ?? 0) === $idPenilai) {
-            $peran = "Pembimbing Ilmu 2";
-        } elseif ((int) ($detail["id_pembimbing_agama"] ?? 0) === $idPenilai) {
-            $peran = "Pembimbing Agama";
-        } elseif ((int) ($detail["dosen_penguji"] ?? 0) === $idPenilai) {
-            $peran = "Penguji";
-        }
-
-        if ($peran === null) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
-
-        return $this->penilaianSidangNonProyek(
-            $idSidangSkripsi,
-            $detailSidangSkripsi,
-            $jenisRubrik,
-            $peran
-        );
-    }
-
-    public function penilaianSidangSkripsiN($idSidangSkripsi)
+public function penilaianSidangSkripsiN($idSidangSkripsi)
 {
     $detailSidangSkripsi = $this->sidangSkripsiModel
         ->getDetailSidangSkripsiById($idSidangSkripsi);
@@ -1604,35 +1530,17 @@ public function tolakSemua($idPembimbing)
 }
 
 
-    private function penilaianSidangNonProyek($idSidangSkripsi, $detailSidangSkripsi, $jenisRubrik = null, $peran = null)
+    private function penilaianSidangNonProyek($idSidangSkripsi, $detailSidangSkripsi)
     {
-        $userSession = session()->get("user_session");
-        $role = strtolower((string) ($userSession['roles'][0] ?? ''));
-        $idPenilai = (int) ($userSession['id'] ?? 0);
-        $dataAkun = ($role === "klien")
-            ? $this->klienModel->find($idPenilai)
-            : $this->dosenModel->find($idPenilai);
+        $role = session()->get("user_session")['roles'][0];
 
-        if (!$dataAkun) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        if ($role == "dosen" || $role == "dospem eksternal") {
+            $dataAkun = $this->dosenModel->find(session()->get("user_session")['id']);
+        } else {
+            $dataAkun = $this->klienModel->find(session()->get("user_session")['id']);
         }
 
-        if ($peran === null) {
-            $detail = $detailSidangSkripsi[0];
-            if ($role === "klien" && (int) ($detail['id_klien'] ?? 0) === $idPenilai) {
-                $peran = 'Klien';
-            } elseif ((int) ($detail['id_pembimbing1'] ?? 0) === $idPenilai) {
-                $peran = 'Pembimbing Ilmu 1';
-            } elseif ((int) ($detail['id_pembimbing2'] ?? 0) === $idPenilai) {
-                $peran = 'Pembimbing Ilmu 2';
-            } elseif ((int) ($detail['id_pembimbing_agama'] ?? 0) === $idPenilai) {
-                $peran = 'Pembimbing Agama';
-            } elseif ((int) ($detail['dosen_penguji'] ?? 0) === $idPenilai) {
-                $peran = 'Penguji';
-            } else {
-                throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-            }
-        }
+       
 
         $rubrik = $this->penilaianSidangParamModel->getRubrikPdsi2023();
 
@@ -1640,26 +1548,22 @@ public function tolakSemua($idPembimbing)
 
         $statusPenampilanNilai = $this->penilaianSidangModel->getStatusPenampilanNilai($idSidangSkripsi);
 
-        // Prodi mahasiswa pada sidang dipakai untuk dosen maupun Klien.
-        $detail = $detailSidangSkripsi[0];
-        $prodi = null;
-        $inisialProdi = strtolower(trim((string) ($detail['inisial_prodi'] ?? '')));
-        if ($inisialProdi === '' && !empty($detail['id_prodi'])) {
-            $prodi = $this->prodiModel->find($detail['id_prodi']);
-            $inisialProdi = strtolower(trim((string) ($prodi['inisial'] ?? '')));
-        }
-
         $data = [
+
             'title' => 'Penilaian Sidang Skripsi',
+
             'dataAkun' => $dataAkun,
+
             'detailSidangSkripsi' => $detailSidangSkripsi[0],
+
             'rubrik' => $rubrik,
+
             'statusPenampilanNilai' => $statusPenampilanNilai,
+
             'peranPenilai' => $peran,
+
             'nilaiSaatIni' => $nilaiSebelumnya,
-            'jenisRubrik' => $jenisRubrik,
-            'prodi' => $prodi,
-            'inisialProdi' => $inisialProdi,
+
         ];
 
         return view("dosen/penilaian_sidang_non_proyek", $data);
@@ -1667,18 +1571,15 @@ public function tolakSemua($idPembimbing)
 
     private function penilaianSidangProyek($idSidangSkripsi, $detailSidangSkripsi)
     {
-        $userSession = session()->get("user_session");
-        $role = strtolower((string) ($userSession['roles'][0] ?? ''));
-        $idPenilai = (int) ($userSession['id'] ?? 0);
-        $dataAkun = ($role === "klien")
-            ? $this->klienModel->find($idPenilai)
-            : $this->dosenModel->find($idPenilai);
+        $role = session()->get("user_session")['roles'][0];
 
-        if (!$dataAkun) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        if ($role == "dosen" || $role == "dospem eksternal") {
+            $dataAkun = $this->dosenModel->find(session()->get("user_session")['id']);
+        } else {
+            $dataAkun = $this->klienModel->find(session()->get("user_session")['id']);
         }
 
-        $pemangkuKepentingan = null;
+                $pemangkuKepentingan = null;
         $idPenilai = (int) $dataAkun['id'];
         $detail = $detailSidangSkripsi[0];
 
@@ -1703,30 +1604,30 @@ public function tolakSemua($idPembimbing)
 
         $rubrik = $this->penilaianSidangParamModel
             ->getRubrikByPemangkuKepentingan($pemangkuKepentingan);
+      
+
+        $rubrik = $this->penilaianSidangParamModel->getRubrikByPemangkuKepentingan($pemangkuKepentingan);
 
         $nilaiSebelumnya = $this->penilaianSidangNewModel->getPreviousNilaiSidang($idSidangSkripsi, $dataAkun['id'], $pemangkuKepentingan);
 
         $statusPenampilanNilai = $this->penilaianSidangModel->getStatusPenampilanNilai($idSidangSkripsi);
 
-        // Prodi mahasiswa pada sidang dipakai untuk dosen maupun Klien.
-        $detail = $detailSidangSkripsi[0];
-        $prodi = null;
-        $inisialProdi = strtolower(trim((string) ($detail['inisial_prodi'] ?? '')));
-        if ($inisialProdi === '' && !empty($detail['id_prodi'])) {
-            $prodi = $this->prodiModel->find($detail['id_prodi']);
-            $inisialProdi = strtolower(trim((string) ($prodi['inisial'] ?? '')));
-        }
-
         $data = [
+
             'title' => 'Penilaian Sidang Skripsi',
+
             'dataAkun' => $dataAkun,
+
             'detailSidangSkripsi' => $detailSidangSkripsi[0],
+
             'rubrik' => $rubrik,
+
             'statusPenampilanNilai' => $statusPenampilanNilai,
+
             'peranPenilai' => $pemangkuKepentingan,
+
             'nilaiSaatIni' => $nilaiSebelumnya,
-            'prodi' => $prodi,
-            'inisialProdi' => $inisialProdi,
+
         ];
 
         return view("dosen/penilaian_sidang_proyek", $data);

@@ -350,6 +350,72 @@
 
 
 .rubrik-score-range{display:inline-block;margin-bottom:4px;padding:2px 5px;border-radius:4px;background:#f1f5f9;color:#34445b;font-size:8px;white-space:nowrap}
+
+/* ===== Penyesuaian lanjutan ukuran font tabel agar lebih nyaman dibaca ===== */
+.rubrik-page .rubric-design-group .rubrik-section-title {
+    font-size: 13px;
+}
+.rubrik-page .rubric-design-group .rubrik-actions button,
+.rubrik-page .rubric-design-group .rubrik-actions .btn-tambah-kriteria {
+    font-size: 11px;
+    padding: 6px 9px;
+}
+.rubrik-page .rubric-design-table {
+    min-width: 980px;
+    font-size: 12px;
+}
+.rubrik-page .rubric-design-table th,
+.rubrik-page .rubric-design-table td {
+    font-size: 12px;
+    line-height: 1.55;
+    padding: 9px 9px;
+}
+.rubrik-page .rubric-design-table thead th {
+    font-size: 12px;
+    line-height: 1.45;
+}
+.rubrik-page .rubric-design-table .cpl-chip {
+    font-size: 11px;
+    padding: 3px 8px;
+}
+.rubrik-page .rubric-design-table td small {
+    font-size: 11px;
+    line-height: 1.45;
+}
+.rubrik-page .rubrik-score-range {
+    font-size: 11px;
+    padding: 3px 7px;
+}
+.rubrik-page .rubric-design-table .rubrik-empty-row td {
+    font-size: 12px;
+    padding: 17px 11px;
+}
+.rubrik-page .summary-card h6 {
+    font-size: 13px;
+}
+.rubrik-page .summary-table {
+    font-size: 11.5px;
+}
+.rubrik-page .summary-table th,
+.rubrik-page .summary-table td {
+    font-size: 11.5px;
+    line-height: 1.45;
+    padding: 8px 7px;
+}
+.rubrik-page #formKonversi .summary-table input,
+.rubrik-page #formKonversi .summary-table select {
+    font-size: 11.5px;
+}
+.rubrik-page #formKonversi .btn {
+    font-size: 11px;
+}
+@media (max-width: 767px) {
+    .rubrik-page .rubric-design-table th,
+    .rubrik-page .rubric-design-table td {
+        padding: 8px 8px;
+    }
+}
+
 </style>
 
 <div class="container-fluid rubrik-page">

@@ -171,6 +171,15 @@ $showSkYudisium = \App\Libraries\AccessControl::hasAnyRole($sidebarRoles, ['tend
         </a>
     </li>
 
+    <?php if (\App\Libraries\AccessControl::menuVisible('masa_studi', $sidebarRoles)) : ?>
+    <li class="nav-item <?= (uri_string() === 'graduate/masa_studi') ? 'active' : '' ?>">
+        <a class="nav-link py-2" href="<?= base_url('graduate/masa_studi') ?>">
+            <i class="fas fa-fw fa-hourglass-half"></i>
+            <span>Masa Studi</span>
+        </a>
+    </li>
+    <?php endif; ?>
+
     <li class="nav-item <?= (uri_string() === 'graduate/pengambilan_ijazah_verifikasi') ? 'active' : '' ?>">
         <a class="nav-link py-2" href="<?= base_url('graduate/pengambilan_ijazah_verifikasi') ?>">
             <i class="fas fa-fw fa-book-open"></i>

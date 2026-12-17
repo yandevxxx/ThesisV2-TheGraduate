@@ -50,6 +50,12 @@ class RekapKelulusan
         return null;
     }
 
+    /** Staf, Tendik, dan Admin melihat semua program studi; pengguna lain hanya program studinya sendiri. */
+    public static function semuaProdi(array $userData): bool
+    {
+        return (bool) array_intersect(PortalRouter::normalizeRoles($userData), ['admin', 'tendik', 'staf']);
+    }
+
     /**
      * Syarat SQL yang membatasi pendaftaran_wisuda ke program studi pengguna.
      *
@@ -58,7 +64,7 @@ class RekapKelulusan
      */
     public static function syaratProdi(array $userData): ?string
     {
-        if (array_intersect(PortalRouter::normalizeRoles($userData), ['admin', 'tendik', 'staf'])) {
+        if (self::semuaProdi($userData)) {
             return null;
         }
 
@@ -77,8 +83,8 @@ class RekapKelulusan
         return 'npm IN (' . $npm . ')';
     }
 
-    /** id_prodi di SK Yudisium bisa kosong, jadi dilengkapi dari data mahasiswa. */
-    private static function kondisiProdi(int $idProdi): string
+    /** Syarat prodi untuk query SK Yudisium (t) dan mahasiswa (m); id_prodi di SK bisa kosong, jadi dilengkapi dari mahasiswa. */
+    public static function kondisiProdi(int $idProdi): string
     {
         return 'COALESCE(NULLIF(t.id_prodi, 0), m.id_prodi) = ' . $idProdi;
     }

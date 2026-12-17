@@ -274,6 +274,10 @@ class Rbac extends BaseConfig
             'eksporrekap'           => ['admin', 'tendik', 'staf', 'fakultas'],
             'simpaninfopengambilan' => ['admin', 'tendik', 'staf'],
         ],
+        // B-62: Staf melihat semua prodi, Prodi hanya mahasiswanya sendiri (dibatasi di controller).
+        'masastudicontroller' => [
+            'index' => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
+        ],
         'pendaftaranwisudacontroller' => [
             '*'                           => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'index'                       => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
@@ -424,5 +428,6 @@ class Rbac extends BaseConfig
         'tracer_studi_pantau'          => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
         'tracer_studi_lanjutan'        => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
         'status_ijazah'                => ['admin', 'tendik', 'staf', 'fakultas'],
+        'masa_studi'                   => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
     ];
 }

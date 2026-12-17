@@ -5,59 +5,73 @@
 <!-- Begin of Content -->
 
 <?php
-/*
- * Data dummy sementara (tahap front-end).
- * Sumber data dari database menyusul pada modul wisuda.
- */
-$ringkasan = [
-    ['label' => 'Calon Wisudawan', 'value' => 20, 'icon' => 'fa-user-graduate', 'color' => 'primary'],
-    ['label' => 'Mahasiswa Wisudawan', 'value' => 15, 'icon' => 'fa-graduation-cap', 'color' => 'success'],
-    ['label' => 'SKL Menunggu Verifikasi', 'value' => 6, 'icon' => 'fa-certificate', 'color' => 'warning'],
-    ['label' => 'Dosen Pembimbing', 'value' => 25, 'icon' => 'fa-chalkboard-teacher', 'color' => 'info'],
+use App\Models\SemesterGraduateModel;
+
+$namaProdi        = (string) ($namaProdi ?? '');
+$selectedSemester = (string) ($selectedSemester ?? 'SEMUA');
+$daftarSemester   = $daftarSemester ?? [];
+$rekap            = $rekap ?? null;
+
+$filterDaftar = '?semester=' . urlencode($selectedSemester);
+$kartu        = [
+    ['lulus', 'Mahasiswa Lulus', 'Terdaftar di SK Yudisium', 'fa-file-signature', 'primary', null],
+    ['calon', 'Calon Wisudawan', 'Biodata dan berkas wisuda disetujui', 'fa-user-graduate', 'info', 'graduate/calon_wisudawan'],
+    ['wisudawan', 'Wisudawan', 'Sudah ditetapkan sebagai wisudawan', 'fa-graduation-cap', 'success', 'graduate/mahasiswa_wisudawan'],
 ];
 ?>
 
-<div class="d-sm-flex align-items-center justify-content-between mb-4">
-    <h1 class="h3 mb-0 text-gray-800">Dasbor Program Studi</h1>
+<div class="d-flex flex-column flex-sm-row justify-content-between align-items-start align-items-sm-center mb-4">
+    <div class="mb-2 mb-sm-0">
+        <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-tachometer-alt text-primary mr-2"></i>Dasbor Program Studi</h1>
+        <?php if ($namaProdi !== '') : ?>
+            <div class="text-muted"><?= esc($namaProdi) ?></div>
+        <?php endif; ?>
+    </div>
+    <form class="form-inline flex-wrap mb-0" method="get" action="<?= base_url('graduate/prodi') ?>">
+        <label class="my-1 mr-2 font-weight-bold text-gray-700" for="semester">Pilih Semester</label>
+        <select class="custom-select custom-select-sm my-1 mr-2" id="semester" name="semester">
+            <option value="SEMUA" <?= $selectedSemester === 'SEMUA' ? 'selected' : '' ?>>Semua Semester</option>
+            <?php foreach ($daftarSemester as $sem) : ?>
+                <option value="<?= esc($sem['kode'], 'attr') ?>" <?= $selectedSemester === (string) $sem['kode'] ? 'selected' : '' ?>>
+                    <?= esc(SemesterGraduateModel::formatNama($sem['nama'] ?? null, $sem['kode'])) ?><?= ($sem['status'] ?? '') === 'AKTIF' ? ' (Aktif)' : '' ?>
+                </option>
+            <?php endforeach; ?>
+        </select>
+        <button type="submit" class="btn btn-sm btn-primary my-1"><i class="fas fa-filter fa-sm mr-1"></i> Filter</button>
+    </form>
 </div>
 
-<div class="alert alert-info shadow-sm" role="alert">
-    <i class="fas fa-info-circle fa-fw"></i>
-    Modul pemantauan kelulusan program studi sedang dalam pengembangan.
-    Ringkasan di bawah masih menggunakan data contoh.
-</div>
-
-<div class="row">
-    <?php foreach ($ringkasan as $item) : ?>
-        <div class="col-xl-3 col-md-6 mb-4">
-            <div class="card border-left-<?= esc($item['color']) ?> shadow h-100 py-2">
-                <div class="card-body">
-                    <div class="row no-gutters align-items-center">
-                        <div class="col mr-2">
-                            <div class="text-xs font-weight-bold text-<?= esc($item['color']) ?> text-uppercase mb-1">
-                                <?= esc($item['label']) ?>
+<?php if ($rekap === null) : ?>
+    <div class="alert alert-warning shadow-sm" role="alert">
+        <i class="fas fa-exclamation-triangle fa-fw"></i>
+        Program studi akun Anda belum dikenali, sehingga jumlah kelulusan tidak dapat ditampilkan. Silakan hubungi admin.
+    </div>
+<?php else : ?>
+    <div class="row">
+        <?php foreach ($kartu as [$kunci, $label, $keterangan, $ikon, $warna, $tautan]) : ?>
+            <div class="col-xl-4 col-md-6 mb-4">
+                <div class="card border-left-<?= $warna ?> shadow h-100 py-2">
+                    <div class="card-body">
+                        <div class="row no-gutters align-items-center">
+                            <div class="col mr-2">
+                                <div class="text-xs font-weight-bold text-<?= $warna ?> text-uppercase mb-1"><?= $label ?></div>
+                                <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                    <span data-jumlah="<?= $kunci ?>"><?= (int) $rekap[$kunci] ?></span>
+                                    <span class="h6 font-weight-normal text-muted">Mahasiswa</span>
+                                </div>
+                                <div class="text-xs text-muted mt-1"><?= $keterangan ?></div>
+                                <?php if ($tautan !== null) : ?>
+                                    <a class="small font-weight-bold" href="<?= base_url($tautan) . esc($filterDaftar) ?>">Lihat daftar</a>
+                                <?php endif; ?>
                             </div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800"><?= (int) $item['value'] ?></div>
-                        </div>
-                        <div class="col-auto">
-                            <i class="fas <?= esc($item['icon']) ?> fa-2x text-gray-300"></i>
+                            <div class="col-auto"><i class="fas <?= $ikon ?> fa-2x text-gray-300"></i></div>
                         </div>
                     </div>
                 </div>
             </div>
-        </div>
-    <?php endforeach; ?>
-</div>
-
-<div class="card shadow mb-4">
-    <div class="card-header py-3">
-        <h6 class="m-0 font-weight-bold text-primary">Menu Program Studi</h6>
+        <?php endforeach; ?>
     </div>
-    <div class="card-body">
-        <p class="mb-1">Menu <strong>Calon Wisudawan</strong>, <strong>Mahasiswa Wisudawan</strong>, dan <strong>SKL</strong> akan tersedia pada modul berikutnya.</p>
-        <p class="small text-gray-500 mb-0">Sementara ini gunakan menu utama untuk berpindah ke sisi TheSIS.</p>
-    </div>
-</div>
+<?php endif; ?>
 
 <!-- End of Content -->
 

@@ -31,6 +31,8 @@ if (isset($jumlahBelumDaftar)) {
 
 $selectedSemester = $_GET['semester'] ?? ($selectedSemester ?? ($semesterAktif['kode'] ?? 'Ganjil 2025/2026'));
 $semesterParam    = ($selectedSemester && $selectedSemester !== 'SEMUA') ? '?semester=' . urlencode($selectedSemester) : '';
+// Tanpa parameter, halaman daftar memakai semester aktif; jadi "SEMUA" ikut dikirim agar jumlahnya cocok dengan kartu.
+$semesterDaftar   = '?semester=' . urlencode($selectedSemester);
 $data = [
     'Ganjil 2025/2026' => ['pendaftaran' => 28, 'calon' => 20, 'wisudawan' => 15, 'dosen' => 25],
     'Genap 2025/2026'  => ['pendaftaran' => 18, 'calon' => 12, 'wisudawan' => 9,  'dosen' => 22],
@@ -105,13 +107,13 @@ $totalWisudawan      = (int) ($jumlahWisudawan ?? 0);
 <div class="row">
     <!-- Card 1: Mahasiswa Yudisium -->
     <div class="col-xl-4 col-md-6 mb-4">
-        <a href="<?= base_url('graduate/sk_yudisium') ?>" class="text-decoration-none">
+        <a href="<?= base_url('graduate/sk_yudisium' . $semesterDaftar) ?>" class="text-decoration-none">
             <div class="card shadow h-100 py-2" style="border-left: 0.25rem solid #6f42c1 !important;">
                 <div class="card-body">
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #6f42c1;">
-                                Mahasiswa Yudisium
+                                Mahasiswa Lulus (Yudisium)
                             </div>
                             <div class="h5 mb-0 font-weight-bold text-gray-800">
                                 <?= (int) $totalYudisium ?> <span class="h6 font-weight-normal text-muted">Mahasiswa</span>
@@ -183,7 +185,7 @@ $totalWisudawan      = (int) ($jumlahWisudawan ?? 0);
 
     <!-- Card 5: Calon Wisudawan -->
     <div class="col-xl-4 col-md-6 mb-4">
-        <a href="<?= base_url('graduate/calon_wisudawan' . $semesterParam) ?>" class="text-decoration-none">
+        <a href="<?= base_url('graduate/calon_wisudawan' . $semesterDaftar) ?>" class="text-decoration-none">
             <div class="card border-left-info shadow h-100 py-2">
                 <div class="card-body">
                     <div class="row no-gutters align-items-center">
@@ -201,7 +203,7 @@ $totalWisudawan      = (int) ($jumlahWisudawan ?? 0);
 
     <!-- Card 6: Wisudawan -->
     <div class="col-xl-4 col-md-6 mb-4">
-        <a href="<?= base_url('graduate/mahasiswa_wisudawan' . $semesterParam) ?>" class="text-decoration-none">
+        <a href="<?= base_url('graduate/mahasiswa_wisudawan' . $semesterDaftar) ?>" class="text-decoration-none">
             <div class="card shadow h-100 py-2" style="border-left: 0.25rem solid #20c997 !important;">
                 <div class="card-body">
                     <div class="row no-gutters align-items-center">

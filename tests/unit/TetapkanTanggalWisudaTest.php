@@ -27,6 +27,8 @@ final class TetapkanTanggalWisudaTest extends CIUnitTestCase
         'akses',
         'akun',
         'mahasiswa',
+        'program_studi',
+        'mahasiswa_terplot_sk_yudisium',
     ];
 
     /** @var int */
@@ -64,12 +66,18 @@ final class TetapkanTanggalWisudaTest extends CIUnitTestCase
         $this->buatTabel('role', ['id' => $id, 'nama' => $vc(50)]);
         $this->buatTabel('akses', ['id' => $id, 'id_akun' => ['type' => 'INT', 'null' => true], 'id_role' => ['type' => 'INT', 'null' => true]]);
         $this->buatTabel('akun', ['id' => $id, 'username' => $vc(100), 'email' => $vc(150)]);
-        $this->buatTabel('mahasiswa', ['npm' => $vc(20), 'nama' => $vc(150), 'email' => $vc(150)], 'npm');
+        $this->buatTabel('mahasiswa', ['npm' => $vc(20), 'nama' => $vc(150), 'email' => $vc(150), 'id_prodi' => ['type' => 'INT', 'null' => true]], 'npm');
+        $this->buatTabel('program_studi', ['id' => $id, 'nama' => $vc(), 'inisial' => $vc(20), 'email' => $vc()]);
+        $this->buatTabel('mahasiswa_terplot_sk_yudisium', ['id' => $id, 'npm' => $vc(20), 'id_prodi' => ['type' => 'INT', 'null' => true]]);
 
         $db = \Config\Database::connect();
+        $db->table('program_studi')->insertBatch([
+            ['nama' => 'Teknik Informatika', 'inisial' => 'TI', 'email' => 'ti@example.test'],
+            ['nama' => 'Perpustakaan dan Sains Informasi', 'inisial' => 'PdSI', 'email' => 'pdsi@example.test'],
+        ]);
         $db->table('role')->insert(['id' => 9, 'nama' => 'alumni']);
         $db->table('akun')->insert(['id' => 50, 'username' => self::NPM, 'email' => 'calon@yarsi.ac.id']);
-        $db->table('mahasiswa')->insert(['npm' => self::NPM, 'nama' => 'Rina Kartika', 'email' => 'calon@yarsi.ac.id']);
+        $db->table('mahasiswa')->insert(['npm' => self::NPM, 'nama' => 'Rina Kartika', 'email' => 'calon@yarsi.ac.id', 'id_prodi' => 1]);
         $db->table('pendaftaran_wisuda')->insert([
             'npm'               => self::NPM,
             'nama'              => 'Rina Kartika',
@@ -160,12 +168,27 @@ final class TetapkanTanggalWisudaTest extends CIUnitTestCase
         $resFakultas = $this->controller(['tanggal_wisuda' => '2026-12-20'])->approveWisudawan($this->pendaftaranId);
         $this->assertSame(403, $resFakultas->getStatusCode());
 
-        // Prodi berhasil menetapkan tanggal wisuda
-        $this->setActor(['prodi']);
+        // Prodi lain, atau akun yang prodinya tidak dikenali, tidak dapat menetapkan
+        foreach (['pdsi@example.test', 'lain@example.test'] as $email) {
+            $this->setActor(['prodi'], $email);
+            $this->controller(['tanggal_wisuda' => '2026-12-22'])->approveWisudawan($this->pendaftaranId);
+            $this->assertSame('Data Tidak Ditemukan', session()->getFlashdata('message')['title'] ?? null);
+            $row = \Config\Database::connect()->table('pendaftaran_wisuda')->where('id', $this->pendaftaranId)->get()->getRowArray();
+            $this->assertSame('MENUNGGU', $row['status_wisudawan']);
+        }
+
+        // Prodi berhasil menetapkan tanggal wisuda mahasiswanya sendiri
+        $this->setActor(['prodi'], 'ti@example.test');
         $this->controller(['tanggal_wisuda' => '2026-12-22'])->approveWisudawan($this->pendaftaranId);
         $row = \Config\Database::connect()->table('pendaftaran_wisuda')->where('id', $this->pendaftaranId)->get()->getRowArray();
         $this->assertSame('DISETUJUI', $row['status_wisudawan']);
         $this->assertSame('2026-12-22', $row['tanggal_wisuda']);
+
+        // Prodi lain juga tidak dapat membatalkannya
+        $this->setActor(['kaprodi'], 'pdsi@example.test');
+        $this->controller([])->batalWisudawan($this->pendaftaranId);
+        $row = \Config\Database::connect()->table('pendaftaran_wisuda')->where('id', $this->pendaftaranId)->get()->getRowArray();
+        $this->assertSame('DISETUJUI', $row['status_wisudawan']);
     }
 
     public function testBatalWisudawanMengembalikanStatusDanMengosongkanTanggalWisuda(): void
@@ -180,10 +203,11 @@ final class TetapkanTanggalWisudaTest extends CIUnitTestCase
         $this->assertNull($row['tgl_approval_wisudawan']);
     }
 
-    private function setActor(array $roles): void
+    private function setActor(array $roles, string $email = ''): void
     {
         session()->set('user_session', [
             'id'       => 10,
+            'email'    => $email,
             'akun_id'  => 10,
             'username' => 'penguji',
             'nama'     => 'Penguji',

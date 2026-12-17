@@ -6,6 +6,7 @@ use App\Controllers\BaseController;
 use App\Libraries\AccessControl;
 use App\Libraries\GraduateInputValidator;
 use App\Libraries\PortalRouter;
+use App\Libraries\RekapKelulusan;
 use App\Libraries\SecurityAuditLogger;
 use App\Libraries\SecurityExceptions;
 use App\Libraries\TracerStudyGate;
@@ -2320,7 +2321,12 @@ class PendaftaranWisudaController extends BaseController
         $roles = PortalRouter::normalizeRoles($userData);
         $isStaff = AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'fakultas']);
 
-        if (! $isStaff) {
+        // Prodi/Kaprodi hanya boleh membuka pas foto mahasiswanya sendiri, bukan berkas lain.
+        $fotoProdiSendiri = ! $isStaff
+            && AccessControl::hasAnyRole($roles, ['prodi', 'kaprodi'])
+            && $this->isPasFotoDalamProdi($userData, $fileName);
+
+        if (! $isStaff && ! $fotoProdiSendiri) {
             if (! in_array('mahasiswa', $roles, true)) {
                 return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
             }
@@ -2383,7 +2389,7 @@ class PendaftaranWisudaController extends BaseController
             return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
         }
 
-        $pendaftaran = $this->pendaftaranModel->find($id);
+        $pendaftaran = $this->pendaftaranDalamProdi($userData)->find($id);
         if (! $pendaftaran) {
             session()->setFlashdata('message', [
                 'icon'  => 'error',
@@ -2502,7 +2508,7 @@ class PendaftaranWisudaController extends BaseController
             return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
         }
 
-        $pendaftaran = $this->pendaftaranModel->find($id);
+        $pendaftaran = $this->pendaftaranDalamProdi($userData)->find($id);
         if (! $pendaftaran) {
             session()->setFlashdata('message', [
                 'icon'  => 'error',
@@ -2596,7 +2602,7 @@ class PendaftaranWisudaController extends BaseController
             return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
         }
 
-        $rows = $this->pendaftaranModel
+        $rows = $this->pendaftaranDalamProdi($userData)
             ->whereIn('id', $ids)
             ->where('status_wisudawan', 'DISETUJUI')
             ->findAll();
@@ -2886,6 +2892,28 @@ class PendaftaranWisudaController extends BaseController
         }
 
         return null;
+    }
+
+    private function isPasFotoDalamProdi(array $userData, string $fileName): bool
+    {
+        $rows = $this->pendaftaranDalamProdi($userData)
+            ->select('pas_foto')
+            ->like('pas_foto', $fileName, 'before')
+            ->findAll();
+
+        // pas_foto bisa berisi path lengkap, jadi nama berkasnya dicocokkan persis di sini.
+        return in_array($fileName, array_map('basename', array_column($rows, 'pas_foto')), true);
+    }
+
+    /** Model pendaftaran yang, untuk Prodi/Kaprodi, hanya memuat mahasiswa program studinya sendiri. */
+    private function pendaftaranDalamProdi(array $userData): PendaftaranWisudaModel
+    {
+        $syarat = RekapKelulusan::syaratProdi($userData);
+        if ($syarat !== null) {
+            $this->pendaftaranModel->where($syarat, null, false);
+        }
+
+        return $this->pendaftaranModel;
     }
 
     /**

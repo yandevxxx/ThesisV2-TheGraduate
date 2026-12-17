@@ -5,6 +5,7 @@ namespace App\Controllers\TheGraduateWeb;
 use App\Controllers\BaseController;
 use App\Libraries\AccessControl;
 use App\Libraries\PortalRouter;
+use App\Libraries\RekapKelulusan;
 use App\Libraries\TracerStudyGate;
 use App\Models\MahasiswaTerplotModel;
 use App\Models\SemesterModel;
@@ -181,7 +182,22 @@ class Graduate extends BaseController
 
     public function prodi()
     {
-        return $this->dashboard('prodi', 'The Graduate');
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        // B-60: jumlah lulus dan calon wisuda program studi ini, sesuai filter semester.
+        $daftarSemester   = (new \App\Models\SemesterGraduateModel())->orderBy('kode', 'DESC')->findAll();
+        $selectedSemester = RekapKelulusan::pilihSemester((string) $this->request->getGet('semester'), $daftarSemester);
+        $prodi            = RekapKelulusan::prodiPengguna($userData);
+
+        return $this->dashboard('prodi', 'The Graduate', [
+            'daftarSemester'   => $daftarSemester,
+            'selectedSemester' => $selectedSemester,
+            'namaProdi'        => $prodi['nama'] ?? '',
+            'rekap'            => $prodi !== null ? (new RekapKelulusan())->hitung((int) $prodi['id'], $selectedSemester) : null,
+        ]);
     }
 
     public function alumni()
@@ -405,8 +421,14 @@ class Graduate extends BaseController
 
         $q = trim((string) ($this->request->getGet('cari') ?? $this->request->getGet('q') ?? ''));
 
+        // Prodi/Kaprodi hanya melihat mahasiswa program studinya sendiri.
+        $syaratProdi = RekapKelulusan::syaratProdi($userData);
+
         $pendaftaranModel = new \App\Models\PendaftaranWisudaModel();
         $builder = $pendaftaranModel->builder();
+        if ($syaratProdi !== null) {
+            $builder->where($syaratProdi, null, false);
+        }
         $builder->groupStart()
             ->where('status_verifikasi', 'DISETUJUI')
             ->orGroupStart()
@@ -476,8 +498,14 @@ class Graduate extends BaseController
 
         $q = trim((string) ($this->request->getGet('q') ?? ''));
 
+        // Prodi/Kaprodi hanya melihat mahasiswa program studinya sendiri.
+        $syaratProdi = RekapKelulusan::syaratProdi($userData);
+
         $pendaftaranModel = new \App\Models\PendaftaranWisudaModel();
         $builder = $pendaftaranModel->builder();
+        if ($syaratProdi !== null) {
+            $builder->where($syaratProdi, null, false);
+        }
         $builder->groupStart()
             ->groupStart()
                 ->where('status_biodata', 'DISETUJUI')

@@ -28,7 +28,11 @@ final class StatusIjazahTest extends CIUnitTestCase
     private const NPM_LULUSAN_FORM  = '2099000472';
     private const NPM_BELUM_LULUSAN = '2099000473';
 
-    private const TABLES = ['info_pengambilan_ijazah', 'riwayat_status_ijazah', 'status_ijazah', 'pengambilan_ijazah', 'pendaftaran_wisuda'];
+    private const PERIODE = '2025-2';
+
+    private const TABLES = ['data_tambahan_mahasiswa', 'info_pengambilan_ijazah', 'riwayat_status_ijazah', 'status_ijazah', 'pengambilan_ijazah', 'pendaftaran_wisuda'];
+
+    private $email;
 
     protected function setUp(): void
     {
@@ -52,6 +56,7 @@ final class StatusIjazahTest extends CIUnitTestCase
             'kode_semester'    => $vc(20),
             'status_wisudawan' => $vc(30),
             'tanggal_wisuda'   => ['type' => 'DATE', 'null' => true],
+            'email'            => $vc(),
         ]);
         $forge->addKey('id', true);
         $forge->createTable('pendaftaran_wisuda', true);
@@ -64,11 +69,13 @@ final class StatusIjazahTest extends CIUnitTestCase
         $db->resetDataCache();
 
         $db->table('pendaftaran_wisuda')->insertBatch([
-            ['npm' => self::NPM_LULUSAN, 'nama' => 'Lulusan Tanpa Form', 'prodi' => 'Teknik Informatika', 'status_wisudawan' => 'DISETUJUI', 'tanggal_wisuda' => '2026-12-20'],
-            ['npm' => self::NPM_LULUSAN_FORM, 'nama' => 'Lulusan Form Disetujui', 'prodi' => 'Teknik Informatika', 'status_wisudawan' => 'DISETUJUI', 'tanggal_wisuda' => '2026-12-20'],
-            ['npm' => self::NPM_BELUM_LULUSAN, 'nama' => 'Belum Wisudawan', 'prodi' => 'Teknik Informatika', 'status_wisudawan' => 'MENUNGGU', 'tanggal_wisuda' => null],
+            ['npm' => self::NPM_LULUSAN, 'nama' => 'Lulusan Tanpa Form', 'prodi' => 'Teknik Informatika', 'kode_semester' => self::PERIODE, 'status_wisudawan' => 'DISETUJUI', 'tanggal_wisuda' => '2026-12-20'],
+            ['npm' => self::NPM_LULUSAN_FORM, 'nama' => 'Lulusan Form Disetujui', 'prodi' => 'Teknik Informatika', 'kode_semester' => self::PERIODE, 'status_wisudawan' => 'DISETUJUI', 'tanggal_wisuda' => '2026-12-20'],
+            ['npm' => self::NPM_BELUM_LULUSAN, 'nama' => 'Belum Wisudawan', 'prodi' => 'Teknik Informatika', 'kode_semester' => self::PERIODE, 'status_wisudawan' => 'MENUNGGU', 'tanggal_wisuda' => null],
         ]);
         $this->buatForm(self::NPM_LULUSAN_FORM, 'DISETUJUI');
+        $this->isiInfo(self::PERIODE, 'Loket Periode Lulusan');
+        $this->email = $this->pasangEmailUji();
     }
 
     protected function tearDown(): void
@@ -78,6 +85,7 @@ final class StatusIjazahTest extends CIUnitTestCase
             $forge->dropTable($table, true);
         }
         session()->remove('user_session');
+        \Config\Services::resetSingle('email');
 
         parent::tearDown();
     }
@@ -334,22 +342,117 @@ final class StatusIjazahTest extends CIUnitTestCase
         $this->assertStringContainsString('Sesuai jam layanan Bagian Akademik', $htmlKosong);
     }
 
-    public function testUbahStatusSiapDiambilTetapBerhasilSaatInfoPeriodeBelumDiisiDanEmailKosong(): void
+    public function testSiapDiambilMengirimEmailSesuaiPeriodeLulusanKeGmailDataTambahan(): void
     {
-        $this->setActor(['tendik'], 'Staf Akademik');
+        $this->isiInfo('2026-1', 'Loket Periode Lain');
+        $this->isiEmail('wisuda@example.test');
+        $forge = \Config\Database::forge();
+        $forge->addField(['npm' => ['type' => 'VARCHAR', 'constraint' => 20], 'email' => ['type' => 'VARCHAR', 'constraint' => 150]]);
+        $forge->createTable('data_tambahan_mahasiswa');
+        $this->db()->resetDataCache();
+        $this->db()->table('data_tambahan_mahasiswa')->insert(['npm' => self::NPM_LULUSAN, 'email' => 'tambahan@example.test']);
 
-        // Info periode belum diisi & tidak ada email mahasiswa di DB -> status tetap tersimpan tanpa error
-        $this->assertNull((new InfoPengambilanIjazahModel())->resolveUntukPeriode('2026-1'));
+        $this->setActor(['tendik']);
+        $this->simpan(self::NPM_LULUSAN, 'SIAP_DIAMBIL');
 
+        $this->assertCount(1, $this->email->terkirim);
+        $this->assertSame('tambahan@example.test', $this->email->terkirim[0]['ke']);
+        $isi = $this->email->terkirim[0]['isi'];
+        $this->assertStringContainsString('Loket Periode Lulusan', $isi);
+        $this->assertStringContainsString('Jadwal ' . self::PERIODE, $isi);
+        $this->assertStringContainsString('Dokumen ' . self::PERIODE, $isi);
+        $this->assertStringNotContainsString('Loket Periode Lain', $isi);
+        $this->assertStringContainsString('telah dikirim ke tambahan@example.test', session()->getFlashdata('message')['text']);
+    }
+
+    public function testSiapDiambilDitolakBilaInfoPeriodeLulusanBelumDiisi(): void
+    {
+        // Info periode lain tersedia, tetapi tidak boleh dipakai untuk lulusan periode ini.
+        $this->db()->table('info_pengambilan_ijazah')->where('kode_semester', self::PERIODE)->delete();
+        $this->isiInfo('2026-1', 'Loket Periode Lain');
+        $this->isiEmail('wisuda@example.test');
+
+        $this->setActor(['tendik']);
         $res = $this->simpan(self::NPM_LULUSAN, 'SIAP_DIAMBIL');
-        $this->assertInstanceOf(RedirectResponse::class, $res);
 
-        $flash = session()->getFlashdata('message');
-        $this->assertSame('Status Ijazah Dicatat', $flash['title'] ?? null);
-        $this->assertSame('success', $flash['icon'] ?? null);
+        $this->assertSame('Info Pengambilan Belum Diisi', session()->getFlashdata('message')['title']);
+        $this->assertStringContainsString('periode=' . self::PERIODE, $res->getHeaderLine('Location'));
+        $this->assertSame(0, $this->db()->table('status_ijazah')->countAllResults());
+        $this->assertSame([], $this->riwayat(self::NPM_LULUSAN));
+        $this->assertSame([], $this->email->terkirim);
+    }
 
-        $status = $this->db()->table('status_ijazah')->where('npm', self::NPM_LULUSAN)->get()->getRowArray();
-        $this->assertSame('SIAP_DIAMBIL', $status['status']);
+    public function testSiapDiambilDitolakBilaPeriodeLulusanKosong(): void
+    {
+        $this->db()->table('pendaftaran_wisuda')->where('npm', self::NPM_LULUSAN)->update(['kode_semester' => null]);
+
+        $this->setActor(['tendik']);
+        $this->simpan(self::NPM_LULUSAN, 'SIAP_DIAMBIL');
+
+        $this->assertSame('Periode Lulusan Belum Tercatat', session()->getFlashdata('message')['title']);
+        $this->assertSame(0, $this->db()->table('status_ijazah')->countAllResults());
+    }
+
+    public function testStafDiberiTahuBilaEmailTidakDitemukanAtauGagalDikirim(): void
+    {
+        $this->setActor(['tendik']);
+
+        $this->simpan(self::NPM_LULUSAN, 'SIAP_DIAMBIL');
+        $this->assertStringContainsString('Email mahasiswa tidak ditemukan', session()->getFlashdata('message')['text']);
+        $this->assertSame([], $this->email->terkirim);
+
+        $this->isiEmail('wisuda@example.test');
+        $this->pasangEmailUji(false);
+        $this->simpan(self::NPM_LULUSAN_FORM, 'SIAP_DIAMBIL');
+        $this->assertStringContainsString('gagal dikirim', session()->getFlashdata('message')['text']);
+
+        // Status tetap tersimpan walau email tidak sampai.
+        $this->assertSame(2, $this->db()->table('status_ijazah')->where('status', 'SIAP_DIAMBIL')->countAllResults());
+    }
+
+    public function testStatusSelainSiapDiambilTidakMengirimEmail(): void
+    {
+        $this->isiEmail('wisuda@example.test');
+        $this->setActor(['tendik']);
+        $this->simpan(self::NPM_LULUSAN_FORM, 'SUDAH_DIAMBIL');
+
+        $this->assertSame('SUDAH_DIAMBIL', $this->db()->table('status_ijazah')->get()->getRowArray()['status']);
+        $this->assertSame([], $this->email->terkirim);
+    }
+
+    private function isiInfo(string $periode, string $lokasi): void
+    {
+        (new InfoPengambilanIjazahModel())->simpanPeriode($periode, $lokasi, 'Jadwal ' . $periode, 'Dokumen ' . $periode, 77, 'Petugas Uji');
+    }
+
+    private function isiEmail(string $email): void
+    {
+        $this->db()->table('pendaftaran_wisuda')->where('status_wisudawan', 'DISETUJUI')->update(['email' => $email]);
+    }
+
+    /** Ganti layanan email dengan pencatat, agar tidak ada email sungguhan yang terkirim. */
+    private function pasangEmailUji(bool $berhasil = true): object
+    {
+        $mock = new class ($berhasil) extends \CodeIgniter\Email\Email {
+            public $terkirim = [];
+            private $berhasil;
+
+            public function __construct(bool $berhasil)
+            {
+                parent::__construct(['protocol' => 'smtp', 'mailType' => 'html']);
+                $this->berhasil = $berhasil;
+            }
+
+            public function send($autoClear = true)
+            {
+                $this->terkirim[] = ['ke' => implode(',', (array) $this->recipients), 'isi' => $this->body];
+
+                return $this->berhasil;
+            }
+        };
+        \Config\Services::injectMock('email', $mock);
+
+        return $mock;
     }
 
     private function simpan(string $npm, string $status)

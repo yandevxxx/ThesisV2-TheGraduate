@@ -463,6 +463,8 @@ class PengambilanIjazahController extends BaseController
                     $pesanTeks .= ' Notifikasi keputusan telah dikirimkan ke email ' . $emailResult['email'] . '.';
                 } elseif (! empty($emailResult['email'])) {
                     $pesanTeks .= ' (Catatan: Notifikasi email ke ' . $emailResult['email'] . ' gagal dikirim.)';
+                } else {
+                    $pesanTeks .= ' (Catatan: Email mahasiswa tidak ditemukan, sehingga notifikasi tidak dikirim.)';
                 }
 
                 session()->setFlashdata('message', [
@@ -476,6 +478,8 @@ class PengambilanIjazahController extends BaseController
                     $pesanTeks .= ' Notifikasi keputusan telah dikirimkan ke email ' . $emailResult['email'] . '.';
                 } elseif (! empty($emailResult['email'])) {
                     $pesanTeks .= ' (Catatan: Notifikasi email ke ' . $emailResult['email'] . ' gagal dikirim.)';
+                } else {
+                    $pesanTeks .= ' (Catatan: Email mahasiswa tidak ditemukan, sehingga notifikasi tidak dikirim.)';
                 }
 
                 session()->setFlashdata('message', [

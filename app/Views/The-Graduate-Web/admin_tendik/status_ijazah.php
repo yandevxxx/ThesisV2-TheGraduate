@@ -243,6 +243,7 @@ $formatDateTime = static function (?string $dt): string {
                                             data-prodi="<?= esc($item['prodi'] ?: '-', 'attr') ?>"
                                             data-status="<?= esc($stIjazah, 'attr') ?>"
                                             data-form-disetujui="<?= $item['status_form'] === 'DISETUJUI' ? '1' : '0' ?>"
+                                            data-info-periode="<?= isset($infoPengambilanMap[trim($item['kode_semester'])]) ? '1' : '0' ?>"
                                             data-form-label="<?= esc($form[1], 'attr') ?>"
                                             data-riwayat="<?= esc((string) json_encode($riwayat), 'attr') ?>">
                                         <i class="fas fa-<?= $canUbah ? 'edit' : 'history' ?> fa-xs mr-1"></i> <?= $canUbah ? 'Ubah' : 'Riwayat' ?>
@@ -303,6 +304,9 @@ $formatDateTime = static function (?string $dt): string {
                         </small>
                         <small class="form-text text-info d-none" id="stHintSiap">
                             <i class="fas fa-envelope mr-1"></i>Menyimpan status "Siap Diambil" akan otomatis mengirim email notifikasi (lokasi, jadwal, dan dokumen) ke Gmail mahasiswa.
+                        </small>
+                        <small class="form-text text-danger d-none" id="stHintInfoKosong">
+                            <i class="fas fa-exclamation-triangle mr-1"></i>Info pengambilan untuk periode lulusan ini belum diisi. Isi lokasi, jadwal, dan dokumennya terlebih dahulu.
                         </small>
                     </div>
                     <div class="d-flex justify-content-end">
@@ -374,9 +378,12 @@ $(function () {
         }
     });
 
+    var infoPeriodeTersedia = false;
+
     function syncHintSiap() {
         var isSiap = ($('#stSelect').val() === 'SIAP_DIAMBIL');
-        $('#stHintSiap').toggleClass('d-none', ! isSiap);
+        $('#stHintSiap').toggleClass('d-none', ! isSiap || ! infoPeriodeTersedia);
+        $('#stHintInfoKosong').toggleClass('d-none', ! isSiap || infoPeriodeTersedia);
     }
 
     $('#stSelect').on('change', syncHintSiap);
@@ -386,6 +393,7 @@ $(function () {
         var status = ($btn.data('status') || 'BELUM_SIAP').toString();
         var formDisetujui = String($btn.data('form-disetujui')) === '1';
         var riwayat = $btn.data('riwayat') || [];
+        infoPeriodeTersedia = String($btn.data('info-periode')) === '1';
 
         $('#stNama').text($btn.data('nama') || '-');
         $('#stNpm').text($btn.data('npm') || '-');

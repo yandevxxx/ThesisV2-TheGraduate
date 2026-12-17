@@ -94,41 +94,4 @@ class InfoPengambilanIjazahModel extends Model
             $this->insert($data);
         }
     }
-
-    /**
-     * Ambil info pengambilan ijazah sesuai periode lulusan.
-     * Urutan fallback: periode lulusan -> semester aktif -> pengaturan terbaru.
-     */
-    public function resolveUntukPeriode(?string $kodeSemester): ?array
-    {
-        if (! $this->tabelTersedia()) {
-            return null;
-        }
-
-        $kode = trim((string) $kodeSemester);
-        if ($kode !== '') {
-            $exact = $this->getByKodeSemester($kode);
-            if ($exact !== null) {
-                return $exact;
-            }
-        }
-
-        try {
-            if ($this->db->tableExists('semester_graduate')) {
-                $aktif = (new SemesterGraduateModel())->getActiveSemester();
-                $kodeAktif = trim((string) ($aktif['kode'] ?? ''));
-                if ($kodeAktif !== '' && $kodeAktif !== $kode) {
-                    $infoAktif = $this->getByKodeSemester($kodeAktif);
-                    if ($infoAktif !== null) {
-                        return $infoAktif;
-                    }
-                }
-            }
-        } catch (\Throwable $e) {
-        }
-
-        $terbaru = $this->orderBy('updated_at', 'DESC')->orderBy('id', 'DESC')->first();
-
-        return is_array($terbaru) ? $terbaru : null;
-    }
 }

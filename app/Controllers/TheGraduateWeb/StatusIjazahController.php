@@ -123,6 +123,22 @@ class StatusIjazahController extends BaseController
             );
         }
 
+        // B-57: email "Siap Diambil" harus memuat lokasi, jadwal, dan dokumen periode lulusan, jadi wajib diisi lebih dulu.
+        if ($status === StatusIjazahModel::SIAP_DIAMBIL) {
+            $periode = trim($lulusan['kode_semester']);
+            if ($periode === '') {
+                return $this->gagal('warning', 'Periode Lulusan Belum Tercatat', 'Semester kelulusan ' . $lulusan['nama'] . ' belum tercatat, sehingga info pengambilan ijazahnya tidak dapat ditentukan.');
+            }
+            if ((new InfoPengambilanIjazahModel())->getByKodeSemester($periode) === null) {
+                return $this->gagal(
+                    'warning',
+                    'Info Pengambilan Belum Diisi',
+                    'Isi lokasi, jadwal, dan dokumen pengambilan untuk ' . $this->resolveLabelPeriode($periode) . ' terlebih dahulu, lalu ubah status ' . $lulusan['nama'] . ' menjadi "Siap Diambil".',
+                    $periode
+                );
+            }
+        }
+
         $stafId   = isset($userData['id']) && is_numeric($userData['id']) ? (int) $userData['id'] : null;
         $stafNama = trim((string) ($userData['nama'] ?? '')) ?: trim((string) ($userData['username'] ?? '')) ?: 'Staf';
 
@@ -143,6 +159,8 @@ class StatusIjazahController extends BaseController
                 $pesanTeks .= ' Notifikasi email telah dikirim ke ' . $emailResult['email'] . '.';
             } elseif (! empty($emailResult['email'])) {
                 $pesanTeks .= ' (Catatan: Notifikasi email ke ' . $emailResult['email'] . ' gagal dikirim.)';
+            } else {
+                $pesanTeks .= ' (Catatan: Email mahasiswa tidak ditemukan, sehingga notifikasi tidak dikirim.)';
             }
         }
 
@@ -305,9 +323,8 @@ class StatusIjazahController extends BaseController
         $prodi        = (string) ($lulusan['prodi'] ?? '-');
         $kodeSemester = trim((string) ($lulusan['kode_semester'] ?? ''));
 
-        $infoPengambilan = (new InfoPengambilanIjazahModel())->resolveUntukPeriode($kodeSemester);
-        $periodeKode     = trim((string) ($infoPengambilan['kode_semester'] ?? $kodeSemester));
-        $periodeLabel    = $this->resolveLabelPeriode($periodeKode);
+        $infoPengambilan = (new InfoPengambilanIjazahModel())->getByKodeSemester($kodeSemester);
+        $periodeLabel    = $this->resolveLabelPeriode($kodeSemester);
 
         try {
             $pesanHtml = view('emails/notifikasi_ijazah_siap_diambil', [

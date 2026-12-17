@@ -99,6 +99,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
             $forge->dropTable($table, true);
         }
         session()->remove('user_session');
+        \Config\Services::resetSingle('email');
 
         parent::tearDown();
     }
@@ -376,6 +377,78 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $this->assertStringContainsString('Form Pengambilan Ijazah Anda Ditolak', $htmlTolak);
         $this->assertStringContainsString('Berkas SKL buram, mohon unggah ulang.', $htmlTolak);
         $this->assertStringContainsString('Ibu Siti Aminah', $htmlTolak);
+    }
+
+    public function testPenolakanMengirimEmailBerisiAlasanDanInstruksi(): void
+    {
+        $email = $this->pasangEmailUji();
+        \Config\Database::forge()->addColumn('pendaftaran_wisuda', ['email' => ['type' => 'VARCHAR', 'constraint' => 150, 'null' => true]]);
+        \Config\Database::connect()->resetDataCache();
+        $this->seedWisudawan();
+        \Config\Database::connect()->table('pendaftaran_wisuda')->where('npm', self::NPM)->update(['email' => 'fajar@example.test']);
+
+        $this->tolakFormBaru('Scan SKL <b>buram</b>.');
+
+        $this->assertCount(1, $email->terkirim);
+        $this->assertSame('fajar@example.test', $email->terkirim[0]['ke']);
+        $isi = $email->terkirim[0]['isi'];
+        $this->assertStringContainsString('Alasan Penolakan', $isi);
+        $this->assertStringContainsString('Scan SKL &lt;b&gt;buram&lt;/b&gt;.', $isi);
+        $this->assertStringContainsString('Langkah Selanjutnya', $isi);
+        $this->assertStringContainsString('telah dikirimkan ke email fajar@example.test', session()->getFlashdata('message')['text']);
+    }
+
+    public function testStafDiberiTahuBilaEmailMahasiswaTidakDitemukan(): void
+    {
+        $email = $this->pasangEmailUji();
+        $this->seedWisudawan();
+
+        $id = $this->tolakFormBaru('Scan SKL buram.');
+
+        $this->assertSame([], $email->terkirim);
+        $this->assertStringContainsString('Email mahasiswa tidak ditemukan', session()->getFlashdata('message')['text']);
+        $this->assertSame('DITOLAK', \Config\Database::connect()->table('pengambilan_ijazah')->where('id', $id)->get()->getRowArray()['status']);
+    }
+
+    private function tolakFormBaru(string $alasan): int
+    {
+        $db = \Config\Database::connect();
+        $db->table('pengambilan_ijazah')->insert([
+            'npm' => self::NPM, 'nama' => 'Fajar Nugroho', 'prodi' => 'Teknik Informatika', 'jenis_berkas' => 'SKL',
+            'file_berkas' => '', 'tanggal_pengambilan' => '2026-12-28', 'jenis_penerima' => 'DIRI_SENDIRI',
+            'nama_penerima' => 'Fajar Nugroho', 'status' => 'MENUNGGU',
+        ]);
+        $id = (int) $db->insertID();
+
+        session()->set('user_session', ['id' => 77, 'username' => 'ten.dik', 'nama' => 'Staf Akademik YARSI', 'roles' => ['tendik']]);
+        $this->controller('post', ['id' => $id, 'aksi' => 'DITOLAK', 'catatan_staf' => $alasan])->verifikasi();
+
+        return $id;
+    }
+
+    /** Ganti layanan email dengan pencatat, agar tidak ada email sungguhan yang terkirim. */
+    private function pasangEmailUji(bool $berhasil = true): object
+    {
+        $mock = new class ($berhasil) extends \CodeIgniter\Email\Email {
+            public $terkirim = [];
+            private $berhasil;
+
+            public function __construct(bool $berhasil)
+            {
+                parent::__construct(['protocol' => 'smtp', 'mailType' => 'html']);
+                $this->berhasil = $berhasil;
+            }
+
+            public function send($autoClear = true)
+            {
+                $this->terkirim[] = ['ke' => implode(',', (array) $this->recipients), 'isi' => $this->body];
+
+                return $this->berhasil;
+            }
+        };
+        \Config\Services::injectMock('email', $mock);
+
+        return $mock;
     }
 
     private function seedWisudawan(): void

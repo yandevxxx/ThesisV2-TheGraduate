@@ -2522,7 +2522,7 @@ public function proposal()
     */
 
     return view('mahasiswa/skripsi', [
-        'title' => 'Kelola Skripsi',
+        'title' => 'Kelola Tugas Akhir',
         'dataBerkasSkripsi' => $dataBerkasSkripsi,
         'dataPengajuanPraSidang' => $dataPengajuanPraSidang,
         'dataJadwalSeminar' => $dataJadwalSeminar,
@@ -4127,7 +4127,17 @@ public function proposal()
         $nilaiPenguji = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['dosen_penguji'], 'Penguji', $sidangSkripsi["id"]);
         $nilaiPembimbing = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['id_pembimbing1'], 'Pembimbing Ilmu', $sidangSkripsi["id"]);
         $nilaiPembimbingAgama = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['id_pembimbing_agama'], 'Pembimbing Agama', $sidangSkripsi["id"]);
-        $nilaiKlien = $this->penilaianSidangNewModel->getPenilaianSidang($detailSidangSkripsi[0]['id_klien'], 'Klien', $sidangSkripsi["id"]);
+        // Tidak semua data sidang proyek memiliki id_klien pada detail sidang.
+        // Identitas/nama klien berasal dari data skripsi, sedangkan nilai klien
+        // hanya diambil jika ID penilai klien memang tersedia.
+        $idKlien = $detailSidangSkripsi[0]['id_klien'] ?? null;
+        $nilaiKlien = !empty($idKlien)
+            ? $this->penilaianSidangNewModel->getPenilaianSidang(
+                $idKlien,
+                'Klien',
+                $sidangSkripsi["id"]
+            )
+            : [];
 
         $rubrikPenguji = $this->penilaianSidangParamModel->getRubrikByPemangkuKepentingan('Penguji');
         $rubrikPembimbing = $this->penilaianSidangParamModel->getRubrikByPemangkuKepentingan('Pembimbing Ilmu');

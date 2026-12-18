@@ -114,6 +114,7 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('semesterDelete/(:segment)', 'SemesterController::delete/$1');
     $routes->post('semesterDelete', 'SemesterController::delete');
 
+
     // Menu halaman & modul operasional The Graduate
     $routes->get('berkas', 'Graduate::berkas');
     $routes->get('calon_wisudawan', 'Graduate::calon_wisudawan');
@@ -513,6 +514,14 @@ $routes->post(
 $routes->post(
     'api/kaprodi/rubrik/konversi',
     'Kaprodi::apiSimpanKonversiRubrik'
+);
+
+// ==========================================
+// ROUTE PENILAIAN SIDANG PDSI DINAMIS
+// ==========================================
+$routes->get(
+    'dosen/pilihRubrikPenilaian/(:num)/(:segment)',
+    'Dosen::pilihRubrikPenilaian/$1/$2'
 );
 
 /*

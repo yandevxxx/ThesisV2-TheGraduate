@@ -30,7 +30,7 @@ if (!array_key_exists($tabAktif, $daftarTab)) {
 <?php endif; ?>
 
 <h1 class="h3 mb-3 text-gray-800">
-    <?= esc($title ?? 'Kelola Skripsi'); ?>
+    <?= esc($title ?? 'Kelola Tugas Akhir'); ?>
 </h1>
 
 <ul class="nav nav-tabs mb-3" id="skripsiTabs" role="tablist">

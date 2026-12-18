@@ -160,11 +160,11 @@
 
                             <td data-toggle="tooltip" data-placement="top" title="<?= $jss['nama_pembimbing_agama'] ?>"><?= $jss['inisial_pembimbing_agama'] ?></td>
 
-                            <?php if ($jss['instansi_klien'] != null): ?>
-                                <td data-toggle="tooltip" data-placement="top" title="<?= $jss['instansi_klien'] ?>"><?= $jss['inisial_klien'] ?></td>
-                            <?php else: ?>
-                                <td>-</td>
-                            <?php endif; ?>
+                            <td>
+                                <?= !empty($jss['nama_klien'])
+                                    ? esc($jss['nama_klien'])
+                                    : '-' ?>
+                            </td>
 
                             <td>
                                 <a role="button" class="btn btn-primary"

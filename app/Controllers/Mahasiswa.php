@@ -5517,4 +5517,75 @@ public function proposal()
         session()->setFlashdata("message", ["icon" => "success", "title" => "Berhasil", "text" => "Hard Cover berhasil diunggah!"]);
         return redirect()->to(base_url("Mahasiswa/pengajuanHardcover"));
     }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | HALAMAN HASIL PENILAIAN MAHASISWA
+    | Khusus menampilkan frontend TI dan PDSI.
+    | Tidak mengubah proses penilaian yang sudah ada.
+    |--------------------------------------------------------------------------
+    */
+
+    private function tampilkanHalamanHasilPenilaian($jenis)
+    {
+        // Pastikan pengguna sudah login sebagai mahasiswa.
+        if (!$this->authenticate(["mahasiswa"])) {
+            return redirect()->to(base_url("auth/login"));
+        }
+
+        // Ambil data mahasiswa yang sedang login.
+        $userSession = session()->get("user_session");
+
+        $mahasiswa = $this->mahasiswaModel->find(
+            $userSession['id'] ?? null
+        );
+
+        if (!$mahasiswa) {
+            return redirect()->to(base_url("auth/login"));
+        }
+
+        // Tentukan program studi mahasiswa.
+        $prodi = $this->prodiModel->find(
+            $mahasiswa['id_prodi'] ?? null
+        );
+
+        if (!$prodi) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $inisialProdi = strtoupper(trim($prodi['inisial'] ?? ''));
+
+        // Pisahkan view berdasarkan program studi.
+        $folder = ($inisialProdi === 'PDSI') ? 'pdsi' : 'ti';
+
+        // Tentukan nama view yang akan ditampilkan.
+        $namaView = "mahasiswa/{$folder}/hasil_penilaian_{$jenis}";
+
+        $judulHalaman = [
+            'proyek'   => 'Hasil Penilaian Proyek Akhir',
+            'skripsi'  => 'Hasil Penilaian Skripsi',
+            'publikasi' => 'Hasil Penilaian Publikasi Ilmiah',
+        ];
+
+        return view($namaView, [
+            'title' => $judulHalaman[$jenis],
+        ]);
+    }
+
+    public function hasilPenilaianProyek()
+    {
+        return $this->tampilkanHalamanHasilPenilaian('proyek');
+    }
+
+    public function hasilPenilaianSkripsi()
+    {
+        return $this->tampilkanHalamanHasilPenilaian('skripsi');
+    }
+
+    public function hasilPenilaianPublikasi()
+    {
+        return $this->tampilkanHalamanHasilPenilaian('publikasi');
+    }
+
 }

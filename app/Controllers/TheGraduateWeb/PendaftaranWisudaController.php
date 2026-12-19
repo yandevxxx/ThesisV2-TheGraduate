@@ -1546,6 +1546,12 @@ class PendaftaranWisudaController extends BaseController
                 'type'    => 'date',
                 'default' => true,
             ],
+            'tanggal_wisuda' => [
+                'label'   => 'Tanggal Wisuda',
+                'group'   => 'Data Akademik',
+                'type'    => 'date',
+                'default' => false,
+            ],
             'jenis_tugas_akhir' => [
                 'label'   => 'Jenis Tugas Akhir',
                 'group'   => 'Data Akademik',
@@ -1696,6 +1702,84 @@ class PendaftaranWisudaController extends BaseController
             ->setHeader('Content-Disposition', 'attachment;filename="' . $filename . '"')
             ->setHeader('Cache-Control', 'max-age=0')
             ->setBody($binary);
+    }
+
+    /** B-68/69: kolom Excel data wisudawan untuk rektorat (urutan = urutan kolom). */
+    public const KOLOM_EKSPOR_WISUDAWAN = [
+        'npm', 'nama', 'nik', 'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin', 'no_hp', 'email', 'alamat',
+        'prodi', 'total_sks', 'ipk', 'kode_semester', 'tanggal_lulus', 'tanggal_wisuda', 'jenis_tugas_akhir', 'judul_skripsi',
+    ];
+
+    /**
+     * B-68/69 - Staf mengekspor data wisudawan ke Excel sesuai filter halaman Mahasiswa Wisudawan:
+     * periode semester (termasuk semester lalu atau semua), pencarian, dan bila ada, hanya baris yang dicentang.
+     */
+    public function eksporWisudawan()
+    {
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $roles = PortalRouter::normalizeRoles($userData);
+        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin'])) {
+            return AccessControl::forbiddenResponse($this->request, 'Hanya Staf yang dapat mengekspor data wisudawan.', $roles);
+        }
+
+        $daftarSemester = (new SemesterGraduateModel())->orderBy('kode', 'DESC')->findAll();
+        $semester       = RekapKelulusan::pilihSemester((string) $this->request->getGet('semester'), $daftarSemester);
+        $q              = trim((string) $this->request->getGet('q'));
+        $rawIds         = $this->request->getGet('ids');
+        $ids            = is_array($rawIds) ? array_values(array_unique(array_filter(array_map('intval', $rawIds), static fn (int $id): bool => $id > 0))) : [];
+
+        $rows = self::dataEksporWisudawan($semester, $q, $ids, RekapKelulusan::syaratProdi($userData));
+        if ($rows === []) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Tidak Ada Data',
+                'text'  => 'Tidak ada wisudawan yang sesuai dengan periode dan pilihan Anda.',
+            ]);
+
+            return redirect()->to(base_url('graduate/mahasiswa_wisudawan?' . http_build_query(['semester' => $semester, 'q' => $q])));
+        }
+
+        $spreadsheet = $this->buildBiodataSpreadsheet($rows, self::KOLOM_EKSPOR_WISUDAWAN);
+        $spreadsheet->getActiveSheet()->setTitle('Data Wisudawan');
+
+        $slug     = $semester === RekapKelulusan::SEMUA ? 'SemuaSemester' : preg_replace('/[^A-Za-z0-9_-]/', '', $semester);
+        $filename = 'Data_Wisudawan_' . $slug . ($ids !== [] ? '_Terpilih' : '') . '_' . date('Ymd_His') . '.xlsx';
+
+        ob_start();
+        try {
+            (new Xlsx($spreadsheet))->save('php://output');
+            $binary = (string) ob_get_clean();
+        } catch (\Throwable $e) {
+            if (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            throw $e;
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->setHeader('Content-Disposition', 'attachment;filename="' . $filename . '"')
+            ->setHeader('Cache-Control', 'max-age=0')
+            ->setBody($binary);
+    }
+
+    /**
+     * Baris wisudawan untuk ekspor, urut nama. $ids kosong = semua yang sesuai filter.
+     *
+     * @param int[] $ids
+     */
+    public static function dataEksporWisudawan(string $semester, string $q, array $ids, ?string $syaratProdi): array
+    {
+        $builder = (new PendaftaranWisudaModel())->builderWisudawan($semester, $q, $syaratProdi);
+        if ($ids !== []) {
+            $builder->whereIn('id', $ids);
+        }
+
+        return $builder->orderBy('nama', 'ASC')->get()->getResultArray();
     }
 
     /**

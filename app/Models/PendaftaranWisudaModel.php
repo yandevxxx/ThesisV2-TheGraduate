@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use CodeIgniter\Database\BaseBuilder;
 use CodeIgniter\Model;
 
 /**
@@ -64,6 +65,43 @@ class PendaftaranWisudaModel extends Model
     /**
      * Cari pendaftaran berdasarkan NPM (selalu ambil pendaftaran terbaru jika ada lebih dari satu baris).
      */
+    /**
+     * Pendaftar yang sudah ditetapkan Wisudawan (B-36) sesuai filter halaman Mahasiswa Wisudawan.
+     * Dipakai daftar dan ekspor Excel (B-68/69) agar isinya selalu sama.
+     *
+     * @param string      $semester    kode semester atau "SEMUA"
+     * @param string|null $syaratProdi syarat SQL dari RekapKelulusan::syaratProdi(); null = semua prodi
+     */
+    public function builderWisudawan(string $semester, string $q = '', ?string $syaratProdi = null): BaseBuilder
+    {
+        $builder = $this->db->table($this->table);
+        if ($syaratProdi !== null) {
+            $builder->where($syaratProdi, null, false);
+        }
+        $builder->groupStart()
+            ->groupStart()
+                ->where('status_biodata', 'DISETUJUI')
+                ->where('status_berkas', 'DISETUJUI')
+            ->groupEnd()
+            ->orWhere('status_verifikasi', 'DISETUJUI')
+        ->groupEnd()
+        ->where('status_wisudawan', 'DISETUJUI');
+
+        if ($semester !== 'SEMUA') {
+            $builder->where('kode_semester', $semester);
+        }
+
+        if ($q !== '') {
+            $builder->groupStart()
+                ->like('npm', $q)
+                ->orLike('nama', $q)
+                ->orLike('prodi', $q)
+                ->groupEnd();
+        }
+
+        return $builder;
+    }
+
     public function getByNpm(string $npm): ?array
     {
         return $this->where('npm', $npm)->orderBy('id', 'DESC')->first() ?: null;

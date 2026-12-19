@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Controllers\TheGraduateWeb\MasaStudiController;
 use App\Libraries\AccessControl;
 use App\Libraries\MasaStudi;
+use App\Libraries\RekapKelulusan;
 use CodeIgniter\HTTP\IncomingRequest;
 use CodeIgniter\HTTP\Response;
 use CodeIgniter\HTTP\URI;
@@ -30,6 +31,7 @@ final class MasaStudiTest extends CIUnitTestCase
     {
         parent::setUp();
         $this->hapusTabel();
+        session()->remove(RekapKelulusan::SESI_SEMESTER);
 
         $forge = \Config\Database::forge();
         foreach (self::KOLOM as $tabel => $daftarKolom) {
@@ -143,6 +145,38 @@ final class MasaStudiTest extends CIUnitTestCase
             $this->masuk([$role]);
             $this->assertSame(403, $this->buka()->getStatusCode(), $role);
         }
+    }
+
+    public function testSemesterYangDipilihDipakaiBersamaAntarStatistik(): void
+    {
+        $daftar = [['kode' => '2026-1'], ['kode' => '2025-2']];
+
+        // Tanpa pilihan: semester aktif. Pilihan dari URL diingat untuk halaman statistik berikutnya.
+        $this->assertSame('2026-1', RekapKelulusan::semesterStatistik('', $daftar));
+        $this->assertSame('2025-2', RekapKelulusan::semesterStatistik('2025-2', $daftar));
+        $this->assertSame('2025-2', RekapKelulusan::semesterStatistik('', $daftar));
+        $this->assertSame('SEMUA', RekapKelulusan::semesterStatistik('SEMUA', $daftar));
+        $this->assertSame('SEMUA', RekapKelulusan::semesterStatistik('', $daftar));
+        // Nilai tak dikenal kembali ke semester aktif, bukan menghasilkan statistik kosong.
+        $this->assertSame('2026-1', RekapKelulusan::semesterStatistik("2099-9' OR 1=1", $daftar));
+
+        // Semester dari dashboard ikut dipakai Masa Studi yang dibuka tanpa parameter.
+        RekapKelulusan::semesterStatistik('2025-2', $daftar);
+        $this->masuk(['kaprodi'], 'ti@example.test');
+        $html = $this->buka();
+        $this->assertStringContainsString('Dewi', $html);
+        $this->assertStringNotContainsString('Andi', $html);
+        $this->assertMatchesRegularExpression('/value="2025-2"\s+selected/', $html);
+    }
+
+    public function testDashboardStafMemakaiFilterBersama(): void
+    {
+        $src  = (string) file_get_contents(APPPATH . 'Controllers/TheGraduateWeb/Graduate.php');
+        $view = (string) file_get_contents(APPPATH . 'Views/The-Graduate-Web/admin_tendik/dashboard.php');
+
+        $this->assertSame(3, substr_count($src . file_get_contents(APPPATH . 'Controllers/TheGraduateWeb/MasaStudiController.php'), 'RekapKelulusan::semesterStatistik('));
+        $this->assertStringNotContainsString("\$_GET['semester']", $view);
+        $this->assertStringNotContainsString('Ganjil 2025/2026', $view, 'Pilihan semester contoh sudah dihapus');
     }
 
     private function assertRingkasan(string $rata, string $tercepat, string $terlama, string $html): void

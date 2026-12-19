@@ -53,10 +53,8 @@ class Graduate extends BaseController
         $daftarSemester    = $semesterGradModel->orderBy('kode', 'DESC')->findAll();
         $semesterAktif     = $semesterGradModel->getActiveSemester();
 
-        $selectedSemester = trim((string) $this->request->getGet('semester'));
-        if ($selectedSemester === '') {
-            $selectedSemester = $semesterAktif['kode'] ?? ($daftarSemester[0]['kode'] ?? 'Ganjil 2025/2026');
-        }
+        // B-59: filter semester yang sama dengan statistik lain (tak dikenal = semester aktif, pilihan diingat).
+        $selectedSemester = RekapKelulusan::semesterStatistik((string) $this->request->getGet('semester'), $daftarSemester);
 
         // Tabel dan kolom kode_semester dijamin oleh migrasi, sehingga tidak perlu
         // dicek ulang (SHOW TABLES / SHOW FIELDS) di setiap request dashboard.
@@ -189,7 +187,7 @@ class Graduate extends BaseController
 
         // B-60: jumlah lulus dan calon wisuda program studi ini, sesuai filter semester.
         $daftarSemester   = (new \App\Models\SemesterGraduateModel())->orderBy('kode', 'DESC')->findAll();
-        $selectedSemester = RekapKelulusan::pilihSemester((string) $this->request->getGet('semester'), $daftarSemester);
+        $selectedSemester = RekapKelulusan::semesterStatistik((string) $this->request->getGet('semester'), $daftarSemester);
         $prodi            = RekapKelulusan::prodiPengguna($userData);
 
         return $this->dashboard('prodi', 'The Graduate', [
@@ -501,33 +499,9 @@ class Graduate extends BaseController
         // Prodi/Kaprodi hanya melihat mahasiswa program studinya sendiri.
         $syaratProdi = RekapKelulusan::syaratProdi($userData);
 
-        $pendaftaranModel = new \App\Models\PendaftaranWisudaModel();
-        $builder = $pendaftaranModel->builder();
-        if ($syaratProdi !== null) {
-            $builder->where($syaratProdi, null, false);
-        }
-        $builder->groupStart()
-            ->groupStart()
-                ->where('status_biodata', 'DISETUJUI')
-                ->where('status_berkas', 'DISETUJUI')
-            ->groupEnd()
-            ->orWhere('status_verifikasi', 'DISETUJUI')
-        ->groupEnd()
-        ->where('status_wisudawan', 'DISETUJUI');
-
-        if ($selectedSemester !== 'SEMUA') {
-            $builder->where('kode_semester', $selectedSemester);
-        }
-
-        if ($q !== '') {
-            $builder->groupStart()
-                ->like('npm', $q)
-                ->orLike('nama', $q)
-                ->orLike('prodi', $q)
-                ->groupEnd();
-        }
-
-        $daftarWisudawan = $builder->orderBy('id', 'DESC')->get()->getResultArray();
+        $daftarWisudawan = (new \App\Models\PendaftaranWisudaModel())
+            ->builderWisudawan($selectedSemester, $q, $syaratProdi)
+            ->orderBy('id', 'DESC')->get()->getResultArray();
 
         $folder = PortalRouter::graduateFolder($roles) ?? 'admin_tendik';
         if ($folder !== 'admin_tendik' && $folder !== 'fakultas') {

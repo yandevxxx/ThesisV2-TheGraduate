@@ -28,6 +28,28 @@ class RekapKelulusan
         return (string) ($aktif['kode'] ?? $daftarSemester[0]['kode'] ?? self::SEMUA);
     }
 
+    /** Kunci sesi semester statistik yang terakhir dipilih (B-59). */
+    public const SESI_SEMESTER = 'graduate_semester_statistik';
+
+    /**
+     * B-59 - Filter semester yang dipakai bersama oleh semua statistik lulusan (dashboard Staf/Prodi, masa studi).
+     *
+     * Pilihan dari URL disimpan di sesi, jadi saat berpindah halaman statistik tanpa parameter semester
+     * (misalnya lewat sidebar) semester yang sama tetap dipakai. Tanpa pilihan: semester aktif.
+     */
+    public static function semesterStatistik(string $diminta, array $daftarSemester): string
+    {
+        $diminta = trim($diminta);
+        if ($diminta === '') {
+            $diminta = (string) (session()->get(self::SESI_SEMESTER) ?? '');
+        }
+
+        $semester = self::pilihSemester($diminta, $daftarSemester);
+        session()->set(self::SESI_SEMESTER, $semester);
+
+        return $semester;
+    }
+
     /**
      * Program studi pengguna Prodi/Kaprodi, berdasarkan email akun lalu inisial prodi di sesi.
      *

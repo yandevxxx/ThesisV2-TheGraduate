@@ -29,17 +29,12 @@ if (isset($jumlahBelumDaftar)) {
     $totalBelumDaftar = count($daftarBelumDaftar);
 }
 
-$selectedSemester = $_GET['semester'] ?? ($selectedSemester ?? ($semesterAktif['kode'] ?? 'Ganjil 2025/2026'));
+$selectedSemester = (string) ($selectedSemester ?? 'SEMUA');
 $semesterParam    = ($selectedSemester && $selectedSemester !== 'SEMUA') ? '?semester=' . urlencode($selectedSemester) : '';
 // Tanpa parameter, halaman daftar memakai semester aktif; jadi "SEMUA" ikut dikirim agar jumlahnya cocok dengan kartu.
 $semesterDaftar   = '?semester=' . urlencode($selectedSemester);
-$data = [
-    'Ganjil 2025/2026' => ['pendaftaran' => 28, 'calon' => 20, 'wisudawan' => 15, 'dosen' => 25],
-    'Genap 2025/2026'  => ['pendaftaran' => 18, 'calon' => 12, 'wisudawan' => 9,  'dosen' => 22],
-    'Ganjil 2024/2025' => ['pendaftaran' => 35, 'calon' => 30, 'wisudawan' => 28, 'dosen' => 24],
-    'Genap 2024/2025'  => ['pendaftaran' => 16, 'calon' => 11, 'wisudawan' => 10, 'dosen' => 21],
-];
-$d = $data[$selectedSemester] ?? ['pendaftaran' => 28, 'calon' => 20, 'wisudawan' => 15, 'dosen' => 25];
+// Kartu Dosen Pembimbing masih memakai angka contoh.
+$d = ['pendaftaran' => 28, 'calon' => 20, 'wisudawan' => 15, 'dosen' => 25];
 
 $totalPendaftaran  = $jumlahPendaftaran ?? ($d['pendaftaran'] ?? 0);
 $totalPengajuanSkl = $jumlahPengajuanSkl ?? 0;
@@ -86,18 +81,11 @@ $totalWisudawan      = (int) ($jumlahWisudawan ?? 0);
         <label class="my-1 mr-2 font-weight-bold text-gray-700" for="semester">Pilih Semester</label>
         <select class="custom-select custom-select-sm my-1 mr-2" id="semester" name="semester">
             <option value="SEMUA" <?= ($selectedSemester === 'SEMUA') ? 'selected' : '' ?>>Semua Semester</option>
-            <?php if (! empty($daftarSemester)): ?>
-                <?php foreach ($daftarSemester as $sem): ?>
-                    <option value="<?= esc($sem['kode']) ?>" <?= ($selectedSemester === $sem['kode'] || ($sem['status'] === 'AKTIF' && empty($_GET['semester']))) ? 'selected' : '' ?>>
-                        <?= esc(\App\Models\SemesterGraduateModel::formatNama($sem['nama'], $sem['kode'])) ?><?= ($sem['status'] === 'AKTIF') ? ' (Aktif)' : '' ?>
-                    </option>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <option value="Ganjil 2025/2026" <?= ($selectedSemester === 'Ganjil 2025/2026') ? 'selected' : '' ?>>Ganjil 2025/2026</option>
-                <option value="Genap 2025/2026" <?= ($selectedSemester === 'Genap 2025/2026') ? 'selected' : '' ?>>Genap 2025/2026</option>
-                <option value="Ganjil 2024/2025" <?= ($selectedSemester === 'Ganjil 2024/2025') ? 'selected' : '' ?>>Ganjil 2024/2025</option>
-                <option value="Genap 2024/2025" <?= ($selectedSemester === 'Genap 2024/2025') ? 'selected' : '' ?>>Genap 2024/2025</option>
-            <?php endif; ?>
+            <?php foreach ($daftarSemester ?? [] as $sem): ?>
+                <option value="<?= esc($sem['kode'], 'attr') ?>" <?= $selectedSemester === (string) $sem['kode'] ? 'selected' : '' ?>>
+                    <?= esc(\App\Models\SemesterGraduateModel::formatNama($sem['nama'] ?? null, $sem['kode'])) ?><?= ($sem['status'] ?? '') === 'AKTIF' ? ' (Aktif)' : '' ?>
+                </option>
+            <?php endforeach; ?>
         </select>
         <button type="submit" class="btn btn-sm btn-primary my-1"><i class="fas fa-filter fa-sm mr-1"></i> Filter</button>
     </form>

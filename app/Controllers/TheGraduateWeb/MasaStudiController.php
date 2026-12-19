@@ -31,7 +31,7 @@ class MasaStudiController extends BaseController
         session()->set('active_side', 'graduate');
 
         $daftarSemester = (new SemesterGraduateModel())->orderBy('kode', 'DESC')->findAll();
-        $semester       = RekapKelulusan::pilihSemester((string) $this->request->getGet('semester'), $daftarSemester);
+        $semester       = RekapKelulusan::semesterStatistik((string) $this->request->getGet('semester'), $daftarSemester);
         $cari           = trim((string) $this->request->getGet('q'));
         $semuaProdi     = RekapKelulusan::semuaProdi($userData);
 

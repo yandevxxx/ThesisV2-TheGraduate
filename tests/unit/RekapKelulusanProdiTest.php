@@ -32,6 +32,7 @@ final class RekapKelulusanProdiTest extends CIUnitTestCase
     {
         parent::setUp();
         $this->hapusTabel();
+        session()->remove(RekapKelulusan::SESI_SEMESTER);
 
         $forge = \Config\Database::forge();
         foreach (self::KOLOM as $tabel => $daftarKolom) {

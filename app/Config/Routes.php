@@ -122,6 +122,7 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->get('mahasiswa_wisudawan', 'Graduate::mahasiswa_wisudawan');
     $routes->post('mahasiswa_wisudawan/bulk_action', 'PendaftaranWisudaController::bulkActionWisudawan');
     $routes->post('mahasiswaWisudawanBulkAction', 'PendaftaranWisudaController::bulkActionWisudawan');
+    $routes->get('mahasiswa_wisudawan/ekspor', 'PendaftaranWisudaController::eksporWisudawan');
     $routes->get('dosen_pembimbing', 'Graduate::dosen_pembimbing');
     $routes->get('persyaratan', 'PersyaratanWisudaController::index');
     $routes->post('persyaratanStore', 'PersyaratanWisudaController::store');

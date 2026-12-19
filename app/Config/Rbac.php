@@ -310,6 +310,7 @@ class Rbac extends BaseConfig
             'approvewisudawan'            => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
             'batalwisudawan'              => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
             'bulkactionwisudawan'         => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
+            'eksporwisudawan'             => ['admin', 'tendik', 'staf'], // B-68/69
             'previewberkas'               => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa', 'prodi', 'kaprodi'], // prodi: hanya pas foto mahasiswanya (dicek di controller)
             'previewfoto'                 => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
         ],

@@ -13,6 +13,7 @@ $kataCari              = $kataCari ?? '';
 $tautanTracerLanjutan  = $tautanTracerLanjutan ?? '';
 $urlDasbor = \App\Libraries\PortalRouter::graduateFolder($role ?? []) === 'prodi' ? 'graduate/prodi' : 'graduate/admin_tendik';
 $canManageWisudawan    = \App\Libraries\AccessControl::hasAnyRole($role ?? [], ['tendik', 'staf', 'admin', 'prodi', 'kaprodi']);
+$canEkspor             = \App\Libraries\AccessControl::hasAnyRole($role ?? [], ['tendik', 'staf', 'admin']);
 
 $formatDate = static function (?string $date): string {
     if (empty($date) || $date === '0000-00-00') {
@@ -78,9 +79,16 @@ $formatDate = static function (?string $date): string {
         <h6 class="m-0 font-weight-bold text-primary">
             <i class="fas fa-graduation-cap mr-1"></i> Mahasiswa Berstatus Wisudawan
         </h6>
-        <span class="badge badge-success px-3 py-2 font-weight-bold">
-            Total: <?= count($daftarWisudawan) ?> Wisudawan
-        </span>
+        <div class="d-flex align-items-center flex-wrap mt-2 mt-sm-0">
+            <span class="badge badge-success px-3 py-2 font-weight-bold">
+                Total: <?= count($daftarWisudawan) ?> Wisudawan
+            </span>
+            <?php if ($canEkspor): ?>
+            <button type="button" class="btn btn-sm btn-success shadow-sm font-weight-bold ml-2" id="btnEksporWisudawan" data-toggle="modal" data-target="#modalEksporWisudawan">
+                <i class="fas fa-file-excel mr-1"></i> Ekspor Excel
+            </button>
+            <?php endif; ?>
+        </div>
     </div>
     <div class="card-body">
         <?php if ($canManageWisudawan && ! empty($daftarWisudawan)): ?>
@@ -279,6 +287,60 @@ $formatDate = static function (?string $date): string {
 </div>
 <?php endif; ?>
 
+<?php if ($canEkspor): ?>
+<!-- B-68/69: Ekspor data wisudawan ke Excel -->
+<div class="modal fade" id="modalEksporWisudawan" tabindex="-1" role="dialog" aria-labelledby="modalEksporWisudawanLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <form method="get" action="<?= base_url('graduate/mahasiswa_wisudawan/ekspor') ?>" id="formEksporWisudawan">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title font-weight-bold" id="modalEksporWisudawanLabel">
+                        <i class="fas fa-file-excel mr-2"></i> Ekspor Data Wisudawan
+                    </h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="font-weight-bold text-dark small mb-1" for="eksporSemester">Periode Semester</label>
+                        <select class="custom-select custom-select-sm" id="eksporSemester" name="semester">
+                            <option value="SEMUA" <?= $selectedSemester === 'SEMUA' ? 'selected' : '' ?>>Semua Semester</option>
+                            <?php foreach ($daftarSemester as $sem): ?>
+                                <option value="<?= esc($sem['kode'], 'attr') ?>" <?= $selectedSemester === $sem['kode'] ? 'selected' : '' ?>>
+                                    <?= esc(SemesterGraduateModel::formatNama($sem['nama'] ?? '', $sem['kode'] ?? '')) ?><?= ($sem['status'] ?? '') === 'AKTIF' ? ' (Aktif)' : '' ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                        <input type="hidden" name="q" value="<?= esc($kataCari, 'attr') ?>">
+                        <?php if ($kataCari !== ''): ?>
+                            <small class="form-text text-muted">Pencarian "<?= esc($kataCari) ?>" ikut diterapkan.</small>
+                        <?php endif; ?>
+                    </div>
+                    <div class="custom-control custom-checkbox mb-3 d-none" id="wrapEksporTerpilih">
+                        <input type="checkbox" class="custom-control-input" id="eksporHanyaTerpilih">
+                        <label class="custom-control-label small font-weight-bold" for="eksporHanyaTerpilih">
+                            Hanya <span id="eksporJumlahTerpilih">0</span> wisudawan yang dicentang
+                        </label>
+                    </div>
+                    <div id="eksporIdsContainer"></div>
+                    <div class="small text-muted">
+                        Kolom: NPM, Nama, NIK, Tempat/Tanggal Lahir, Jenis Kelamin, No. HP, E-mail, Alamat, Program Studi,
+                        Total SKS, IPK, Semester Kelulusan, Tanggal Yudisium, Tanggal Wisuda, Jenis dan Judul Tugas Akhir.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-success btn-sm font-weight-bold" id="btnUnduhEksporWisudawan">
+                        <i class="fas fa-download mr-1"></i> Unduh Excel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <!-- End of Content -->
 
 <?= $this->endSection(); ?>
@@ -297,6 +359,32 @@ $(function () {
         });
     }
     <?php endif; ?>
+
+    // B-68/69: ekspor Excel; baris yang dicentang hanya bisa dari daftar periode yang sedang tampil.
+    var semesterTampil = <?= json_encode((string) $selectedSemester) ?>;
+    $('#modalEksporWisudawan').on('show.bs.modal', function () {
+        var jumlah = getSelectedWisudawanIds().length;
+        $('#eksporJumlahTerpilih').text(jumlah);
+        $('#wrapEksporTerpilih').toggleClass('d-none', jumlah === 0);
+        $('#eksporHanyaTerpilih').prop('checked', jumlah > 0).trigger('change');
+    });
+    $('#eksporHanyaTerpilih').on('change', function () {
+        var terpilih = $(this).is(':checked');
+        if (terpilih) {
+            $('#eksporSemester').val(semesterTampil);
+        }
+        $('#eksporSemester').prop('disabled', terpilih);
+    });
+    $('#formEksporWisudawan').on('submit', function () {
+        var $wadah = $('#eksporIdsContainer').empty();
+        if ($('#eksporHanyaTerpilih').is(':checked')) {
+            $wadah.append($('<input>', { type: 'hidden', name: 'semester', value: semesterTampil }));
+            getSelectedWisudawanIds().forEach(function (id) {
+                $wadah.append($('<input>', { type: 'hidden', name: 'ids[]', value: id }));
+            });
+        }
+        setTimeout(function () { $('#modalEksporWisudawan').modal('hide'); }, 300);
+    });
 
     function getSelectedWisudawanIds() {
         var ids = [];

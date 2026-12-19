@@ -1,4 +1,4 @@
-<?php // Sidebar role dosen (sisi "The Graduate") — dikosongkan dulu, menu menyusul ?>
+<?php // Sidebar role dosen (sisi "The Graduate") ?>
 
 <!-- Sidebar -->
 
@@ -17,6 +17,21 @@
         <div class="sidebar-brand-text mx-3">THE GRADUATE</div>
 
     </a>
+
+    <hr class="sidebar-divider">
+
+    <div class="sidebar-heading">
+        Dosen
+    </div>
+
+    <li class="nav-item <?= (uri_string() === 'graduate/dosen') ? 'active' : '' ?>">
+        <a class="nav-link py-2" href="<?= base_url('graduate/dosen') ?>">
+            <i class="fas fa-fw fa-chalkboard-teacher"></i>
+            <span>Mahasiswa Bimbingan</span>
+        </a>
+    </li>
+
+    <hr class="sidebar-divider d-none d-md-block">
 
     <!-- Sidebar Toggler (Sidebar) -->
 

@@ -4,6 +4,7 @@ namespace App\Controllers\TheGraduateWeb;
 
 use App\Controllers\BaseController;
 use App\Libraries\AccessControl;
+use App\Libraries\BimbinganDosen;
 use App\Libraries\PortalRouter;
 use App\Libraries\RekapKelulusan;
 use App\Libraries\TracerStudyGate;
@@ -203,9 +204,35 @@ class Graduate extends BaseController
         return $this->dashboard('alumni', 'The Graduate');
     }
 
+    /**
+     * Dosen melihat mahasiswa yang memilihnya di Biodata Wisuda sebagai Pembimbing Ilmu 1/2,
+     * Pembimbing Agama, atau Dosen Penguji Sidang (hanya baca).
+     */
     public function dosen()
     {
-        return $this->dashboard('dosen', 'The Graduate');
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $daftarSemester   = (new \App\Models\SemesterGraduateModel())->orderBy('kode', 'DESC')->findAll();
+        $selectedSemester = RekapKelulusan::semesterStatistik((string) $this->request->getGet('semester'), $daftarSemester);
+        $peran            = (string) $this->request->getGet('peran');
+        if (! isset(BimbinganDosen::PERAN[$peran])) {
+            $peran = 'pembimbing1';
+        }
+
+        // Akun yang tidak terhubung ke tabel dosen tidak mendapat data siapa pun.
+        $dosen = BimbinganDosen::dosenPengguna($userData);
+
+        return $this->dashboard('dosen', 'Mahasiswa Bimbingan', [
+            'dosen'            => $dosen,
+            'jumlah'           => $dosen !== null ? BimbinganDosen::hitung((string) $dosen['nama'], $selectedSemester) : [],
+            'daftar'           => $dosen !== null ? BimbinganDosen::daftar((string) $dosen['nama'], $peran, $selectedSemester) : [],
+            'peranAktif'       => $peran,
+            'daftarSemester'   => $daftarSemester,
+            'selectedSemester' => $selectedSemester,
+        ]);
     }
 
     public function mahasiswa()

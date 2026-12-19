@@ -4765,6 +4765,14 @@ if ($versiAktif) {
                     ->get()->getResultArray();
 
                 foreach ($kelompok as &$k) {
+                    $k['peran_penilai'] = array_column(
+                        $db->table('rubrik_kelompok_peran')
+                            ->select('peran_penilai')
+                            ->where('id_kelompok', $k['id_kelompok'])
+                            ->get()->getResultArray(),
+                        'peran_penilai'
+                    );
+
                     $kriteria = $db->table('rubrik_kriteria')
                         ->where('id_kelompok', $k['id_kelompok'])
                         ->orderBy('urutan', 'ASC')
@@ -5204,6 +5212,10 @@ public function apiSimpanKelompokRubrik()
     $idVersi = (int) $this->request->getPost('id_versi');
     $nama = trim((string) $this->request->getPost('nama_kelompok'));
     $bobotInput = $this->request->getPost('bobot');
+    $peranPenilai = $this->request->getPost('peran_penilai');
+    $daftarPeranValid = ['Pembimbing Ilmu 1', 'Pembimbing Ilmu 2', 'Penguji', 'Klien', 'Pembimbing Agama'];
+    if (!is_array($peranPenilai)) $peranPenilai = [];
+    $peranPenilai = array_values(array_unique(array_intersect($daftarPeranValid, $peranPenilai)));
 
     // Tambah kelompok diperbolehkan ketika versi berstatus Draft atau Nonaktif (arsip).
     if (!$this->cekVersiBisaKelolaRubrik($idVersi, $idProdi)) {
@@ -5216,6 +5228,7 @@ public function apiSimpanKelompokRubrik()
 
     if (
         $nama === '' ||
+        count($peranPenilai) === 0 ||
         !is_numeric($bobotInput) ||
         (float) $bobotInput <= 0 ||
         (float) $bobotInput > 100
@@ -5245,18 +5258,31 @@ public function apiSimpanKelompokRubrik()
         ->where('id_versi', $idVersi)
         ->countAllResults() + 1;
 
+    $db->transBegin();
     $ok = $db->table('rubrik_kelompok')->insert([
         'id_versi' => $idVersi,
         'nama_kelompok' => $nama,
         'bobot' => $bobot,
         'urutan' => $urutan
     ]);
-
+    $idKelompokBaru = $db->insertID();
+    if ($ok && $idKelompokBaru) {
+        foreach ($peranPenilai as $peran) {
+            $db->table('rubrik_kelompok_peran')->insert([
+                'id_kelompok' => $idKelompokBaru,
+                'peran_penilai' => $peran
+            ]);
+        }
+    }
+    if (!$ok || !$idKelompokBaru || $db->transStatus() === false) {
+        $db->transRollback();
+        return $this->response->setStatusCode(500)->setJSON([
+            'status' => 'error', 'message' => 'Gagal menyimpan kelompok dan peran penilai.'
+        ]);
+    }
+    $db->transCommit();
     return $this->response->setJSON([
-        'status' => $ok ? 'success' : 'error',
-        'message' => $ok
-            ? 'Kelompok berhasil ditambahkan.'
-            : 'Gagal menyimpan kelompok.'
+        'status' => 'success', 'message' => 'Kelompok berhasil ditambahkan.'
     ]);
 }
 
@@ -5283,9 +5309,14 @@ public function apiUpdateKelompokRubrik($id)
     }
 
     $nama = trim((string) $this->request->getPost('nama_kelompok'));
-    $bobot = (float) $this->request->getPost('bobot');
+    $bobotInput = $this->request->getPost('bobot');
+    $bobot = is_numeric($bobotInput) ? (float) $bobotInput : 0;
+    $peranPenilai = $this->request->getPost('peran_penilai');
+    $daftarPeranValid = ['Pembimbing Ilmu 1', 'Pembimbing Ilmu 2', 'Penguji', 'Klien', 'Pembimbing Agama'];
+    if (!is_array($peranPenilai)) $peranPenilai = [];
+    $peranPenilai = array_values(array_unique(array_intersect($daftarPeranValid, $peranPenilai)));
 
-    if ($nama === '' || $bobot <= 0 || $bobot > 100) {
+    if ($nama === '' || count($peranPenilai) === 0 || $bobot <= 0 || $bobot > 100) {
         return $this->response->setJSON([
             'status' => 'error',
             'message' => 'Data kelompok tidak valid.'
@@ -5305,12 +5336,25 @@ public function apiUpdateKelompokRubrik($id)
         ]);
     }
 
+    $db->transBegin();
     $db->table('rubrik_kelompok')
         ->where('id_kelompok', $id)
-        ->update([
-            'nama_kelompok' => $nama,
-            'bobot' => $bobot
+        ->update(['nama_kelompok' => $nama, 'bobot' => $bobot]);
+
+    $db->table('rubrik_kelompok_peran')->where('id_kelompok', $id)->delete();
+    foreach ($peranPenilai as $peran) {
+        $db->table('rubrik_kelompok_peran')->insert([
+            'id_kelompok' => $id,
+            'peran_penilai' => $peran
         ]);
+    }
+    if ($db->transStatus() === false) {
+        $db->transRollback();
+        return $this->response->setStatusCode(500)->setJSON([
+            'status' => 'error', 'message' => 'Gagal memperbarui kelompok dan peran penilai.'
+        ]);
+    }
+    $db->transCommit();
 
     return $this->response->setJSON([
         'status' => 'success',
@@ -5349,6 +5393,10 @@ public function apiHapusKelompokRubrik($id)
         ->get()->getResultArray();
 
     $db->transBegin();
+
+    $db->table('rubrik_kelompok_peran')
+        ->where('id_kelompok', $id)
+        ->delete();
 
     foreach ($kriteria as $kr) {
         $db->table('rubrik_deskripsi_tingkat')

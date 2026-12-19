@@ -570,6 +570,17 @@
                         maxlength="150" placeholder="Contoh: Lembar penguji" required>
                     <small class="form-text text-muted">Masukkan nama kelompok yang akan dinilai.</small>
                 </div>
+                <div class="form-group mb-4">
+                    <label class="form-label">Peran Penilai <span class="text-danger">*</span></label>
+                    <div class="d-flex flex-wrap" style="gap:12px 18px;">
+                        <?php foreach (['Pembimbing Ilmu 1', 'Pembimbing Ilmu 2', 'Penguji', 'Klien', 'Pembimbing Agama'] as $peran): ?>
+                            <label class="mb-0" style="font-weight:400;display:flex;align-items:center;gap:6px;">
+                                <input type="checkbox" name="peran_penilai[]" value="<?= esc($peran, 'attr') ?>"> <?= esc($peran) ?>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                    <small class="form-text text-muted">Pilih satu atau lebih peran yang berhak mengisi kelompok ini.</small>
+                </div>
                 <div class="form-group mb-0">
                     <label class="form-label" for="tambahBobotKelompok">Bobot Penilaian (%)</label>
                     <input type="number" class="form-control" id="tambahBobotKelompok" name="bobot"
@@ -682,7 +693,7 @@ if ($jenisRubrikAktif === null && !empty($urutanJenisRubrik)) {
                     <span class="rubrik-weight">Bobot <?= number_format((float)($kelompok['bobot'] ?? 0), 0) ?>%</span>
                 </div>
                 <div class="rubrik-actions">
-                    <button type="button" class="btn-edit-kelompok" data-id="<?= esc($kelompok['id_kelompok'], 'attr') ?>" data-nama="<?= esc($kelompok['nama_kelompok'], 'attr') ?>" data-bobot="<?= esc($kelompok['bobot'], 'attr') ?>" data-toggle="modal" data-target="#modalKelompok"><i class="fas fa-pen"></i> Edit Kelompok</button>
+                    <button type="button" class="btn-edit-kelompok" data-id="<?= esc($kelompok['id_kelompok'], 'attr') ?>" data-nama="<?= esc($kelompok['nama_kelompok'], 'attr') ?>" data-bobot="<?= esc($kelompok['bobot'], 'attr') ?>" data-peran="<?= esc(json_encode($kelompok['peran_penilai'] ?? []), 'attr') ?>" data-toggle="modal" data-target="#modalKelompok"><i class="fas fa-pen"></i> Edit Kelompok</button>
                     <button type="button" class="delete btn-hapus-kelompok" data-id="<?= esc($kelompok['id_kelompok'], 'attr') ?>" data-nama="<?= esc($kelompok['nama_kelompok'], 'attr') ?>"><i class="fas fa-trash"></i> Hapus Kelompok</button>
                     <a href="<?= site_url('Kaprodi/rubrik/kriteria/tambah/' . (int)$kelompok['id_kelompok']) ?>" class="btn-tambah-kriteria"><i class="fas fa-plus"></i> Tambah Kriteria</a>
                 </div>
@@ -1052,6 +1063,10 @@ document.addEventListener('DOMContentLoaded', function () {
             idVersi.value = '';
             namaKelompok.value = this.dataset.nama;
             bobotKelompok.value = this.dataset.bobot;
+            const peranTerpilih = JSON.parse(this.dataset.peran || '[]');
+            formKelompok.querySelectorAll('.edit-peran-penilai').forEach(function (checkbox) {
+                checkbox.checked = peranTerpilih.includes(checkbox.value);
+            });
             judulKelompok.textContent = 'Edit Kelompok Penilaian';
             tombolSimpan.textContent = 'Perbarui';
         });
@@ -1061,6 +1076,10 @@ document.addEventListener('DOMContentLoaded', function () {
     if (formKelompok) formKelompok.addEventListener('submit', async function (event) {
         event.preventDefault();
         const id = idKelompok.value;
+        if (!formKelompok.querySelector('input[name="peran_penilai[]"]:checked')) {
+            alert('Pilih minimal satu peran penilai.');
+            return;
+        }
         if (!namaKelompok.value.trim() || !bobotKelompok.value || Number(bobotKelompok.value) <= 0 || Number(bobotKelompok.value) > 100) {
             alert('Nama dan bobot kelompok wajib diisi. Bobot harus lebih dari 0 dan maksimal 100.');
             return;
@@ -1355,6 +1374,16 @@ document.querySelectorAll('.btn-hapus-kelompok').forEach(function (btn) {
                     <div class="form-group">
                         <label for="nama_kelompok">Nama Kelompok Penilaian</label>
                         <input type="text" id="nama_kelompok" name="nama_kelompok" class="form-control" placeholder="Contoh: Lembar Penguji" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Peran Penilai <span class="text-danger">*</span></label>
+                        <div class="d-flex flex-wrap" style="gap:10px 16px;">
+                            <?php foreach (['Pembimbing Ilmu 1', 'Pembimbing Ilmu 2', 'Penguji', 'Klien', 'Pembimbing Agama'] as $peran): ?>
+                                <label style="font-weight:400;display:flex;align-items:center;gap:5px;margin:0;">
+                                    <input type="checkbox" name="peran_penilai[]" value="<?= esc($peran, 'attr') ?>" class="edit-peran-penilai"> <?= esc($peran) ?>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label for="bobot_kelompok">Bobot (%)</label>

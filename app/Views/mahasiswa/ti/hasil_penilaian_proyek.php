@@ -4,102 +4,191 @@
 
 <?php
 /**
- * Tampilan Hasil Penilaian Proyek Akhir Mahasiswa TI.
- * Data di bawah merupakan data contoh sementara dan dapat diganti
- * dengan variabel dari controller/backend.
+ * Hasil Penilaian Sidang Tugas Akhir TI.
+ * Seluruh data berasal dari controller/database; tidak ada data contoh.
  */
-$detail = $detailTugasAkhir ?? [
-    'jenis' => 'PROYEK AKHIR - INFORMATIKA',
-    'judul' => 'Pengembangan Sistem Prestasi Gemilang Mahasiswa (SIGMA 2.0) melalui Implementasi Elemen Gamifikasi untuk Meningkatkan Pengalaman Pengguna dalam Mendukung Penerbitan SKPI',
-    'mahasiswa' => 'Rarindya Navika Putri',
-    'tanggal' => '15 Desember 2025',
-];
+$detail = is_array($detailTugasAkhir ?? null) ? $detailTugasAkhir : [];
+$daftarPenilaiAsli = is_array($daftarPenilai ?? null) ? $daftarPenilai : [];
+$hasilAkhir = is_array($hasilAkhir ?? null) ? $hasilAkhir : [];
 
-$penilai = $daftarPenilai ?? [
-    [
-        'kategori' => 'Pembimbing Ilmu',
-        'nama' => 'Dr. Mubarik Ahmad, M.Kom.',
-        'nilai' => 85.00,
-        'bobot' => 35,
-        'komentar' => 'Program pengembangan SIGMA 2.0 konsisten setiap pekan dan laporan teknis tersusun rapi.',
-    ],
-    [
-        'kategori' => 'Penguji Ilmu',
-        'nama' => 'Herika Hayurani, S.Kom., M.Kom.',
-        'nilai' => 83.89,
-        'bobot' => 35,
-        'komentar' => 'Arsitektur sistem dan demo fitur gamifikasi stabil; pertahankan kedalaman evaluasi UX.',
-    ],
-    [
-        'kategori' => 'Klien / Mitra',
-        'nama' => 'Direktorat Kemahasiswaan',
-        'nilai' => 85.90,
-        'bobot' => 10,
-        'komentar' => 'Fitur pemberitahuan data SKPI sesuai kebutuhan unit dan proses serah terima berjalan lancar.',
-    ],
-    [
-        'kategori' => 'Penguji Agama',
-        'nama' => 'Irwandi M. Zen, Lc., M.A.',
-        'nilai' => 85.10,
-        'bobot' => 20,
-        'komentar' => 'Kajian etika memberi dasar moral dan rujukan dalam keislaman disampaikan dengan santun.',
-    ],
-];
+$jenisTugasAkhir = trim((string) (
+    $detail['jenis']
+    ?? $detail['nama_jenis_tugas_akhir']
+    ?? 'Tugas Akhir'
+));
 
-$totalNilai = $hasilAkhir['nilai'] ?? 84.72;
-$predikat = $hasilAkhir['predikat'] ?? 'A';
-$status = $hasilAkhir['status'] ?? 'LULUS';
+$jenisLower = strtolower($jenisTugasAkhir);
+if (strpos($jenisLower, 'proyek') !== false) {
+    $judulHalaman = 'Hasil Penilaian Sidang Proyek Akhir';
+} elseif (strpos($jenisLower, 'publikasi') !== false || strpos($jenisLower, 'ilmiah') !== false) {
+    $judulHalaman = 'Hasil Penilaian Sidang Publikasi Ilmiah';
+} elseif (strpos($jenisLower, 'skripsi') !== false) {
+    $judulHalaman = 'Hasil Penilaian Sidang Skripsi';
+} else {
+    $judulHalaman = 'Hasil Penilaian Sidang ' . $jenisTugasAkhir;
+}
+
+$formatNilai = static function ($nilai) {
+    return ($nilai === null || $nilai === '') ? '-' : number_format((float) $nilai, 2);
+};
+
+/*
+ * Satukan Pembimbing Ilmu 1 dan Pembimbing Ilmu 2 menjadi satu kelompok
+ * seperti rancangan UI. Bobot dan kontribusi dijumlahkan, nilai dihitung
+ * dari kontribusi/bobot agar tetap sesuai hitungan backend.
+ */
+$kelompokPenilai = [];
+foreach ($daftarPenilaiAsli as $item) {
+    $kategoriAsli = trim((string) ($item['kategori'] ?? $item['peran_penilai'] ?? 'Penilai'));
+    $kategoriLower = strtolower($kategoriAsli);
+
+    if (strpos($kategoriLower, 'pembimbing ilmu') !== false) {
+        $kategori = 'Pembimbing Ilmu';
+    } elseif (strpos($kategoriLower, 'penguji ilmu') !== false || $kategoriLower === 'penguji') {
+        $kategori = 'Penguji Ilmu';
+    } elseif (strpos($kategoriLower, 'klien') !== false || strpos($kategoriLower, 'mitra') !== false) {
+        $kategori = 'Klien / Mitra';
+    } elseif (strpos($kategoriLower, 'agama') !== false) {
+        $kategori = 'Penguji Agama';
+    } else {
+        $kategori = $kategoriAsli;
+    }
+
+    if (!isset($kelompokPenilai[$kategori])) {
+        $kelompokPenilai[$kategori] = [
+            'kategori' => $kategori,
+            'nama' => [],
+            'nilai' => [],
+            'bobot' => 0.0,
+            'kontribusi' => 0.0,
+            'komentar' => [],
+            'adaKontribusi' => false,
+        ];
+    }
+
+    if (!empty($item['nama'])) {
+        $kelompokPenilai[$kategori]['nama'][] = trim((string) $item['nama']);
+    }
+    if (isset($item['nilai']) && $item['nilai'] !== '') {
+        $kelompokPenilai[$kategori]['nilai'][] = (float) $item['nilai'];
+    }
+
+    $bobotItem = (float) ($item['bobot'] ?? 0);
+    $kelompokPenilai[$kategori]['bobot'] += $bobotItem;
+
+    if (isset($item['kontribusi']) && $item['kontribusi'] !== null && $item['kontribusi'] !== '') {
+        $kelompokPenilai[$kategori]['kontribusi'] += (float) $item['kontribusi'];
+        $kelompokPenilai[$kategori]['adaKontribusi'] = true;
+    } elseif (isset($item['nilai']) && $item['nilai'] !== '' && $bobotItem > 0) {
+        $kelompokPenilai[$kategori]['kontribusi'] += (float) $item['nilai'] * $bobotItem / 100;
+        $kelompokPenilai[$kategori]['adaKontribusi'] = true;
+    }
+
+    if (!empty($item['komentar'])) {
+        $kelompokPenilai[$kategori]['komentar'][] = trim((string) $item['komentar']);
+    }
+}
+
+$urutanKategori = ['Pembimbing Ilmu', 'Penguji Ilmu', 'Klien / Mitra', 'Penguji Agama'];
+$penilai = [];
+foreach ($urutanKategori as $kategori) {
+    if (!isset($kelompokPenilai[$kategori])) {
+        continue;
+    }
+    $item = $kelompokPenilai[$kategori];
+    $item['nama'] = implode(' / ', array_values(array_unique($item['nama']))) ?: '-';
+    $item['nilai'] = $item['bobot'] > 0
+        ? round(($item['kontribusi'] / $item['bobot']) * 100, 2)
+        : (empty($item['nilai']) ? null : round(array_sum($item['nilai']) / count($item['nilai']), 2));
+    $item['komentar'] = implode(' ', array_values(array_unique($item['komentar'])));
+    $penilai[] = $item;
+}
+// Tambahkan kategori lain bila ada peran khusus yang dikirim backend.
+foreach ($kelompokPenilai as $kategori => $item) {
+    if (in_array($kategori, $urutanKategori, true)) {
+        continue;
+    }
+    $item['nama'] = implode(' / ', array_values(array_unique($item['nama']))) ?: '-';
+    $item['nilai'] = $item['bobot'] > 0
+        ? round(($item['kontribusi'] / $item['bobot']) * 100, 2)
+        : (empty($item['nilai']) ? null : round(array_sum($item['nilai']) / count($item['nilai']), 2));
+    $item['komentar'] = implode(' ', array_values(array_unique($item['komentar'])));
+    $penilai[] = $item;
+}
+
+$totalNilai = $hasilAkhir['nilai'] ?? null;
+$predikat = $hasilAkhir['predikat'] ?? null;
+$status = $hasilAkhir['status'] ?? null;
 $totalBobot = array_sum(array_map(static fn ($item) => (float) ($item['bobot'] ?? 0), $penilai));
+$jumlahPenilaiTerisi = count(array_filter(
+    $penilai,
+    static fn ($item) => ($item['nilai'] ?? null) !== null
+));
 ?>
 
 <div class="hasil-penilaian-ti">
+    <div style="margin: 0 0 10px;">
+        <a href="<?= base_url('mahasiswa/skripsi'); ?>" class="btn btn-light btn-sm" style="border:1px solid #dce3ec;border-radius:7px;color:#334155;">
+            <i class="fas fa-arrow-left mr-1"></i> Kembali ke Jadwal Sidang
+        </a>
+    </div>
     <div class="hp-heading">
         <div>
-            <h1>Hasil Penilaian Sidang Proyek Akhir</h1>
-            <p>Ringkasan nilai dari keempat penilai (Pembimbing Ilmu, Penguji Ilmu, Klien, dan Penguji Agama) beserta nilai akhir Anda.</p>
+            <h1><?= esc($judulHalaman); ?></h1>
+            <p>Ringkasan nilai dari <?= count($penilai); ?> kelompok penilai beserta nilai akhir Anda.</p>
         </div>
-        <span class="hp-complete"><i class="fas fa-check-circle"></i> Semua Penilai Selesai (<?= count($penilai); ?>/4)</span>
+        <span class="hp-complete"><i class="fas fa-user-check"></i> Penilai memiliki nilai (<?= $jumlahPenilaiTerisi; ?>/<?= count($penilai); ?>)</span>
     </div>
 
     <section class="hp-project-card">
         <div class="hp-project-info">
-            <span class="hp-eyebrow"><?= esc($detail['jenis']); ?></span>
-            <h2><?= esc($detail['judul']); ?></h2>
+            <span class="hp-eyebrow"><?= esc($detail['jenis'] ?? $jenisTugasAkhir); ?></span>
+            <h2><?= esc($detail['judul'] ?? '-'); ?></h2>
             <div class="hp-project-meta">
-                Mahasiswa: <strong><?= esc($detail['mahasiswa']); ?></strong>
+                Mahasiswa: <strong><?= esc($detail['mahasiswa'] ?? '-'); ?></strong>
                 <span class="hp-meta-separator">•</span>
-                Tanggal Sidang: <?= esc($detail['tanggal']); ?>
+                Tanggal Sidang: <?= esc($detail['tanggal'] ?? '-'); ?>
             </div>
         </div>
         <div class="hp-final-score">
             <span>Nilai Akhir Gabungan</span>
             <div class="hp-score-line">
-                <strong><?= number_format((float) $totalNilai, 2); ?></strong>
+                <strong><?= esc($formatNilai($totalNilai)); ?></strong>
                 <small>/100</small>
-                <b><?= esc($predikat); ?></b>
+                <b><?= esc($predikat ?? '-'); ?></b>
             </div>
-            <em><?= esc($status); ?></em>
+            <em><?= esc($status ?? 'Belum ditetapkan'); ?></em>
         </div>
     </section>
 
     <section class="hp-review-grid">
-        <?php foreach ($penilai as $item) : ?>
-            <article class="hp-review-card">
-                <div class="hp-review-top">
-                    <span><?= esc($item['kategori'] ?? 'Penilai'); ?></span>
-                    <b><i class="fas fa-check"></i></b>
-                </div>
-                <h3><?= esc($item['nama'] ?? '-'); ?></h3>
-                <div class="hp-review-score"><?= number_format((float) ($item['nilai'] ?? 0), 2); ?></div>
-                <p>“<?= esc($item['komentar'] ?? 'Penilaian telah diselesaikan.'); ?>”</p>
-            </article>
-        <?php endforeach; ?>
+        <?php if (empty($penilai)) : ?>
+            <div class="hp-review-card"><p>Belum ada data penilai.</p></div>
+        <?php else : ?>
+            <?php foreach ($penilai as $item) : ?>
+                <article class="hp-review-card">
+                    <div class="hp-review-top">
+                        <span><?= esc($item['kategori']); ?></span>
+                        <b>
+                            <?php if ($item['nilai'] !== null) : ?>
+                                <i class="fas fa-check"></i>
+                            <?php else : ?>
+                                <i class="fas fa-minus"></i>
+                            <?php endif; ?>
+                        </b>
+                    </div>
+                    <h3><?= esc($item['nama']); ?></h3>
+                    <div class="hp-review-score"><?= esc($formatNilai($item['nilai'])); ?></div>
+                    <p><?= !empty($item['komentar']) ? '“' . esc($item['komentar']) . '”' : 'Belum ada komentar penilai.'; ?></p>
+                </article>
+            <?php endforeach; ?>
+        <?php endif; ?>
     </section>
 
     <section class="hp-table-card">
         <div class="hp-table-heading">
             <h2>Rincian Nilai per Penilai</h2>
-            <span>Akumulasi dari 4 penilai (100%)</span>
+            <span>Akumulasi dari <?= count($penilai); ?> kelompok penilai (<?= number_format($totalBobot, 0); ?>%)</span>
         </div>
         <div class="table-responsive">
             <table class="table hp-score-table mb-0">
@@ -112,37 +201,30 @@ $totalBobot = array_sum(array_map(static fn ($item) => (float) ($item['bobot'] ?
                     </tr>
                 </thead>
                 <tbody>
-                    <tr>
-                        <td>1. Pembimbing Ilmu</td>
-                        <td class="text-center">35%</td>
-                        <td class="text-center">85.00</td>
-                        <td class="text-right hp-contribution">29.75</td>
-                    </tr>
-                    <tr>
-                        <td>2. Penguji Ilmu</td>
-                        <td class="text-center">35%</td>
-                        <td class="text-center">83.89</td>
-                        <td class="text-right hp-contribution">29.36</td>
-                    </tr>
-                    <tr>
-                        <td>3. Klien / Mitra</td>
-                        <td class="text-center">10%</td>
-                        <td class="text-center">85.90</td>
-                        <td class="text-right hp-contribution">8.59</td>
-                    </tr>
-                    <tr>
-                        <td>4. Penguji Agama</td>
-                        <td class="text-center">20%</td>
-                        <td class="text-center">85.10</td>
-                        <td class="text-right hp-contribution">17.02</td>
-                    </tr>
+                    <?php if (empty($penilai)) : ?>
+                        <tr><td colspan="4" class="text-center text-muted">Belum ada data penilaian.</td></tr>
+                    <?php else : ?>
+                        <?php foreach ($penilai as $index => $item) : ?>
+                            <tr>
+                                <td><?= ($index + 1); ?>. <?= esc($item['kategori']); ?></td>
+                                <td class="text-center"><?= number_format((float) ($item['bobot'] ?? 0), 0); ?>%</td>
+                                <td class="text-center"><?= esc($formatNilai($item['nilai'])); ?></td>
+                                <td class="text-right hp-contribution">
+                                    <?= ($item['nilai'] ?? null) === null || !($item['adaKontribusi'] ?? false) ? '-' : number_format((float) ($item['kontribusi'] ?? 0), 2); ?>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    <?php endif; ?>
                 </tbody>
                 <tfoot>
                     <tr>
                         <th>Total Nilai Akhir</th>
-                        <th class="text-center">100%</th>
+                        <th class="text-center"><?= number_format($totalBobot, 0); ?>%</th>
                         <th class="text-center">-</th>
-                        <th class="text-right hp-total-value">84.72 (A)</th>
+                        <th class="text-right hp-total-value">
+                            <?= esc($formatNilai($totalNilai)); ?>
+                            <?= $predikat ? '(' . esc($predikat) . ')' : ''; ?>
+                        </th>
                     </tr>
                 </tfoot>
             </table>
@@ -150,9 +232,9 @@ $totalBobot = array_sum(array_map(static fn ($item) => (float) ($item['bobot'] ?
     </section>
 
     <div class="hp-result-note">
-        <strong><?= esc($detail['mahasiswa']); ?></strong> dinyatakan
-        <b><?= esc($status); ?></b> dengan nilai akhir
-        <strong><?= number_format((float) $totalNilai, 2); ?> (<?= esc($predikat); ?>)</strong>
+        <strong><?= esc($detail['mahasiswa'] ?? '-'); ?></strong> dinyatakan
+        <b><?= esc($status ?? 'Belum ditetapkan'); ?></b> dengan nilai akhir
+        <strong><?= esc($formatNilai($totalNilai)); ?><?= $predikat ? ' (' . esc($predikat) . ')' : ''; ?></strong>
     </div>
 </div>
 
@@ -420,7 +502,6 @@ $totalBobot = array_sum(array_map(static fn ($item) => (float) ($item['bobot'] ?
 
 <?= $this->section('scripts'); ?>
 <script>
-    // Halaman hasil penilaian saat ini hanya menampilkan data.
-    // Integrasi data dari backend dilakukan pada tahap berikutnya.
+    // Halaman hanya menampilkan hasil penilaian yang dikirim controller.
 </script>
 <?= $this->endSection(); ?>

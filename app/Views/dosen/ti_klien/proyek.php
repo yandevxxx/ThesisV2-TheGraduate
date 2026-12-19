@@ -3,39 +3,45 @@
 
 <?php
 $detail = $detailSidangSkripsi ?? [];
+$kelompok = $kelompokDinamis ?? $kelompok ?? [];
+$nilaiMap = $nilaiMap ?? [];
+$peran = $peranPenilai ?? 'Klien';
+$idSidang = (int) ($detail['id_sidang_skripsi'] ?? $detail['id_sidang'] ?? $detail['id'] ?? 0);
+$idJenis = (int) ($idJenisTugasAkhir ?? 0);
+$idPenilai = (int) ($dataAkun['id'] ?? (session()->get('user_session')['id'] ?? 0));
+$oldNilai = old('nilai_kriteria') ?? [];
+$semesterAktif = $semesterAktif ?? ($detail['semester_sidang'] ?? $detail['semester'] ?? '-');
+
 $show = static function ($key, $fallback = '-') use ($detail) {
     $value = $detail[$key] ?? null;
     return esc(($value !== null && $value !== '') ? (string) $value : $fallback);
 };
+$fmt = static fn($value) => number_format((float) $value, 2, ',', '.');
 
-$kriteriaKlien = [
-    ['nomor'=>'1.1','kode'=>'CPL02-P','bobot'=>20,'judul'=>'Mampu memahami masalah dan kebutuhan klien','tinggi'=>'Memahami kebutuhan klien secara menyeluruh dan memberikan solusi yang sesuai.','sedang'=>'Memahami sebagian besar kebutuhan klien, tetapi masih ada kebutuhan yang belum tergali.','rendah'=>'Tidak memahami kebutuhan utama klien atau solusi tidak sesuai.'],
-    ['nomor'=>'1.2','kode'=>'CPL06-KU','bobot'=>20,'judul'=>'Mampu berkomunikasi dan berkoordinasi secara profesional','tinggi'=>'Komunikasi aktif, jelas, responsif, dan menjaga profesionalitas selama kerja sama.','sedang'=>'Komunikasi cukup baik, tetapi respons atau koordinasi belum konsisten.','rendah'=>'Komunikasi tidak berjalan baik dan menghambat kerja sama.'],
-    ['nomor'=>'1.3','kode'=>'CPL03-P','bobot'=>20,'judul'=>'Mampu menyelesaikan pekerjaan sesuai kesepakatan dan jadwal','tinggi'=>'Pekerjaan selesai sesuai kesepakatan, jadwal, dan kebutuhan klien.','sedang'=>'Sebagian besar pekerjaan selesai, tetapi terdapat keterlambatan atau kekurangan.','rendah'=>'Pekerjaan tidak sesuai kesepakatan atau terlambat tanpa koordinasi.'],
-    ['nomor'=>'1.4','kode'=>'CPL04-KK','bobot'=>20,'judul'=>'Mampu menghasilkan sistem yang bermanfaat bagi klien','tinggi'=>'Produk atau sistem berfungsi baik, bermanfaat, dan memenuhi kebutuhan klien.','sedang'=>'Produk cukup bermanfaat, tetapi masih ada fungsi atau kebutuhan yang belum terpenuhi.','rendah'=>'Produk tidak dapat digunakan atau tidak memenuhi kebutuhan klien.'],
-    ['nomor'=>'1.5','kode'=>'CPL06-KU','bobot'=>20,'judul'=>'Mampu melakukan serah terima sistem','tinggi'=>'Serah terima dilakukan lengkap, disertai dokumentasi dan penjelasan penggunaan.',
-     'sedang'=>'Serah terima dilakukan, tetapi dokumentasi atau penjelasan masih belum lengkap.',
-     'rendah'=>'Serah terima tidak dilakukan atau hasil pekerjaan tidak diserahkan dengan baik.'],
-];
+$getLevel = static function (array $levels, string $target) {
+    foreach ($levels as $level) {
+        $name = strtolower(trim((string) ($level['nama_tingkat'] ?? '')));
+        if ($name === strtolower($target)) return $level;
+    }
+    $ordered = array_values($levels);
+    // Konfigurasi rubrik umumnya tersimpan Rendah, Sedang, Tinggi.
+    $index = ['Rendah' => 0, 'Sedang' => 1, 'Tinggi' => 2][$target] ?? -1;
+    return $ordered[$index] ?? [];
+};
 
 $infoFields = [
-    ['Nama Mahasiswa','nama_mahasiswa'], ['NPM','npm'],
-    ['Bidang','nama_bidang'], ['Jenis Tugas Akhir','jenis_skripsi'],
-    ['Judul','judul','wide'],
-    ['Klien Ilmu','klien1'], ['Klien Ilmu 2','klien2'],
-    ['Klien Agama','klien_agama'], ['Dosen Penguji','nama_penguji'],
-    ['Klien','nama_klien'], ['Reviewer Seminar Proposal','nama_reviewer_sempro'],
-    ['Reviewer Seminar Prasidang','nama_reviewer_sempra'], ['Rekomendasi Kluster Nilai','rekomendasi_nilai'],
-    ['Komentar Seminar Proposal Penguji 1','komentar_sempro','wide'],
-    ['Komentar Seminar Proposal Penguji 2','komentar_sempra','wide'],
-    ['Catatan Seminar Prasidang','catatan_sempra','wide'],
+    ['Nama Mahasiswa', 'nama_mahasiswa'],
+    ['NPM', 'npm'],
+    ['Bidang', 'nama_bidang'],
+    ['Jenis Tugas Akhir', 'jenis_skripsi'],
+    ['Judul', 'judul', 'wide'],
 ];
 ?>
 
 <style>
 .klien-proyek-ti{font-size:12px;color:#344054}
 .klien-proyek-ti .page-heading{font-size:20px;font-weight:700;color:#202b3c;margin:2px 0 5px}
-.klien-proyek-ti .page-subtitle{font-size:11px;color:#778397;max-width:850px;margin-bottom:9px}
+.klien-proyek-ti .page-subtitle{font-size:11px;color:#778397;margin-bottom:10px}
 .klien-proyek-ti .card{border:1px solid #e7ebf1;border-radius:10px;box-shadow:0 2px 8px rgba(25,45,75,.035)}
 .klien-proyek-ti .card-header{background:#fff;border-bottom:1px solid #edf0f4;border-radius:10px 10px 0 0;font-weight:700;color:#26364d}
 .klien-proyek-ti .soft-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:600}
@@ -44,47 +50,40 @@ $infoFields = [
 .klien-proyek-ti .field-label{font-size:10px;color:#68768a;font-weight:600;margin-bottom:4px}
 .klien-proyek-ti .form-control{font-size:11px;border:1px solid #e4e9f0;border-radius:6px;color:#344054;min-height:31px;padding:6px 9px}
 .klien-proyek-ti .form-control:disabled{background:#fbfcfe;color:#475467;opacity:1}
-.klien-proyek-ti textarea.form-control{min-height:65px;resize:vertical}
+.klien-proyek-ti textarea.form-control{min-height:58px;resize:vertical}
 .klien-proyek-ti .info-card .card-body{padding:14px 16px 9px}
 .klien-proyek-ti .rubric-card .card-body{padding:12px 14px}
 .klien-proyek-ti .rubric-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .klien-proyek-ti .rubric-title{font-size:12px;font-weight:700;color:#26364d}
 .klien-proyek-ti .rubric-meta{font-size:10px;color:#7b8798}
-.klien-proyek-ti .rubric-item{padding:10px 2px 11px;border-bottom:1px solid #edf0f4}
+.klien-proyek-ti .rubric-item{padding:11px 2px;border-bottom:1px solid #edf0f4}
 .klien-proyek-ti .rubric-item:last-child{border-bottom:0;padding-bottom:3px}
 .klien-proyek-ti .rubric-item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px}
 .klien-proyek-ti .rubric-no{font-weight:700;color:#2866b2;font-size:10px}
-.klien-proyek-ti .rubric-code{font-size:9px;color:#667085}
-.klien-proyek-ti .rubric-weight{font-size:9px;color:#2866b2;background:#edf4ff;padding:2px 6px;border-radius:10px;font-weight:600}
 .klien-proyek-ti .rubric-name{font-size:11px;font-weight:600;color:#344054;margin-bottom:7px}
-.klien-proyek-ti .rubric-content{display:grid;grid-template-columns:1.05fr 1.05fr .72fr;gap:7px;margin-right:145px}
+.klien-proyek-ti .rubric-content{display:grid;grid-template-columns:1.05fr 1.05fr .72fr;gap:7px;margin-right:150px}
 .klien-proyek-ti .level-box{padding:7px 8px;border-radius:5px;min-height:49px;font-size:9px;line-height:1.35}
 .klien-proyek-ti .level-box strong{display:block;font-size:9px;margin-bottom:3px}
 .klien-proyek-ti .level-high{background:#e9f8f0;border:1px solid #d7f0e2;color:#286b4b}
 .klien-proyek-ti .level-mid{background:#edf5ff;border:1px solid #dceafe;color:#315d91}
 .klien-proyek-ti .level-low{background:#fff0f0;border:1px solid #f9dddd;color:#a24a4a}
-.klien-proyek-ti .rubric-input{position:absolute;right:0;top:0;display:flex;align-items:center;gap:8px}
-.klien-proyek-ti .rubric-input small{font-size:9px;color:#778397;white-space:nowrap}
-.klien-proyek-ti .rubric-input input{width:62px;height:28px;text-align:center;font-weight:700;padding:3px}
 .klien-proyek-ti .rubric-item-main{position:relative}
-.klien-proyek-ti .grade-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:9px;white-space:nowrap}
-.klien-proyek-ti .grade-high{background:#e6f7ed;color:#16834b}
-.klien-proyek-ti .grade-mid{background:#eaf2ff;color:#2762ae}
-.klien-proyek-ti .grade-low{background:#fff0f0;color:#b54747}
-.klien-proyek-ti .summary-number{font-size:16px;font-weight:700;color:#2454c5}
-.klien-proyek-ti .summary-table td,.klien-proyek-ti .summary-table th{font-size:10px;padding:7px 5px;vertical-align:middle}
-.klien-proyek-ti .summary-table th{color:#748094;font-weight:600;border-top:0}
-.klien-proyek-ti .conversion-table td,.klien-proyek-ti .conversion-table th{font-size:9px;padding:5px 6px;vertical-align:middle}
-.klien-proyek-ti .conversion-table th{background:#fafbfd;color:#68768a;border-top:0}
-.klien-proyek-ti .pass{color:#16834b;font-weight:600}
-.klien-proyek-ti .fail{color:#c0392b;font-weight:600}
-.klien-proyek-ti .predicate-legend{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.klien-proyek-ti .predicate-legend small{font-size:9px;color:#68768a}
+.klien-proyek-ti .rubric-input{position:absolute;right:0;top:0;display:flex;align-items:center;gap:7px}
+.klien-proyek-ti .rubric-input small{font-size:9px;color:#778397;white-space:nowrap}
+.klien-proyek-ti .rubric-input input{width:70px;height:29px;text-align:center;font-weight:700;padding:3px}
+.klien-proyek-ti .predicate-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:9px;white-space:nowrap}
+.klien-proyek-ti .predicate-high{background:#e6f7ed;color:#16834b}
+.klien-proyek-ti .predicate-mid{background:#eaf2ff;color:#2762ae}
+.klien-proyek-ti .predicate-low{background:#fff0f0;color:#b54747}
 .klien-proyek-ti .bottom-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
 .klien-proyek-ti .btn{font-size:10px;border-radius:6px;padding:7px 12px}
 .klien-proyek-ti .btn-primary{background:#244fce;border-color:#244fce}
-.klien-proyek-ti .btn-primary:hover{background:#1d43b4;border-color:#1d43b4}
-@media(max-width:767px){.klien-proyek-ti .rubric-content{grid-template-columns:1fr;margin-right:0}.klien-proyek-ti .rubric-input{position:static;justify-content:flex-end;margin-top:7px}.klien-proyek-ti .bottom-actions{width:100%}.klien-proyek-ti .bottom-actions .btn{flex:1}}
+@media(max-width:767px){
+ .klien-proyek-ti .rubric-content{grid-template-columns:1fr;margin-right:0}
+ .klien-proyek-ti .rubric-input{position:static;justify-content:flex-end;margin-top:8px}
+ .klien-proyek-ti .bottom-actions{width:100%}
+ .klien-proyek-ti .bottom-actions .btn{flex:1}
+}
 </style>
 
 <div class="klien-proyek-ti">
@@ -93,19 +92,15 @@ $infoFields = [
             <i class="fas fa-arrow-left mr-1"></i> Kembali ke Jadwal Sidang
         </a>
         <h1 class="page-heading">Form Penilaian Proyek — Klien</h1>
-        <p class="page-subtitle">Masukkan nilai skala 0–100 pada lembar penilaian proyek. Nilai rata-rata, kontribusi, bobot, dan konversi nilai akhir dihitung otomatis.</p>
+        <p class="page-subtitle">Masukkan nilai setiap kriteria berdasarkan deskripsi tingkat penilaian. Predikat nilai akan menyesuaikan rentang Tinggi, Sedang, dan Rendah.</p>
         <span class="soft-badge badge-green mr-1">Jenis Rubrik: Proyek Akhir</span>
-        <span class="soft-badge badge-blue">Semester Ganjil 2025/2026</span>
+        <span class="soft-badge badge-blue">Semester <?= esc($semesterAktif ?: '-') ?></span>
     </div>
 
     <div class="card info-card mb-3">
-        <div class="card-header py-3 d-flex justify-content-between align-items-center flex-wrap">
-            <div>
-                <i class="fas fa-user-graduate text-primary mr-2"></i>
-                Informasi Lengkap Mahasiswa & Sidang Skripsi
-                <div class="text-muted mt-1" style="font-size:9px;font-weight:400;margin-left:23px">Data mahasiswa, tim klien, penguji, dan catatan seminar sebelumnya.</div>
-            </div>
-            <div><span class="soft-badge badge-blue">PROYEK AKHIR</span> <span class="soft-badge badge-green">Kluster: TINGGI</span></div>
+        <div class="card-header py-3">
+            <i class="fas fa-user-graduate text-primary mr-2"></i>
+            Informasi Mahasiswa
         </div>
         <div class="card-body">
             <div class="row">
@@ -123,181 +118,187 @@ $infoFields = [
         </div>
     </div>
 
-    <div class="card rubric-card mb-3">
-        <div class="card-header py-3">
-            <div class="rubric-top">
-                <div class="rubric-title"><i class="fas fa-clipboard-list text-primary mr-1"></i> 1. Lembar Klien — Proyek Akhir <span class="soft-badge badge-blue ml-1">Bobot 10%</span></div>
-                <div class="rubric-meta">Rata-rata: <strong id="rataRataKlien">0,00</strong> &nbsp; Kontribusi: <strong id="kontribusiKlien">0,00</strong></div>
-            </div>
+    <?php if (empty($kelompok)): ?>
+        <div class="alert alert-warning">
+            Kelompok rubrik untuk peran Klien belum tersedia. Silakan minta Kaprodi mengatur kelompok rubrik dan perannya.
         </div>
-        <div class="card-body">
-            <?php foreach ($kriteriaKlien as $i => $item): ?>
-                <div class="rubric-item">
-                    <div class="rubric-item-main">
-                        <div class="rubric-item-head">
-                            <span class="rubric-no"><?= esc($item['nomor']) ?></span>
-                            <span class="rubric-code"><?= esc($item['kode']) ?></span>
-                            <span class="rubric-weight">Bobot <?= $item['bobot'] ?>%</span>
+    <?php else: ?>
+        <form action="<?= base_url('dosen/insertNilaiSidangSkripsiN') ?>" method="post" id="formPenilaianTiKlien">
+            <?= csrf_field() ?>
+            <input type="hidden" name="id_sidang_skripsi" value="<?= $idSidang ?>">
+            <input type="hidden" name="id_jenis_tugas_akhir" value="<?= $idJenis ?>">
+            <input type="hidden" name="id_penilai" value="<?= $idPenilai ?>">
+            <input type="hidden" name="peran_penilai" value="<?= esc($peran) ?>">
+
+            <?php foreach ($kelompok as $index => $grup): ?>
+                <?php
+                $kriteriaGrup = $grup['kriteria'] ?? [];
+                $bobotKelompok = (float) ($grup['bobot'] ?? 0);
+                ?>
+                <div class="card rubric-card mb-3">
+                    <div class="card-header py-3">
+                        <div class="rubric-top">
+                            <div class="rubric-title">
+                                <i class="fas fa-clipboard-list text-primary mr-1"></i>
+                                <?= $index + 1 ?>. <?= esc($grup['nama_kelompok'] ?? ('Kelompok Penilaian ' . ($index + 1))) ?>
+                                <span class="soft-badge badge-blue ml-1">Bobot <?= $fmt($bobotKelompok) ?>%</span>
+                            </div>
+                            <div class="rubric-meta">
+                                <span id="jumlahDinilai<?= $index ?>">0/<?= count($kriteriaGrup) ?> kriteria dinilai</span>
+                            </div>
                         </div>
-                        <div class="rubric-name"><?= esc($item['judul']) ?></div>
-                        <div class="rubric-content">
-                            <div class="level-box level-high"><strong>Tinggi (91–100)</strong><?= esc($item['tinggi']) ?></div>
-                            <div class="level-box level-mid"><strong>Sedang (71–90)</strong><?= esc($item['sedang']) ?></div>
-                            <div class="level-box level-low"><strong>Rendah (0–70)</strong><?= esc($item['rendah']) ?></div>
-                        </div>
-                        <div class="rubric-input">
-                            <small id="statusKlien<?= $i ?>">Belum dinilai</small>
-                            <input type="number" class="form-control nilai-klien" min="0" max="100" step="1" data-bobot="<?= $item['bobot'] ?>" placeholder="—">
-                        </div>
+                    </div>
+                    <div class="card-body">
+                        <?php foreach ($kriteriaGrup as $i => $kriteria): ?>
+                            <?php
+                            $idKriteria = (int) ($kriteria['id_kriteria'] ?? 0);
+                            $tingkat = $kriteria['tingkat'] ?? [];
+                            $rendah = $getLevel($tingkat, 'Rendah');
+                            $sedang = $getLevel($tingkat, 'Sedang');
+                            $tinggi = $getLevel($tingkat, 'Tinggi');
+                            $nilaiTersimpan = $oldNilai[$idKriteria] ?? ($nilaiMap[$idKriteria]['nilai'] ?? '');
+                            $semuaLevel = array_values($tingkat);
+                            $minNilai = $semuaLevel ? min(array_map(static fn($level) => (float) ($level['skor_min'] ?? 0), $semuaLevel)) : 0;
+                            $maxNilai = $semuaLevel ? max(array_map(static fn($level) => (float) ($level['skor_max'] ?? 100), $semuaLevel)) : 100;
+                            ?>
+                            <div class="rubric-item">
+                                <div class="rubric-item-main">
+                                    <div class="rubric-item-head">
+                                        <span class="rubric-no"><?= esc($kriteria['kode_kriteria'] ?? (($index + 1) . '.' . ($i + 1))) ?></span>
+                                        <span class="text-muted" style="font-size:9px"><?= esc(trim(($kriteria['cpl'] ?? '') . ' ' . ($kriteria['ranah_cpl'] ?? ''))) ?></span>
+                                    </div>
+                                    <div class="rubric-name"><?= esc($kriteria['nama_kriteria'] ?? ('Kriteria ' . ($i + 1))) ?></div>
+
+                                    <div class="rubric-content">
+                                        <div class="level-box level-high">
+                                            <strong><?= esc($tinggi['nama_tingkat'] ?? 'Tinggi') ?> (<?= esc($tinggi['skor_min'] ?? '-') ?>–<?= esc($tinggi['skor_max'] ?? '-') ?>)</strong>
+                                            <?= esc($tinggi['deskripsi'] ?? '-') ?>
+                                        </div>
+                                        <div class="level-box level-mid">
+                                            <strong><?= esc($sedang['nama_tingkat'] ?? 'Sedang') ?> (<?= esc($sedang['skor_min'] ?? '-') ?>–<?= esc($sedang['skor_max'] ?? '-') ?>)</strong>
+                                            <?= esc($sedang['deskripsi'] ?? '-') ?>
+                                        </div>
+                                        <div class="level-box level-low">
+                                            <strong><?= esc($rendah['nama_tingkat'] ?? 'Rendah') ?> (<?= esc($rendah['skor_min'] ?? '-') ?>–<?= esc($rendah['skor_max'] ?? '-') ?>)</strong>
+                                            <?= esc($rendah['deskripsi'] ?? '-') ?>
+                                        </div>
+                                    </div>
+
+                                    <div class="rubric-input">
+                                        <small class="predikat-klien" id="predikatKlien<?= $idKriteria ?>">Belum dinilai</small>
+                                        <input type="number"
+                                            class="form-control nilai-klien"
+                                            id="nilaiKlien<?= $idKriteria ?>"
+                                            name="nilai_kriteria[<?= $idKriteria ?>]"
+                                            min="<?= esc($minNilai) ?>"
+                                            max="<?= esc($maxNilai) ?>"
+                                            step="0.01"
+                                            data-group="<?= $index ?>"
+                                            data-low-min="<?= esc($rendah['skor_min'] ?? '') ?>"
+                                            data-low-max="<?= esc($rendah['skor_max'] ?? '') ?>"
+                                            data-mid-min="<?= esc($sedang['skor_min'] ?? '') ?>"
+                                            data-mid-max="<?= esc($sedang['skor_max'] ?? '') ?>"
+                                            data-high-min="<?= esc($tinggi['skor_min'] ?? '') ?>"
+                                            data-high-max="<?= esc($tinggi['skor_max'] ?? '') ?>"
+                                            value="<?= esc($nilaiTersimpan) ?>"
+                                            placeholder="<?= esc($minNilai . '–' . $maxNilai) ?>"
+                                            required>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+
+                        <?php if (empty($kriteriaGrup)): ?>
+                            <div class="text-muted">Belum ada kriteria pada kelompok ini.</div>
+                        <?php endif; ?>
                     </div>
                 </div>
             <?php endforeach; ?>
-        </div>
-    </div>
 
-    <div class="row">
-        <div class="col-lg-6 mb-3">
-            <div class="card h-100">
-                <div class="card-header py-3"><i class="fas fa-calculator text-primary mr-1"></i> Rekap Total Nilai</div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table summary-table">
-                            <thead><tr><th>Penilaian</th><th class="text-center">Bobot</th><th class="text-center">Rata-rata</th><th class="text-right">Hasil</th></tr></thead>
-                            <tbody>
-                                <tr><td>1. Lembar Klien — Proyek Akhir</td><td class="text-center">10%</td><td class="text-center" id="rekapRataKlien">0,00</td><td class="text-right" id="rekapHasilKlien">0,00</td></tr>
-                                <tr><td>2. Lembar Penguji Ilmu — Proyek Akhir</td><td class="text-center">35%</td><td class="text-center">0,00</td><td class="text-right">0,00</td></tr>
-                                <tr><td>3. Lembar Klien — Proyek Akhir</td><td class="text-center">10%</td><td class="text-center">0,00</td><td class="text-right">0,00</td></tr>
-                                <tr><td>4. Lembar Penguji Agama — Proyek Akhir</td><td class="text-center">20%</td><td class="text-center">0,00</td><td class="text-right">0,00</td></tr>
-                                <tr><td class="font-weight-bold">Total Nilai Proyek</td><td class="text-center font-weight-bold">100%</td><td class="text-center">—</td><td class="text-right summary-number" id="totalNilaiProyek">0,00</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div class="d-flex justify-content-between align-items-center mt-4"><small class="text-muted">Konversi Nilai Akhir</small><div><strong id="konversiAngkaKlien">0,00</strong> <span class="grade-pill grade-low ml-1" id="konversiStatusKlien">Tidak Lulus</span></div></div>
-                </div>
+            <div class="bottom-actions mb-4">
+                <button type="submit" class="btn btn-primary" id="btnSimpanPenilaianKlien">
+                    <i class="fas fa-save mr-1"></i> Simpan Penilaian
+                </button>
             </div>
-        </div>
-        <div class="col-lg-6 mb-3">
-            <div class="card h-100">
-                <div class="card-header py-3"><i class="far fa-clock text-primary mr-1"></i> Konversi Nilai</div>
-                <div class="card-body">
-                    <div class="table-responsive">
-                        <table class="table table-bordered conversion-table mb-0">
-                            <thead><tr><th>Rentang Skor (Skala 100)</th><th>Angka (Skala 4)</th><th>Huruf</th><th>Arti / Status</th></tr></thead>
-                            <tbody>
-                                <tr><td>80,00 – 100</td><td>4,00</td><td>A</td><td class="pass">Lulus</td></tr>
-                                <tr><td>75,00 – 79,99</td><td>3,75</td><td>A-</td><td class="pass">Lulus</td></tr>
-                                <tr><td>70,00 – 74,99</td><td>3,50</td><td>B+</td><td class="pass">Lulus</td></tr>
-                                <tr><td>65,00 – 69,99</td><td>3,00</td><td>B</td><td class="pass">Lulus</td></tr>
-                                <tr><td>60,00 – 64,99</td><td>2,75</td><td>B-</td><td class="fail">Tidak Lulus</td></tr>
-                                <tr><td>55,00 – 59,99</td><td>2,50</td><td>C+</td><td class="fail">Tidak Lulus</td></tr>
-                                <tr><td>50,00 – 54,99</td><td>2,00</td><td>C</td><td class="fail">Tidak Lulus</td></tr>
-                                <tr><td>45,00 – 49,99</td><td>1,50</td><td>D</td><td class="fail">Tidak Lulus</td></tr>
-                                <tr><td>0 – 44,99</td><td>0,00</td><td>E</td><td class="fail">Tidak Lulus</td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="card mb-3">
-        <div class="card-header py-3"><i class="fas fa-chart-bar text-primary mr-1"></i> Keterangan Rentang Predikat Nilai</div>
-        <div class="card-body predicate-legend">
-            <span class="grade-pill grade-high">Sangat Memuaskan</span><small>85–100</small>
-            <span class="grade-pill grade-mid">Memuaskan</span><small>70–84,99</small>
-            <span class="grade-pill" style="background:#fff4df;color:#9a6700">Kurang Memuaskan</span><small>55–69,99</small>
-            <span class="grade-pill grade-low">Tidak Memuaskan</span><small>&lt;55</small>
-        </div>
-    </div>
-
-    <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
-        <small class="text-muted">Batas kelulusan minimal nilai akhir: 65,00 (B).</small>
-        <div class="bottom-actions mt-2">
-            <button type="button" class="btn btn-light border" id="btnDraftKlien"><i class="fas fa-save mr-1"></i> Simpan Draft</button>
-            <button type="button" class="btn btn-primary" id="btnSimpanKlien"><i class="fas fa-check-circle mr-1"></i> Simpan Nilai Proyek</button>
-        </div>
-    </div>
+        </form>
+    <?php endif; ?>
 </div>
 
-<?= $this->endSection(); ?>
-<?= $this->section('scripts'); ?>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const inputs = Array.from(document.querySelectorAll('.nilai-klien'));
-    const totalBobot = inputs.reduce((sum, input) => sum + Number(input.dataset.bobot), 0);
-    const fmt = value => Number(value).toFixed(2).replace('.', ',');
+    const form = document.getElementById('formPenilaianTiKlien');
+    if (!form) return;
 
-    function convert(score) {
-        if (score >= 80) return ['4,00','A',true];
-        if (score >= 75) return ['3,75','A-',true];
-        if (score >= 70) return ['3,50','B+',true];
-        if (score >= 65) return ['3,00','B',true];
-        if (score >= 60) return ['2,75','B-',false];
-        if (score >= 55) return ['2,50','C+',false];
-        if (score >= 50) return ['2,00','C',false];
-        if (score >= 45) return ['1,50','D',false];
-        return ['0,00','E',false];
+    const inputs = Array.from(form.querySelectorAll('.nilai-klien'));
+
+    function numberOrNull(value) {
+        if (value === '' || value === null || value === undefined) return null;
+        const parsed = Number(value);
+        return Number.isFinite(parsed) ? parsed : null;
     }
 
-    function calculate() {
-        let weighted = 0;
-        let complete = true;
-        inputs.forEach((input, index) => {
-            const value = input.value === '' ? null : Number(input.value);
-            const status = document.getElementById('statusKlien' + index);
-            if (value === null || !Number.isFinite(value) || value < 0 || value > 100) {
-                complete = false;
-                status.textContent = 'Belum dinilai';
-                status.className = 'text-muted';
-                return;
-            }
-            weighted += value * Number(input.dataset.bobot);
-            status.textContent = value >= 85 ? 'Sangat Memuaskan' : value >= 70 ? 'Memuaskan' : value >= 55 ? 'Kurang Memuaskan' : 'Tidak Memuaskan';
-            status.className = value >= 85 ? 'grade-pill grade-high' : value >= 70 ? 'grade-pill grade-mid' : value >= 55 ? 'grade-pill' : 'grade-pill grade-low';
+    function getPredicate(input, value) {
+        const ranges = [
+            {name: 'Tinggi', min: numberOrNull(input.dataset.highMin), max: numberOrNull(input.dataset.highMax), cls: 'predicate-high'},
+            {name: 'Sedang', min: numberOrNull(input.dataset.midMin), max: numberOrNull(input.dataset.midMax), cls: 'predicate-mid'},
+            {name: 'Rendah', min: numberOrNull(input.dataset.lowMin), max: numberOrNull(input.dataset.lowMax), cls: 'predicate-low'}
+        ];
+        return ranges.find(range => range.min !== null && range.max !== null && value >= range.min && value <= range.max) || null;
+    }
+
+    function refreshGroupCounts() {
+        form.querySelectorAll('.rubric-card').forEach((card, index) => {
+            const groupInputs = Array.from(card.querySelectorAll('.nilai-klien'));
+            const filled = groupInputs.filter(input => input.value !== '').length;
+            const target = document.getElementById('jumlahDinilai' + index);
+            if (target) target.textContent = filled + '/' + groupInputs.length + ' kriteria dinilai';
         });
-
-        const average = complete && totalBobot ? weighted / totalBobot : null;
-        const contribution = average === null ? null : average * 0.10;
-        document.getElementById('rataRataKlien').textContent = average === null ? '0,00' : fmt(average);
-        document.getElementById('kontribusiKlien').textContent = contribution === null ? '0,00' : fmt(contribution);
-        document.getElementById('rekapRataKlien').textContent = average === null ? '0,00' : fmt(average);
-        document.getElementById('rekapHasilKlien').textContent = contribution === null ? '0,00' : fmt(contribution);
-
-        // Nilai total akhir belum final sampai tiga role lain diisi.
-        document.getElementById('totalNilaiProyek').textContent = contribution === null ? '0,00' : fmt(contribution);
-
-        const angka = document.getElementById('konversiAngkaKlien');
-        const status = document.getElementById('konversiStatusKlien');
-        if (average === null) {
-            angka.textContent = '0,00';
-            status.textContent = 'Menunggu nilai';
-            status.className = 'grade-pill grade-low ml-1';
-        } else {
-            const result = convert(average);
-            angka.textContent = result[0];
-            status.textContent = result[1] + ' · ' + (result[2] ? 'Lulus' : 'Tidak Lulus');
-            status.className = 'grade-pill ' + (result[2] ? 'grade-high' : 'grade-low') + ' ml-1';
-        }
-        return complete;
     }
 
-    inputs.forEach(input => input.addEventListener('input', function () {
-        if (this.value !== '') this.value = Math.max(0, Math.min(100, Number(this.value)));
-        calculate();
-    }));
+    function refreshInput(input) {
+        const value = numberOrNull(input.value);
+        const target = document.getElementById('predikatKlien' + input.id.replace('nilaiKlien', ''));
+        if (!target) return;
 
-    document.getElementById('btnDraftKlien').addEventListener('click', function () {
-        alert('Tampilan Simpan Draft tersedia. Penyimpanan belum dihubungkan ke backend.');
-    });
-    document.getElementById('btnSimpanKlien').addEventListener('click', function () {
-        if (!calculate()) {
-            alert('Lengkapi seluruh nilai Klien terlebih dahulu.');
+        target.className = 'predikat-klien';
+        if (value === null) {
+            target.textContent = 'Belum dinilai';
             return;
         }
-        alert('Frontend penilaian Klien siap. Penyimpanan database dibuat pada tahap backend.');
+
+        const predicate = getPredicate(input, value);
+        if (!predicate) {
+            target.textContent = 'Di luar rentang';
+            return;
+        }
+
+        target.textContent = predicate.name;
+        target.classList.add('predicate-pill', predicate.cls);
+    }
+
+    inputs.forEach(input => {
+        input.addEventListener('input', function () {
+            refreshInput(input);
+            refreshGroupCounts();
+        });
+        refreshInput(input);
     });
-    calculate();
+    refreshGroupCounts();
+
+    form.addEventListener('submit', function (event) {
+        for (const input of inputs) {
+            const value = numberOrNull(input.value);
+            const min = Number(input.min);
+            const max = Number(input.max);
+            if (value === null || value < min || value > max || !getPredicate(input, value)) {
+                event.preventDefault();
+                input.focus();
+                alert('Periksa kembali nilai. Nilai harus berada pada rentang predikat Tinggi, Sedang, atau Rendah.');
+                return;
+            }
+        }
+    });
 });
 </script>
+
 <?= $this->endSection(); ?>

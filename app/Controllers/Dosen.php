@@ -1039,8 +1039,37 @@ public function tolakSemua($idPembimbing)
             $currentSemester = $this->semesterModel->find($kodeSemester);
 
         $sidangSkripsi = [];
-        if ($currentSemester != null)
-            $sidangSkripsi = $this->sidangSkripsiModel->getSidangSkripsiByDosenOrKlienAndKodeSemester($dataAkun['id'], $currentSemester['kode']);
+        if ($currentSemester != null) {
+            $sidangSkripsi = $this->sidangSkripsiModel->getSidangSkripsiByDosenOrKlienAndKodeSemester(
+                $dataAkun['id'],
+                $currentSemester['kode']
+            );
+        }
+
+        /*
+         * Status lama di model hanya memeriksa tabel penilaian_sidang dan
+         * penilaian_sidang_new. Rubrik dinamis menyimpan nilai pada
+         * penilaian_sidang_detail, sehingga perlu ikut diperiksa.
+         * Jika minimal satu kriteria sudah tersimpan oleh penilai yang login,
+         * status pada daftar harus menjadi "Sudah dinilai".
+         */
+        $dbStatusNilai = \Config\Database::connect();
+
+        if ($dbStatusNilai->tableExists('penilaian_sidang_detail')) {
+            foreach ($sidangSkripsi as &$itemSidang) {
+                $jumlahNilaiDinamis = $dbStatusNilai
+                    ->table('penilaian_sidang_detail')
+                    ->where('id_sidang_skripsi', (int) $itemSidang['id'])
+                    ->where('id_penilai', (int) $dataAkun['id'])
+                    ->countAllResults();
+
+                if ($jumlahNilaiDinamis > 0) {
+                    // Nilai non-null menandakan penilai ini sudah mengisi rubrik.
+                    $itemSidang['status_nilai'] = 0;
+                }
+            }
+            unset($itemSidang);
+        }
 
         $allSemester = $this->semesterModel->orderBy("status", "ASC")->orderBy("kode", "DESC")->get()->getResultArray();
 
@@ -1656,6 +1685,18 @@ if (
         throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
     }
 
+    // Jalur khusus Teknik Informatika. Jalur PDSI dan PI tetap memakai
+    // proses lama tanpa perubahan.
+    $detailAwal = $detailSidangSkripsi[0];
+    $inisialAwal = strtolower(trim((string) ($detailAwal['inisial_prodi'] ?? '')));
+    if ($inisialAwal === '' && !empty($detailAwal['id_prodi'])) {
+        $prodiAwal = $this->prodiModel->find($detailAwal['id_prodi']);
+        $inisialAwal = strtolower(trim((string) ($prodiAwal['inisial'] ?? '')));
+    }
+    if ($inisialAwal === 'ti') {
+        return $this->penilaianTiDinamis($idSidangSkripsi, $detailAwal);
+    }
+
     // Ambil data sidang berdasarkan ID
     $sidangSkripsi = $this->sidangSkripsiModel->find($idSidangSkripsi);
 
@@ -1776,6 +1817,303 @@ $idProdi = (int) $mahasiswaSidang['id_prodi'];
 
 
 
+
+private function penilaianTiDinamis($idSidangSkripsi, array $detail)
+{
+    $db = \Config\Database::connect();
+    $session = session()->get('user_session') ?? [];
+    $roleLogin = strtolower((string) ($session['roles'][0] ?? ''));
+    $idLogin = (int) ($session['id'] ?? 0);
+
+    $peran = null;
+    $akun = null;
+
+    if ($roleLogin === 'klien' && (int) ($detail['id_klien'] ?? 0) === $idLogin) {
+        $peran = 'Klien';
+        $akun = $this->klienModel->find($idLogin);
+    } else {
+        $akun = $this->dosenModel->find($idLogin);
+        if ((int) ($detail['id_pembimbing1'] ?? 0) === $idLogin) {
+            $peran = 'Pembimbing Ilmu 1';
+        } elseif ((int) ($detail['id_pembimbing2'] ?? 0) === $idLogin) {
+            $peran = 'Pembimbing Ilmu 2';
+        } elseif ((int) ($detail['id_pembimbing_agama'] ?? 0) === $idLogin) {
+            $peran = 'Pembimbing Agama';
+        } elseif ((int) ($detail['dosen_penguji'] ?? 0) === $idLogin) {
+            $peran = 'Penguji';
+        }
+    }
+
+    if (!$akun || !$peran) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
+
+    $mahasiswaSidang = $db->table('sidang_skripsi ss')
+        ->select('m.id_prodi, m.npm, m.nama')
+        ->join('skripsi s', 's.id = ss.id_skripsi')
+        ->join('mahasiswa m', 'm.npm = s.npm')
+        ->where('ss.id', (int) $idSidangSkripsi)
+        ->get()->getRowArray();
+
+    if (!$mahasiswaSidang || empty($mahasiswaSidang['id_prodi'])) {
+        throw new \RuntimeException('Data mahasiswa/prodi pada sidang tidak ditemukan.');
+    }
+
+    $slug = strtolower(trim((string) $this->request->getGet('rubrik')));
+    $slug = trim(preg_replace('/[^a-z0-9]+/i', '-', $slug), '-');
+
+    // Samakan slug URL dengan nama jenis tugas akhir yang tersimpan di database.
+    $slugAlias = [
+        'publikasi-ilmiah' => 'publikasi',
+        'publikasi-ilmiah-ti' => 'publikasi',
+        'proyek' => 'proyek-akhir',
+    ];
+    $slugCari = $slugAlias[$slug] ?? $slug;
+
+    $jenisList = $db->table('jenis_tugas_akhir')
+        ->where('id_prodi', (int) $mahasiswaSidang['id_prodi'])
+        ->where('status', 'aktif')
+        ->get()->getResultArray();
+
+    $jenisDipilih = null;
+    $idJenisDariUrl = ctype_digit($slug) ? (int) $slug : 0;
+
+    foreach ($jenisList as $jenis) {
+        $namaSlug = strtolower(trim((string) ($jenis['nama_jenis_tugas_akhir'] ?? '')));
+        $namaSlug = trim(preg_replace('/[^a-z0-9]+/i', '-', $namaSlug), '-');
+
+        $cocokId = $idJenisDariUrl > 0
+            && (int) ($jenis['id_jenis_tugas_akhir'] ?? 0) === $idJenisDariUrl;
+
+        $cocokSlug = $slugCari === ''
+            || $namaSlug === $slugCari
+            || strpos($namaSlug, $slugCari) !== false
+            || ($slug === 'publikasi-ilmiah' && $namaSlug === 'publikasi')
+            || ($slug === 'proyek' && $namaSlug === 'proyek-akhir');
+
+        if ($cocokId || $cocokSlug) {
+            $jenisDipilih = $jenis;
+            if ($idJenisDariUrl > 0 || $slugCari !== '') {
+                break;
+            }
+        }
+    }
+
+    if (!$jenisDipilih) {
+        throw new \RuntimeException('Jenis tugas akhir tidak ditemukan atau belum aktif.');
+    }
+
+    $rubrik = $this->getRubrikTiDinamis(
+        (int) $jenisDipilih['id_jenis_tugas_akhir'],
+        (int) $idSidangSkripsi,
+        $idLogin,
+        $peran
+    );
+
+    // Bobot per peran dihitung dari total bobot kelompok yang ditetapkan Kaprodi.
+    $kelompokPeran = $db->table('rubrik_kelompok rk')
+        ->select('rk.id_kelompok, rk.bobot, rkp.peran_penilai')
+        ->join('rubrik_kelompok_peran rkp', 'rkp.id_kelompok = rk.id_kelompok')
+        ->where('rk.id_versi', (int) $rubrik['idVersi'])
+        ->orderBy('rk.urutan', 'ASC')
+        ->get()->getResultArray();
+
+    $bobotPeran = [];
+    foreach ($kelompokPeran as $item) {
+        $namaPeran = trim((string) $item['peran_penilai']);
+        if ($namaPeran === '') {
+            continue;
+        }
+        $bobotPeran[$namaPeran] = ($bobotPeran[$namaPeran] ?? 0)
+            + (float) ($item['bobot'] ?? 0);
+    }
+
+    // Bobot Pembimbing Ilmu adalah bobot gabungan 35%, dibagi rata untuk dua pembimbing.
+    // Nilai per pembimbing tetap direkap sendiri-sendiri, tetapi kontribusinya masing-masing 17,5%.
+    foreach (['Pembimbing Ilmu 1', 'Pembimbing Ilmu 2'] as $peranPembimbing) {
+        if (isset($bobotPeran[$peranPembimbing])) {
+            $bobotPeran[$peranPembimbing] = (float) $bobotPeran[$peranPembimbing] / 2;
+        }
+    }
+
+    // Rekap nilai tiap peran memakai bobot kelompok dan nilai yang benar-benar tersimpan.
+    $rekapPeran = [];
+    foreach ($bobotPeran as $namaPeran => $totalBobotPeran) {
+        $dataKelompokPeran = $db->table('rubrik_kelompok rk')
+            ->select('rk.id_kelompok, rk.bobot, COUNT(DISTINCT kr.id_kriteria) AS jumlah_kriteria, COUNT(DISTINCT psd.id_kriteria) AS jumlah_dinilai, AVG(psd.nilai) AS rata_kelompok')
+            ->join('rubrik_kelompok_peran rkp', 'rkp.id_kelompok = rk.id_kelompok')
+            ->join('rubrik_kriteria kr', 'kr.id_kelompok = rk.id_kelompok')
+            ->join(
+                'penilaian_sidang_detail psd',
+                'psd.id_kriteria = kr.id_kriteria'
+                    . ' AND psd.id_sidang_skripsi = ' . (int) $idSidangSkripsi
+                    . ' AND psd.id_versi = ' . (int) $rubrik['idVersi']
+                    . ' AND psd.peran_penilai = ' . $db->escape($namaPeran),
+                'left'
+            )
+            ->where('rk.id_versi', (int) $rubrik['idVersi'])
+            ->where('rkp.peran_penilai', $namaPeran)
+            ->groupBy('rk.id_kelompok, rk.bobot')
+            ->get()->getResultArray();
+
+        $jumlahBobotTerisi = 0;
+        $totalKontribusi = 0;
+        $lengkap = count($dataKelompokPeran) > 0;
+
+        foreach ($dataKelompokPeran as $kelompok) {
+            $jumlahKriteria = (int) ($kelompok['jumlah_kriteria'] ?? 0);
+            $jumlahDinilai = (int) ($kelompok['jumlah_dinilai'] ?? 0);
+            $bobotKelompok = (float) ($kelompok['bobot'] ?? 0);
+
+            if ($jumlahKriteria === 0 || $jumlahDinilai < $jumlahKriteria || $kelompok['rata_kelompok'] === null) {
+                $lengkap = false;
+                continue;
+            }
+
+            $totalKontribusi += (float) $kelompok['rata_kelompok'] * $bobotKelompok;
+            $jumlahBobotTerisi += $bobotKelompok;
+        }
+
+        $rekapPeran[$namaPeran] = ($lengkap && $jumlahBobotTerisi > 0)
+            ? $totalKontribusi / $jumlahBobotTerisi
+            : null;
+    }
+
+    $detail['semester_sidang'] = $detail['semester_sidang'] ?? $detail['semester'] ?? null;
+
+    // Tentukan view dari nama jenis tugas akhir hasil database, bukan dari
+    // parameter URL. Parameter ?rubrik=2 adalah ID, bukan slug 'proyek-akhir'.
+    $slugJenisDipilih = strtolower(trim((string) ($jenisDipilih['nama_jenis_tugas_akhir'] ?? '')));
+    $slugJenisDipilih = trim(preg_replace('/[^a-z0-9]+/i', '-', $slugJenisDipilih), '-');
+
+    if ($peran === 'Penguji') {
+        // Tiga jenis tugas akhir bawaan tetap memakai view lama.
+        // Jenis tugas akhir tambahan dari Kaprodi memakai form TI dinamis.
+        if ($slugJenisDipilih === 'skripsi') {
+            $viewPenilaianTi = 'dosen/ti_penguji_ilmu/skripsi';
+        } elseif (in_array($slugJenisDipilih, ['proyek-akhir', 'proyek'], true)) {
+            $viewPenilaianTi = 'dosen/ti_penguji_ilmu/proyek';
+        } elseif (in_array($slugJenisDipilih, ['publikasi', 'publikasi-ilmiah'], true)) {
+            $viewPenilaianTi = 'dosen/ti_penguji_ilmu/publikasi';
+        } else {
+            // Contoh: Proyek Tim atau jenis baru lainnya.
+            $viewPenilaianTi = 'dosen/penilaian_ti/form_penguji';
+        }
+    } elseif (in_array($peran, ['Pembimbing Ilmu 1', 'Pembimbing Ilmu 2'], true)) {
+        $viewPenilaianTi = 'dosen/penilaian_ti/form_pembimbing_ilmu';
+    } else {
+        $viewPenilaianTi = match ($peran) {
+            'Pembimbing Agama' => 'dosen/penilaian_ti/form_pembimbing_agama',
+            'Klien' => 'dosen/penilaian_ti/form_klien',
+            default => throw new \RuntimeException('View penilaian untuk peran ' . $peran . ' belum tersedia.'),
+        };
+    }
+
+    return view($viewPenilaianTi, [
+        'title' => 'Form Penilaian ' . ($jenisDipilih['nama_jenis_tugas_akhir'] ?? 'Tugas Akhir'),
+        'dataAkun' => $akun,
+        'detailSidangSkripsi' => $detail,
+        'peranPenilai' => $peran,
+        'jenisRubrik' => $jenisDipilih['nama_jenis_tugas_akhir'],
+        'idJenisTugasAkhir' => (int) $jenisDipilih['id_jenis_tugas_akhir'],
+        'idVersi' => (int) $rubrik['idVersi'],
+        'kelompokDinamis' => $rubrik['kelompok'],
+        'nilaiMap' => $rubrik['nilaiMap'],
+        'konversi' => $rubrik['konversi'],
+        'tingkatRubrik' => $rubrik['tingkat'],
+        'rekapPeran' => $rekapPeran,
+        'bobotPeran' => $bobotPeran,
+        'semesterAktif' => $detail['semester_sidang'] ?? '-',
+    ]);
+}
+
+private function getRubrikTiDinamis($idJenis, $idSidang, $idPenilai, $peran)
+{
+    $db = \Config\Database::connect();
+
+    $versi = $db->table('rubrik_penilaian rp')
+        ->select('rp.id_rubrik, rp.nama_rubrik, rv.id_versi, rv.nomor_versi')
+        ->join('rubrik_versi rv', 'rv.id_rubrik = rp.id_rubrik')
+        ->where('rp.id_jenis_tugas_akhir', (int) $idJenis)
+        ->where('rv.status', 'aktif')
+        ->orderBy('rv.nomor_versi', 'DESC')
+        ->get()->getRowArray();
+
+    if (!$versi) {
+        throw new \RuntimeException('Rubrik aktif belum tersedia untuk jenis tugas akhir ini.');
+    }
+
+    $idVersi = (int) $versi['id_versi'];
+
+    // Hanya tampilkan kelompok yang memang ditetapkan Kaprodi untuk peran login.
+    $groups = $db->table('rubrik_kelompok rk')
+        ->select('rk.*')
+        ->join('rubrik_kelompok_peran rkp', 'rkp.id_kelompok = rk.id_kelompok')
+        ->where('rk.id_versi', $idVersi)
+        ->where('rkp.peran_penilai', $peran)
+        ->orderBy('rk.urutan', 'ASC')
+        ->get()->getResultArray();
+
+    $tingkat = $db->table('rubrik_tingkat')
+        ->where('id_versi', $idVersi)
+        ->orderBy('urutan', 'ASC')
+        ->get()->getResultArray();
+
+    foreach ($groups as &$group) {
+        $group['kriteria'] = $db->table('rubrik_kriteria')
+            ->where('id_kelompok', (int) $group['id_kelompok'])
+            ->orderBy('urutan', 'ASC')
+            ->get()->getResultArray();
+
+        foreach ($group['kriteria'] as &$kriteria) {
+            $kriteria['tingkat'] = [];
+            foreach ($tingkat as $level) {
+                $desc = $db->table('rubrik_deskripsi_tingkat')
+                    ->where('id_kriteria', (int) $kriteria['id_kriteria'])
+                    ->where('id_tingkat', (int) $level['id_tingkat'])
+                    ->get()->getRowArray();
+
+                if ($desc) {
+                    $kriteria['tingkat'][] = [
+                        'id_tingkat' => $level['id_tingkat'],
+                        'nama_tingkat' => $level['nama_tingkat'],
+                        'skor_min' => $level['skor_min'],
+                        'skor_max' => $level['skor_max'],
+                        'deskripsi' => $desc['deskripsi'],
+                    ];
+                }
+            }
+        }
+        unset($kriteria);
+    }
+    unset($group);
+
+    $saved = $db->table('penilaian_sidang_detail')
+        ->where('id_sidang_skripsi', (int) $idSidang)
+        ->where('id_penilai', (int) $idPenilai)
+        ->where('peran_penilai', $peran)
+        ->where('id_versi', $idVersi)
+        ->get()->getResultArray();
+
+    $nilaiMap = [];
+    foreach ($saved as $row) {
+        $nilaiMap[(int) $row['id_kriteria']] = $row;
+    }
+
+    $konversi = $db->table('rubrik_konversi_nilai')
+        ->where('id_versi', $idVersi)
+        ->orderBy('urutan', 'ASC')
+        ->get()->getResultArray();
+
+    return [
+        'idVersi' => $idVersi,
+        'idRubrik' => (int) $versi['id_rubrik'],
+        'kelompok' => $groups,
+        'tingkat' => $tingkat,
+        'nilaiMap' => $nilaiMap,
+        'konversi' => $konversi,
+    ];
+}
 
 private function getRubrikPdsiDinamis(
     $idProdi,
@@ -2089,6 +2427,93 @@ private function getRubrikPdsiDinamis(
             ? $this->prodiModel->find($idProdiMahasiswa)
             : null;
         $inisialProdiMahasiswa = strtolower(trim((string) ($prodiMahasiswa['inisial'] ?? '')));
+
+        // Penyimpanan dinamis khusus TI. Tidak mengubah cabang PDSI di bawah.
+        if ($inisialProdiMahasiswa === 'ti') {
+            $peranAktual = null;
+            if ($roleLogin === 'klien' && (int) ($detail['id_klien'] ?? 0) === $idLogin) {
+                $peranAktual = 'Klien';
+            } elseif ((int) ($detail['id_pembimbing1'] ?? 0) === $idLogin) {
+                $peranAktual = 'Pembimbing Ilmu 1';
+            } elseif ((int) ($detail['id_pembimbing2'] ?? 0) === $idLogin) {
+                $peranAktual = 'Pembimbing Ilmu 2';
+            } elseif ((int) ($detail['id_pembimbing_agama'] ?? 0) === $idLogin) {
+                $peranAktual = 'Pembimbing Agama';
+            } elseif ((int) ($detail['dosen_penguji'] ?? 0) === $idLogin) {
+                $peranAktual = 'Penguji';
+            }
+            if (!$peranAktual) {
+                throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+            }
+
+            $idJenis = (int) $this->request->getPost('id_jenis_tugas_akhir');
+            if ($idJenis <= 0) {
+                return redirect()->back()->with('message', [
+                    'icon' => 'error', 'title' => 'Jenis tugas akhir tidak valid',
+                    'text' => 'ID jenis tugas akhir tidak ditemukan.'
+                ]);
+            }
+
+            $rubrik = $this->getRubrikTiDinamis($idJenis, $idSidangSkripsi, $idLogin, $peranAktual);
+            $allowed = [];
+            foreach ($rubrik['kelompok'] as $group) {
+                foreach (($group['kriteria'] ?? []) as $kriteria) {
+                    $allowed[(int) $kriteria['id_kriteria']] = $kriteria;
+                }
+            }
+            $posted = $this->request->getPost('nilai_kriteria') ?? [];
+            if (empty($allowed)) {
+                return redirect()->back()->with('message', [
+                    'icon' => 'error', 'title' => 'Rubrik kosong',
+                    'text' => 'Tidak ada kriteria untuk peran penilai ini.'
+                ]);
+            }
+
+            $db = \Config\Database::connect();
+            $db->transBegin();
+            foreach ($allowed as $idKriteria => $kriteria) {
+                $raw = $posted[$idKriteria] ?? null;
+                if (!is_numeric($raw) || (float) $raw < 0 || (float) $raw > 100) {
+                    $db->transRollback();
+                    return redirect()->back()->withInput()->with('message', [
+                        'icon' => 'error', 'title' => 'Nilai belum lengkap',
+                        'text' => 'Isi seluruh nilai kriteria dengan angka 0–100.'
+                    ]);
+                }
+                $nilai = (float) $raw;
+                $levelTerpilih = null;
+                foreach (($kriteria['tingkat'] ?? []) as $level) {
+                    if ($nilai >= (float) $level['skor_min'] && $nilai <= (float) $level['skor_max']) {
+                        $levelTerpilih = $level;
+                        break;
+                    }
+                }
+                if (!$levelTerpilih) {
+                    $db->transRollback();
+                    return redirect()->back()->withInput()->with('message', [
+                        'icon' => 'error', 'title' => 'Nilai di luar rentang',
+                        'text' => 'Nilai harus sesuai rentang tingkat pada rubrik.'
+                    ]);
+                }
+                $db->query(
+                    'INSERT INTO penilaian_sidang_detail
+                    (id_sidang_skripsi,id_penilai,peran_penilai,id_versi,id_kriteria,id_tingkat,nilai,created_at,updated_at)
+                    VALUES (?,?,?,?,?,?,?,?,?)
+                    ON DUPLICATE KEY UPDATE id_tingkat=VALUES(id_tingkat),nilai=VALUES(nilai),updated_at=VALUES(updated_at)',
+                    [$idSidangSkripsi,$idLogin,$peranAktual,$rubrik['idVersi'],$idKriteria,
+                     (int) $levelTerpilih['id_tingkat'],$nilai,date('Y-m-d H:i:s'),date('Y-m-d H:i:s')]
+                );
+            }
+            $db->transCommit();
+            session()->setFlashdata('message', [
+                'icon' => 'success', 'title' => 'Penilaian tersimpan',
+                'text' => 'Nilai rubrik Teknik Informatika berhasil disimpan.'
+            ]);
+            return redirect()->to(
+                base_url('dosen/penilaianSidangSkripsiN/' . $idSidangSkripsi)
+                . '?rubrik=' . $idJenis
+            );
+        }
 
         if (in_array($roleLogin, ['dosen', 'dospem eksternal'], true)
             && $inisialLogin === 'pdsi'

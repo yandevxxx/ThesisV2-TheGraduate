@@ -127,7 +127,17 @@
                             <td><?= esc($peranDosen) ?></td>
 
                             <td>
-                                <?= $ss['status_nilai'] == null ? 'Belum dinilai' : 'Sudah dinilai' ?>
+                                <?php
+                                    // status_nilai bernilai NULL jika belum ada nilai,
+                                    // dan bernilai 0/non-NULL jika penilaian sudah tersimpan.
+                                    $sudahDinilai = array_key_exists('status_nilai', $ss)
+                                        && $ss['status_nilai'] !== null;
+                                ?>
+                                <?php if ($sudahDinilai): ?>
+                                    <span class="badge badge-success">Sudah dinilai</span>
+                                <?php else: ?>
+                                    <span class="badge badge-warning">Belum dinilai</span>
+                                <?php endif; ?>
                             </td>
 
                             <td>
@@ -254,15 +264,13 @@
 
                                     <div>
                                         <strong class="nama-rubrik">
-                                            <?= esc($rubrik['nama_rubrik']) ?>
+                                            <?= esc($rubrik['nama_rubrik'] ?? 'Rubrik Penilaian') ?>
                                         </strong>
-
                                         <div class="text-muted jenis-rubrik">
-                                            <?= esc($rubrik['nama_jenis_tugas_akhir']) ?>
+                                            <?= esc($rubrik['nama_jenis_tugas_akhir'] ?? '-') ?>
                                         </div>
                                     </div>
                                 </div>
-
                                 <i class="fas fa-arrow-right text-secondary"></i>
                             </a>
 
@@ -352,57 +360,55 @@
                 <div class="modal-body px-3 py-3">
 
                     <?php
-                        $pilihanRubrikTI = [
-                            [
-                                'nama' => 'Rubrik Penilaian Skripsi',
-                                'jenis' => 'skripsi',
-                                'ikon' => 'fas fa-book-open',
-                                'background' => '#e5f2ff',
-                                'warna' => '#2878c7'
-                            ],
-                            [
-                                'nama' => 'Rubrik Penilaian Proyek',
-                                'jenis' => 'proyek',
-                                'ikon' => 'fas fa-tools',
-                                'background' => '#e2f8e9',
-                                'warna' => '#218653'
-                            ],
-                            [
-                                'nama' => 'Rubrik Penilaian Publikasi Ilmiah',
-                                'jenis' => 'publikasi-ilmiah',
-                                'ikon' => 'fas fa-file-alt',
-                                'background' => '#fff3cd',
-                                'warna' => '#b7791f'
-                            ]
-                        ];
+                        // Daftar rubrik TI diambil dari database.
+                        $pilihanRubrikTI = $daftarRubrikAktif ?? [];
                     ?>
 
-                    <?php foreach ($pilihanRubrikTI as $index => $rubrikTI): ?>
+                    <?php if (!empty($pilihanRubrikTI)): ?>
+                        <?php foreach ($pilihanRubrikTI as $index => $rubrikTI): ?>
+                            <?php
+                                $idJenisRubrik = (int) ($rubrikTI['id_jenis_tugas_akhir'] ?? 0);
+                                $namaJenis = strtolower(trim($rubrikTI['nama_jenis_tugas_akhir'] ?? ''));
 
-                        <a href="<?= base_url(
-                            'dosen/penilaianSidangSkripsiN/' .
-                            $ss['id'] .
-                            '?rubrik=' .
-                            $rubrikTI['jenis']
-                        ) ?>"
-                           class="pilihan-rubrik d-flex align-items-center justify-content-between mb-2 p-3"
-                           style="border:1px solid #dee2e6; border-radius:11px; color:#212529; text-decoration:none; min-height:54px;">
+                                // Ikon mengikuti jenis rubrik dari database.
+                                if (strpos($namaJenis, 'skripsi') !== false) {
+                                    $ikon = 'fas fa-book-open'; $background = '#e5f2ff'; $warna = '#2878c7';
+                                } elseif (strpos($namaJenis, 'proyek') !== false) {
+                                    $ikon = 'fas fa-tools'; $background = '#e2f8e9'; $warna = '#218653';
+                                } elseif (strpos($namaJenis, 'publikasi') !== false) {
+                                    $ikon = 'fas fa-file-alt'; $background = '#fff3cd'; $warna = '#b7791f';
+                                } else {
+                                    $ikon = 'fas fa-clipboard-list'; $background = '#eef0f3'; $warna = '#495057';
+                                }
+                            ?>
 
-                            <div class="d-flex align-items-center">
-                                <div class="d-flex align-items-center justify-content-center mr-3"
-                                     style="width:42px;height:42px;flex-shrink:0;border-radius:9px;background:<?= $rubrikTI['background'] ?>;color:<?= $rubrikTI['warna'] ?>;">
-                                    <i class="<?= esc($rubrikTI['ikon']) ?>"></i>
-                                </div>
-
-                                <strong style="font-size:13px;">
-                                    <?= $index + 1 ?>. <?= esc($rubrikTI['nama']) ?>
-                                </strong>
-                            </div>
-
-                            <i class="fas fa-arrow-right text-secondary"></i>
-                        </a>
-
-                    <?php endforeach; ?>
+                            <?php if ($idJenisRubrik > 0): ?>
+                                <a href="<?= base_url('dosen/penilaianSidangSkripsiN/' . $ss['id'] . '?rubrik=' . $idJenisRubrik) ?>"
+                                   class="pilihan-rubrik d-flex align-items-center justify-content-between mb-2 p-3"
+                                   style="border:1px solid #dee2e6; border-radius:11px; color:#212529; text-decoration:none; min-height:54px;">
+                                    <div class="d-flex align-items-center">
+                                        <div class="d-flex align-items-center justify-content-center mr-3"
+                                             style="width:42px;height:42px;flex-shrink:0;border-radius:9px;background:<?= esc($background) ?>;color:<?= esc($warna) ?>;">
+                                            <i class="<?= esc($ikon) ?>"></i>
+                                        </div>
+                                        <div>
+                                            <strong style="font-size:13px;">
+                                                <?= esc($rubrikTI['nama_rubrik'] ?? 'Rubrik Penilaian') ?>
+                                            </strong>
+                                            <div class="text-muted" style="font-size:11px;">
+                                                <?= esc($rubrikTI['nama_jenis_tugas_akhir'] ?? '-') ?>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <i class="fas fa-arrow-right text-secondary"></i>
+                                </a>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    <?php else: ?>
+                        <div class="text-center text-muted py-4">
+                            Belum ada rubrik penilaian aktif untuk program studi ini.
+                        </div>
+                    <?php endif; ?>
 
                 </div>
 

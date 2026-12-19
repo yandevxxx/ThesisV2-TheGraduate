@@ -3,70 +3,16 @@
 <?= $this->section('content'); ?>
 
 <?php
-/**
- * Frontend Hasil Penilaian Proyek Akhir Mahasiswa PDSI.
- * Data masih dummy untuk kebutuhan tampilan dan belum terhubung ke backend.
- */
-$detailProyek = $detailProyek ?? [
-    'jenis' => 'PROYEK AKHIR - PERPUSTAKAAN DAN SAINS INFORMASI',
-    'judul' => 'Pengembangan Portal Repositori Digital dan Katalogisasi Arsip Budaya Lokal Berbasis Web pada Dinas Perpustakaan Daerah',
-    'mahasiswa' => 'Mahasiswa PDSI',
-    'tanggal' => '20 Desember 2026',
-];
-
-$daftarPenilai = $daftarPenilai ?? [
-    [
-        'kategori' => 'Pembimbing Ilmu',
-        'nama' => 'Dr. Cecep Ibrahim, M.Si.',
-        'nilai' => 86.10,
-        'komentar' => 'Produk portal repositori berjalan baik dan dokumentasi metadata katalog sesuai standar perpustakaan.',
-    ],
-    [
-        'kategori' => 'Penguji',
-        'nama' => 'Dr. Budi Santosa, M.Kom.',
-        'nilai' => 84.10,
-        'komentar' => 'Luaran proyek sesuai kebutuhan mitra; presentasi terstruktur dan mampu menjawab pertanyaan teknis.',
-    ],
-    [
-        'kategori' => 'Pembimbing Agama',
-        'nama' => 'Dr. Aya Yahya, M.Ag.',
-        'nilai' => 85.16,
-        'komentar' => 'Pelestarian arsip dan nilai amanah informasi dalam perspektif Islam dijelaskan dengan sangat baik.',
-    ],
-];
-
-$daftarAspek = $daftarAspek ?? [
-    [
-        'nama' => '1. Laporan Akhir',
-        'bobot' => '20%',
-        'pembimbing' => '84.50',
-        'penguji' => '82.50',
-        'agama' => '84.00',
-        'rata' => '83.67',
-    ],
-    [
-        'nama' => '2. Produk / Luaran Proyek',
-        'bobot' => '50%',
-        'pembimbing' => '87.20',
-        'penguji' => '85.40',
-        'agama' => '86.00',
-        'rata' => '86.20',
-    ],
-    [
-        'nama' => '3. Presentasi dan Tanya Jawab',
-        'bobot' => '30%',
-        'pembimbing' => '85.33',
-        'penguji' => '83.00',
-        'agama' => '84.53',
-        'rata' => '84.29',
-    ],
-];
-
-$hasilAkhir = $hasilAkhir ?? [
-    'nilai' => 85.12,
-    'predikat' => 'A',
-    'status' => 'LULUS',
-];
+$detailProyek = is_array($detailProyek ?? null) ? $detailProyek : [];
+$daftarPenilai = is_array($daftarPenilai ?? null) ? $daftarPenilai : [];
+$daftarAspek = is_array($daftarAspek ?? null) ? $daftarAspek : [];
+$hasilAkhir = is_array($hasilAkhir ?? null) ? $hasilAkhir : [];
+$nilaiAkhir = $hasilAkhir['nilai'] ?? null;
+$predikat = $hasilAkhir['predikat'] ?? null;
+$status = $hasilAkhir['status'] ?? null;
+$jumlahPenilai = count(array_filter($daftarPenilai, static fn($item) => isset($item['nilai']) && $item['nilai'] !== '' && $item['nilai'] !== null));
+$formatNilai = static fn($nilai, int $desimal = 2) => ($nilai === null || $nilai === '') ? '-' : number_format((float) $nilai, $desimal);
+$cariNilaiPenilai = static function (array $daftar, array $kataKunci) { foreach ($daftar as $item) { $kategori = strtolower(trim((string) ($item['kategori'] ?? ''))); foreach ($kataKunci as $kata) { if (strpos($kategori, strtolower($kata)) !== false) return $item['nilai'] ?? null; } } return null; };
 ?>
 
 <div class="hasil-penilaian-proyek-pdsi">
@@ -75,40 +21,45 @@ $hasilAkhir = $hasilAkhir ?? [
             <h1>Hasil Penilaian Proyek Akhir</h1>
             <p>Ringkasan nilai dari ketiga penilai (Pembimbing Ilmu, Penguji, dan Pembimbing Agama) beserta nilai akhir Anda.</p>
         </div>
-        <span class="hpd-complete"><i class="fas fa-check-circle"></i> Semua Penilai Selesai (3/3)</span>
+        <span class="hpd-complete"><i class="fas fa-check-circle"></i> <?= esc($jumlahPenilai); ?>/<?= esc($totalPenilai); ?> Penilai Mengisi Nilai</span>
     </div>
 
     <section class="hpd-project-card">
         <div class="hpd-project-info">
-            <span class="hpd-eyebrow"><?= esc($detailProyek['jenis']); ?></span>
-            <h2><?= esc($detailProyek['judul']); ?></h2>
+            <span class="hpd-eyebrow"><?= esc($detailProyek['jenis'] ?? '-' ?? '-'); ?></span>
+            <h2><?= esc($detailProyek['judul'] ?? '-' ?? '-'); ?></h2>
             <div class="hpd-project-meta">
-                Mahasiswa: <strong><?= esc($detailProyek['mahasiswa']); ?></strong>
+                Mahasiswa: <strong><?= esc($detailProyek['mahasiswa'] ?? '-' ?? '-'); ?></strong>
                 <span class="hpd-meta-separator">•</span>
-                Tanggal Sidang: <?= esc($detailProyek['tanggal']); ?>
+                Tanggal Sidang: <?= esc($detailProyek['tanggal'] ?? '-' ?? '-'); ?>
             </div>
         </div>
         <div class="hpd-final-score">
             <span>Nilai Akhir Gabungan</span>
             <div class="hpd-score-line">
-                <strong><?= number_format((float) $hasilAkhir['nilai'], 2); ?></strong>
+                <strong><?= esc($formatNilai($nilaiAkhir)); ?></strong>
                 <small>/100</small>
-                <b><?= esc($hasilAkhir['predikat']); ?></b>
+                <b><?= esc($predikat ?? '-'); ?></b>
             </div>
-            <em><?= esc($hasilAkhir['status']); ?></em>
+            <em><?= esc($status ?? 'Belum tersedia'); ?></em>
         </div>
     </section>
 
     <section class="hpd-review-grid">
+        <?php if (empty($daftarPenilai)) : ?><article class="hpd-review-card"><p>Data penilai belum tersedia.</p></article><?php endif; ?>
         <?php foreach ($daftarPenilai as $item) : ?>
             <article class="hpd-review-card">
                 <div class="hpd-review-top">
-                    <span><?= esc($item['kategori']); ?></span>
-                    <b><i class="fas fa-check"></i></b>
+                    <span><?= esc($item['kategori'] ?? 'Penilai'); ?></span>
+                    <b><?php if (isset($item['nilai']) && $item['nilai'] !== null && $item['nilai'] !== '') : ?><i class="fas fa-check"></i><?php else : ?><i class="fas fa-minus"></i><?php endif; ?></b>
                 </div>
-                <h3><?= esc($item['nama']); ?></h3>
-                <div class="hpd-review-score"><?= number_format((float) $item['nilai'], 2); ?></div>
-                <p>“<?= esc($item['komentar']); ?>”</p>
+                <h3><?= esc($item['nama'] ?? '-'); ?></h3>
+                <div class="hpd-review-score"><?= esc($formatNilai($item["nilai"] ?? null)); ?></div>
+                <?php if (!empty($item['komentar'])) : ?>
+                    <p>“<?= esc($item['komentar']); ?>”</p>
+                <?php else : ?>
+                    <p class="hpd-no-comment">Belum ada komentar penilai.</p>
+                <?php endif; ?>
             </article>
         <?php endforeach; ?>
     </section>
@@ -131,26 +82,30 @@ $hasilAkhir = $hasilAkhir ?? [
                     </tr>
                 </thead>
                 <tbody>
+                    <?php if (empty($daftarAspek)) : ?>
+                        <tr><td colspan="6" class="text-center text-muted">Belum ada rincian penilaian.</td></tr>
+                    <?php else : ?>
                     <?php foreach ($daftarAspek as $aspek) : ?>
                         <tr>
-                            <td><?= esc($aspek['nama']); ?></td>
-                            <td class="text-center"><?= esc($aspek['bobot']); ?></td>
-                            <td class="text-center"><?= esc($aspek['pembimbing']); ?></td>
-                            <td class="text-center"><?= esc($aspek['penguji']); ?></td>
-                            <td class="text-center"><?= esc($aspek['agama']); ?></td>
-                            <td class="text-right hpd-average"><?= esc($aspek['rata']); ?></td>
+                            <td><?= esc($aspek['nama'] ?? '-') ; ?></td>
+                            <td class="text-center"><?= esc(($aspek['bobot'] ?? '') !== '' ? $aspek['bobot'] : '-'); ?></td>
+                            <td class="text-center"><?= esc($formatNilai($aspek['pembimbing'] ?? null)); ?></td>
+                            <td class="text-center"><?= esc($formatNilai($aspek['penguji'] ?? null)); ?></td>
+                            <td class="text-center"><?= esc($formatNilai($aspek['agama'] ?? null)); ?></td>
+                            <td class="text-right hpd-average"><?= esc($formatNilai($aspek['rata'] ?? null)); ?></td>
                         </tr>
                     <?php endforeach; ?>
+                    <?php endif; ?>
                 </tbody>
                 <tfoot>
                     <tr>
                         <th>Total Nilai Akhir</th>
                         <th class="text-center">100%</th>
-                        <th class="text-center">86.10</th>
-                        <th class="text-center">84.10</th>
-                        <th class="text-center">85.16</th>
+                        <th class="text-center"><?= esc($formatNilai($cariNilaiPenilai($daftarPenilai, 'Pembimbing Ilmu'))); ?></th>
+                        <th class="text-center"><?= esc($formatNilai($cariNilaiPenilai($daftarPenilai, 'Penguji'))); ?></th>
+                        <th class="text-center"><?= esc($formatNilai($cariNilaiPenilai($daftarPenilai, 'Pembimbing Agama'))); ?></th>
                         <th class="text-right hpd-total-value">
-                            <?= number_format((float) $hasilAkhir['nilai'], 2); ?> (<?= esc($hasilAkhir['predikat']); ?>)
+                            <?= esc($formatNilai($nilaiAkhir)); ?> (<?= esc($predikat ?? '-'); ?>)
                         </th>
                     </tr>
                 </tfoot>
@@ -159,9 +114,13 @@ $hasilAkhir = $hasilAkhir ?? [
     </section>
 
     <div class="hpd-result-note">
-        <strong><?= esc($detailProyek['mahasiswa']); ?></strong> dinyatakan
-        <b><?= esc($hasilAkhir['status']); ?></b> dengan nilai akhir
-        <strong><?= number_format((float) $hasilAkhir['nilai'], 2); ?> (<?= esc($hasilAkhir['predikat']); ?>)</strong>
+        <?php if ($nilaiAkhir !== null && $nilaiAkhir !== '') : ?>
+            <strong><?= esc($detailProyek['mahasiswa'] ?? '-' ?? '-'); ?></strong> dinyatakan
+            <b><?= esc($status ?? 'Status belum tersedia'); ?></b> dengan nilai akhir
+            <strong><?= esc($formatNilai($nilaiAkhir)); ?> (<?= esc($predikat ?? '-'); ?>)</strong>
+        <?php else : ?>
+            Hasil akhir belum tersedia.
+        <?php endif; ?>
     </div>
 </div>
 
@@ -213,6 +172,6 @@ $hasilAkhir = $hasilAkhir ?? [
 
 <?= $this->section('scripts'); ?>
 <script>
-    // Frontend PDSI dengan data dummy; integrasi backend dilakukan kemudian.
+    // Data halaman diambil melalui controller.
 </script>
 <?= $this->endSection(); ?>

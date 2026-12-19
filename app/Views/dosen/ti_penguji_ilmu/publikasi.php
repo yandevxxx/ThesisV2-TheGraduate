@@ -3,159 +3,110 @@
 
 <?php
 $detail = $detailSidangSkripsi ?? [];
-
 $show = static function ($key, $fallback = '-') use ($detail) {
     $value = $detail[$key] ?? null;
     return esc(($value !== null && $value !== '') ? (string) $value : $fallback);
 };
 
-$kriteriaPublikasi = [
-    [
-        'nomor' => '1.1',
-        'kode' => 'CPL02-P',
-        'bobot' => 8,
-        'judul' => 'Mampu mengidentifikasi permasalahan dan kebutuhan publikasi ilmiah',
-        'tinggi' => 'Identifikasi masalah sangat jelas, relevan, dan didukung sumber ilmiah yang kuat.',
-        'sedang' => 'Identifikasi masalah cukup jelas, tetapi dukungan sumber atau fokus masih perlu diperkuat.',
-        'rendah' => 'Permasalahan tidak teridentifikasi dengan jelas atau kurang relevan.'
-    ],
-    [
-        'nomor' => '1.2',
-        'kode' => 'CPL04-P',
-        'bobot' => 8,
-        'judul' => 'Mampu mengembangkan kebaruan dan kontribusi ilmiah',
-        'tinggi' => 'Kebaruan dan kontribusi dijelaskan secara kuat serta memiliki nilai tambah yang jelas.',
-        'sedang' => 'Kebaruan atau kontribusi sudah terlihat, tetapi penjelasannya belum mendalam.',
-        'rendah' => 'Kebaruan dan kontribusi ilmiah belum terlihat atau tidak didukung.'
-    ],
-    [
-        'nomor' => '1.3',
-        'kode' => 'CPL08-KK',
-        'bobot' => 8,
-        'judul' => 'Mampu menerapkan metode penelitian dan analisis data',
-        'tinggi' => 'Metode dan analisis diterapkan secara tepat, konsisten, dan dapat dipertanggungjawabkan.',
-        'sedang' => 'Metode dan analisis cukup sesuai, tetapi masih terdapat kekurangan penerapan.',
-        'rendah' => 'Metode atau analisis tidak sesuai dengan tujuan publikasi.'
-    ],
-    [
-        'nomor' => '1.4',
-        'kode' => 'CPL10-KK',
-        'bobot' => 8,
-        'judul' => 'Mampu menyusun naskah ilmiah sesuai kaidah publikasi',
-        'tinggi' => 'Struktur, bahasa, sitasi, dan format naskah sesuai kaidah ilmiah dan pedoman publikasi.',
-        'sedang' => 'Naskah cukup sistematis, tetapi masih ada kekurangan format atau penulisan ilmiah.',
-        'rendah' => 'Naskah tidak mengikuti struktur atau kaidah penulisan ilmiah.'
-    ],
-    [
-        'nomor' => '1.5',
-        'kode' => 'CPL05-KU',
-        'bobot' => 8,
-        'judul' => 'Mampu mempresentasikan hasil publikasi ilmiah',
-        'tinggi' => 'Presentasi runtut, jelas, komunikatif, dan menunjukkan penguasaan materi yang kuat.',
-        'sedang' => 'Presentasi cukup jelas, tetapi alur atau penguasaan materi masih perlu ditingkatkan.',
-        'rendah' => 'Presentasi tidak runtut dan menunjukkan penguasaan materi yang kurang.'
-    ],
-    [
-        'nomor' => '1.6',
-        'kode' => 'CPL04-P',
-        'bobot' => 8,
-        'judul' => 'Mampu menjawab pertanyaan serta mempertahankan argumentasi ilmiah',
-        'tinggi' => 'Jawaban tepat, kritis, dan didukung argumentasi serta referensi ilmiah yang relevan.',
-        'sedang' => 'Jawaban cukup tepat, tetapi argumentasi atau dukungan ilmiahnya belum kuat.',
-        'rendah' => 'Tidak mampu menjawab pertanyaan atau mempertahankan argumentasi ilmiah.'
-    ],
-];
+$kelompokDinamis = $kelompokDinamis ?? [];
+$nilaiMap = $nilaiMap ?? [];
+$konversi = $konversi ?? [];
+$rekapPeran = $rekapPeran ?? [];
+$bobotPeran = $bobotPeran ?? [];
+$tingkatRubrik = $tingkatRubrik ?? (($kelompokDinamis[0]['kriteria'][0]['tingkat'] ?? []));
+$peranPenilai = $peranPenilai ?? 'Penguji Ilmu';
+$idSidang = (int) ($detail['id_sidang_skripsi'] ?? $detail['id_sidang'] ?? $detail['id'] ?? 0);
+$idJenisTugasAkhir = (int) ($idJenisTugasAkhir ?? 0);
+$semesterAktif = $semesterAktif ?? ($detail['semester_sidang'] ?? $detail['semester'] ?? '-');
+$fmt = static fn($n) => number_format((float) $n, 2, ',', '.');
+$getLevel = static function (array $levels, string $target) {
+    foreach ($levels as $level) {
+        if (strtolower(trim((string) ($level['nama_tingkat'] ?? ''))) === strtolower($target)) return $level;
+    }
+    $ordered = array_values($levels);
+    $index = ['Rendah' => 0, 'Sedang' => 1, 'Tinggi' => 2][$target] ?? -1;
+    return $ordered[$index] ?? [];
+};
+
 
 $infoFields = [
-    ['Nama Mahasiswa', 'nama_mahasiswa'],
-    ['NPM', 'npm'],
-    ['Bidang', 'nama_bidang'],
-    ['Jenis Tugas Akhir', 'jenis_skripsi'],
-    ['Judul', 'judul', 'wide'],
-    ['Pembimbing Ilmu', 'pembimbing1'],
-    ['Pembimbing Ilmu 2', 'pembimbing2'],
-    ['Pembimbing Agama', 'pembimbing_agama'],
-    ['Dosen Penguji', 'nama_penguji'],
-    ['Reviewer Seminar Proposal', 'nama_reviewer_sempro'],
-    ['Reviewer Seminar Prasidang', 'nama_reviewer_sempra'],
-    ['Rekomendasi Kluster Nilai', 'rekomendasi_nilai'],
-    ['Komentar Seminar Proposal Penguji 1', 'komentar_sempro', 'wide'],
-    ['Komentar Seminar Proposal Penguji 2', 'komentar_sempra', 'wide'],
-    ['Catatan Seminar Prasidang', 'catatan_sempra', 'wide'],
+    ['Nama Mahasiswa','nama_mahasiswa'], ['NPM','npm'],
+    ['Bidang','nama_bidang'], ['Jenis Tugas Akhir','jenis_skripsi'],
+    ['Judul','judul','wide'],
+    ['Pembimbing Ilmu 1','pembimbing1'], ['Pembimbing Ilmu 2','pembimbing2'],
+    ['Pembimbing Agama','pembimbing_agama'], ['Dosen Penguji','nama_penguji'],
+    ['Klien','nama_klien'], ['Reviewer Seminar Proposal','nama_reviewer_sempro'],
+    ['Reviewer Seminar Prasidang','nama_reviewer_sempra'],
+    ['Komentar Seminar Proposal Penguji 1','komentar_sempro_1','wide'],
+    ['Komentar Seminar Proposal Penguji 2','komentar_sempro_2','wide'],
+    ['Komentar Pra Sidang','komentar_sempra','wide'],
 ];
 ?>
 
 <style>
-.publikasi-ti-page{font-size:12px;color:#344054}
-.publikasi-ti-page .page-heading{font-size:20px;font-weight:700;color:#202b3c;margin:2px 0 5px}
-.publikasi-ti-page .page-subtitle{font-size:11px;color:#778397;max-width:850px;margin-bottom:9px}
-.publikasi-ti-page .card{border:1px solid #e7ebf1;border-radius:10px;box-shadow:0 2px 8px rgba(25,45,75,.035)}
-.publikasi-ti-page .card-header{background:#fff;border-bottom:1px solid #edf0f4;border-radius:10px 10px 0 0;font-weight:700;color:#26364d}
-.publikasi-ti-page .soft-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:600}
-.publikasi-ti-page .badge-blue{background:#eaf2ff;color:#2762ae}
-.publikasi-ti-page .badge-green{background:#e8f7ef;color:#16834b}
-.publikasi-ti-page .field-label{font-size:10px;color:#68768a;font-weight:600;margin-bottom:4px}
-.publikasi-ti-page .form-control{font-size:11px;border:1px solid #e4e9f0;border-radius:6px;color:#344054;min-height:31px;padding:6px 9px}
-.publikasi-ti-page .form-control:disabled{background:#fbfcfe;color:#475467;opacity:1}
-.publikasi-ti-page textarea.form-control{min-height:65px;resize:vertical}
-.publikasi-ti-page .info-card .card-body{padding:14px 16px 9px}
-.publikasi-ti-page .rubric-card .card-body{padding:12px 14px}
-.publikasi-ti-page .rubric-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.publikasi-ti-page .rubric-title{font-size:12px;font-weight:700;color:#26364d}
-.publikasi-ti-page .rubric-meta{font-size:10px;color:#7b8798}
-.publikasi-ti-page .rubric-item{padding:10px 2px 11px;border-bottom:1px solid #edf0f4}
-.publikasi-ti-page .rubric-item:last-child{border-bottom:0;padding-bottom:3px}
-.publikasi-ti-page .rubric-item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px}
-.publikasi-ti-page .rubric-no{font-weight:700;color:#2866b2;font-size:10px}
-.publikasi-ti-page .rubric-code{font-size:9px;color:#667085}
-.publikasi-ti-page .rubric-weight{font-size:9px;color:#2866b2;background:#edf4ff;padding:2px 6px;border-radius:10px;font-weight:600}
-.publikasi-ti-page .rubric-name{font-size:11px;font-weight:600;color:#344054;margin-bottom:7px}
-.publikasi-ti-page .rubric-content{display:grid;grid-template-columns:1.05fr 1.05fr .72fr;gap:7px;margin-right:145px}
-.publikasi-ti-page .level-box{padding:7px 8px;border-radius:5px;min-height:49px;font-size:9px;line-height:1.35}
-.publikasi-ti-page .level-box strong{display:block;font-size:9px;margin-bottom:3px}
-.publikasi-ti-page .level-high{background:#e9f8f0;border:1px solid #d7f0e2;color:#286b4b}
-.publikasi-ti-page .level-mid{background:#edf5ff;border:1px solid #dceafe;color:#315d91}
-.publikasi-ti-page .level-low{background:#fff0f0;border:1px solid #f9dddd;color:#a24a4a}
-.publikasi-ti-page .rubric-input{position:absolute;right:0;top:0;display:flex;align-items:center;gap:8px}
-.publikasi-ti-page .rubric-input small{font-size:9px;color:#778397;white-space:nowrap}
-.publikasi-ti-page .rubric-input input{width:62px;height:28px;text-align:center;font-weight:700;padding:3px}
-.publikasi-ti-page .rubric-item-main{position:relative}
-.publikasi-ti-page .grade-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:9px;white-space:nowrap}
-.publikasi-ti-page .grade-high{background:#e6f7ed;color:#16834b}
-.publikasi-ti-page .grade-mid{background:#eaf2ff;color:#2762ae}
-.publikasi-ti-page .grade-low{background:#fff0f0;color:#b54747}
-.publikasi-ti-page .summary-number{font-size:16px;font-weight:700;color:#2454c5}
-.publikasi-ti-page .summary-table td,.publikasi-ti-page .summary-table th{font-size:10px;padding:7px 5px;vertical-align:middle}
-.publikasi-ti-page .summary-table th{color:#748094;font-weight:600;border-top:0}
-.publikasi-ti-page .conversion-table td,.publikasi-ti-page .conversion-table th{font-size:9px;padding:5px 6px;vertical-align:middle}
-.publikasi-ti-page .conversion-table th{background:#fafbfd;color:#68768a;border-top:0}
-.publikasi-ti-page .pass{color:#16834b;font-weight:600}
-.publikasi-ti-page .fail{color:#c0392b;font-weight:600}
-.publikasi-ti-page .predicate-legend{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.publikasi-ti-page .predicate-legend small{font-size:9px;color:#68768a}
-.publikasi-ti-page .bottom-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
-.publikasi-ti-page .btn{font-size:10px;border-radius:6px;padding:7px 12px}
-.publikasi-ti-page .btn-primary{background:#244fce;border-color:#244fce}
-.publikasi-ti-page .btn-primary:hover{background:#1d43b4;border-color:#1d43b4}
-@media(max-width:767px){
- .publikasi-ti-page .rubric-content{grid-template-columns:1fr;margin-right:0}
- .publikasi-ti-page .rubric-input{position:static;justify-content:flex-end;margin-top:7px}
- .publikasi-ti-page .bottom-actions{width:100%}
- .publikasi-ti-page .bottom-actions .btn{flex:1}
-}
+.penguji-ilmu-ti{font-size:12px;color:#344054}
+.penguji-ilmu-ti .page-heading{font-size:20px;font-weight:700;color:#202b3c;margin:2px 0 5px}
+.penguji-ilmu-ti .page-subtitle{font-size:11px;color:#778397;max-width:850px;margin-bottom:9px}
+.penguji-ilmu-ti .card{border:1px solid #e7ebf1;border-radius:10px;box-shadow:0 2px 8px rgba(25,45,75,.035)}
+.penguji-ilmu-ti .card-header{background:#fff;border-bottom:1px solid #edf0f4;border-radius:10px 10px 0 0;font-weight:700;color:#26364d}
+.penguji-ilmu-ti .soft-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:600}
+.penguji-ilmu-ti .badge-blue{background:#eaf2ff;color:#2762ae}
+.penguji-ilmu-ti .badge-green{background:#e8f7ef;color:#16834b}
+.penguji-ilmu-ti .field-label{font-size:10px;color:#68768a;font-weight:600;margin-bottom:4px}
+.penguji-ilmu-ti .form-control{font-size:11px;border:1px solid #e4e9f0;border-radius:6px;color:#344054;min-height:31px;padding:6px 9px}
+.penguji-ilmu-ti .form-control:disabled{background:#fbfcfe;color:#475467;opacity:1}
+.penguji-ilmu-ti textarea.form-control{min-height:65px;resize:vertical}
+.penguji-ilmu-ti .info-card .card-body{padding:14px 16px 9px}
+.penguji-ilmu-ti .rubric-card .card-body{padding:12px 14px}
+.penguji-ilmu-ti .rubric-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.penguji-ilmu-ti .rubric-title{font-size:12px;font-weight:700;color:#26364d}
+.penguji-ilmu-ti .rubric-meta{font-size:10px;color:#7b8798}
+.penguji-ilmu-ti .rubric-item{padding:10px 2px 11px;border-bottom:1px solid #edf0f4}
+.penguji-ilmu-ti .rubric-item:last-child{border-bottom:0;padding-bottom:3px}
+.penguji-ilmu-ti .rubric-item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px}
+.penguji-ilmu-ti .rubric-no{font-weight:700;color:#2866b2;font-size:10px}
+.penguji-ilmu-ti .rubric-code{font-size:9px;color:#667085}
+.penguji-ilmu-ti .rubric-weight{font-size:9px;color:#2866b2;background:#edf4ff;padding:2px 6px;border-radius:10px;font-weight:600}
+.penguji-ilmu-ti .rubric-name{font-size:11px;font-weight:600;color:#344054;margin-bottom:7px}
+.penguji-ilmu-ti .rubric-content{display:grid;grid-template-columns:1.05fr 1.05fr .72fr;gap:7px;margin-right:145px}
+.penguji-ilmu-ti .level-box{padding:7px 8px;border-radius:5px;min-height:49px;font-size:9px;line-height:1.35}
+.penguji-ilmu-ti .level-box strong{display:block;font-size:9px;margin-bottom:3px}
+.penguji-ilmu-ti .level-high{background:#e9f8f0;border:1px solid #d7f0e2;color:#286b4b}
+.penguji-ilmu-ti .level-mid{background:#edf5ff;border:1px solid #dceafe;color:#315d91}
+.penguji-ilmu-ti .level-low{background:#fff0f0;border:1px solid #f9dddd;color:#a24a4a}
+.penguji-ilmu-ti .rubric-input{position:absolute;right:0;top:0;display:flex;align-items:center;gap:8px}
+.penguji-ilmu-ti .rubric-input small{font-size:9px;color:#778397;white-space:nowrap}
+.penguji-ilmu-ti .rubric-input input{width:62px;height:28px;text-align:center;font-weight:700;padding:3px}
+.penguji-ilmu-ti .rubric-item-main{position:relative}
+.penguji-ilmu-ti .grade-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:9px;white-space:nowrap}
+.penguji-ilmu-ti .grade-high{background:#e6f7ed;color:#16834b}
+.penguji-ilmu-ti .grade-mid{background:#eaf2ff;color:#2762ae}
+.penguji-ilmu-ti .grade-low{background:#fff0f0;color:#b54747}
+.penguji-ilmu-ti .summary-number{font-size:16px;font-weight:700;color:#2454c5}
+.penguji-ilmu-ti .summary-table td,.penguji-ilmu-ti .summary-table th{font-size:10px;padding:7px 5px;vertical-align:middle}
+.penguji-ilmu-ti .summary-table th{color:#748094;font-weight:600;border-top:0}
+.penguji-ilmu-ti .conversion-table td,.penguji-ilmu-ti .conversion-table th{font-size:9px;padding:5px 6px;vertical-align:middle}
+.penguji-ilmu-ti .conversion-table th{background:#fafbfd;color:#68768a;border-top:0}
+.penguji-ilmu-ti .pass{color:#16834b;font-weight:600}
+.penguji-ilmu-ti .fail{color:#c0392b;font-weight:600}
+.penguji-ilmu-ti .predicate-legend{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.penguji-ilmu-ti .predicate-legend small{font-size:9px;color:#68768a}
+.penguji-ilmu-ti .bottom-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.penguji-ilmu-ti .btn{font-size:10px;border-radius:6px;padding:7px 12px}
+.penguji-ilmu-ti .btn-primary{background:#244fce;border-color:#244fce}
+.penguji-ilmu-ti .btn-primary:hover{background:#1d43b4;border-color:#1d43b4}
+@media(max-width:767px){.penguji-ilmu-ti .rubric-content{grid-template-columns:1fr;margin-right:0}.penguji-ilmu-ti .rubric-input{position:static;justify-content:flex-end;margin-top:7px}.penguji-ilmu-ti .bottom-actions{width:100%}.penguji-ilmu-ti .bottom-actions .btn{flex:1}}
 </style>
 
-<div class="publikasi-ti-page">
+<div class="penguji-ilmu-ti">
     <div class="mb-3">
         <a href="<?= base_url('dosen/pengujiSidangSkripsi') ?>" class="text-muted d-inline-block mb-2" style="font-size:10px">
             <i class="fas fa-arrow-left mr-1"></i> Kembali ke Jadwal Sidang
         </a>
-        <h1 class="page-heading">Form Penilaian Publikasi Ilmiah — Penguji Ilmu</h1>
-        <p class="page-subtitle">
-            Masukkan nilai skala 0–100 pada seluruh lembar penilaian Publikasi Ilmiah. Nilai rata-rata, kontribusi, bobot, dan konversi nilai akhir dihitung otomatis.
-        </p>
-        <span class="soft-badge badge-green mr-1">Jenis Rubrik: Publikasi Ilmiah</span>
-        <span class="soft-badge badge-blue">Semester Ganjil 2025/2026</span>
+        <h1 class="page-heading">Form Penilaian <?= esc($jenisRubrik ?? 'Tugas Akhir') ?> — <?= esc($peranPenilai) ?></h1>
+        <p class="page-subtitle">Masukkan nilai sesuai rentang yang ditetapkan pada setiap kriteria Penguji Ilmu. Nilai rata-rata, kontribusi, bobot, dan konversi nilai akhir dihitung otomatis.</p>
+        <span class="soft-badge badge-green mr-1">Jenis Rubrik: <?= esc($jenisRubrik ?? 'Tugas Akhir') ?></span>
+        <span class="soft-badge badge-blue">Semester <?= esc($semesterAktif ?: '-') ?></span>
     </div>
 
     <div class="card info-card mb-3">
@@ -163,14 +114,9 @@ $infoFields = [
             <div>
                 <i class="fas fa-user-graduate text-primary mr-2"></i>
                 Informasi Lengkap Mahasiswa & Sidang Skripsi
-                <div class="text-muted mt-1" style="font-size:9px;font-weight:400;margin-left:23px">
-                    Data peserta, tim pembimbing, penguji, dan catatan seminar sebelumnya.
-                </div>
+                <div class="text-muted mt-1" style="font-size:9px;font-weight:400;margin-left:23px">Data mahasiswa, tim pembimbing, penguji, dan catatan seminar sebelumnya.</div>
             </div>
-            <div>
-                <span class="soft-badge badge-blue">PUBLIKASI ILMIAH</span>
-                <span class="soft-badge badge-green">Kluster: TINGGI</span>
-            </div>
+            <div><span class="soft-badge badge-blue"><?= esc(strtoupper($jenisRubrik ?? 'PROYEK AKHIR')) ?></span> <span class="soft-badge badge-green">Peran: <?= esc($peranPenilai) ?></span></div>
         </div>
         <div class="card-body">
             <div class="row">
@@ -188,126 +134,132 @@ $infoFields = [
         </div>
     </div>
 
-    <div class="card rubric-card mb-3">
-        <div class="card-header py-3">
-            <div class="rubric-top">
-                <div class="rubric-title">
-                    <i class="fas fa-clipboard-list text-primary mr-1"></i>
-                    1. Lembar Penguji Ilmu — Publikasi Ilmiah
-                    <span class="soft-badge badge-blue ml-1">Bobot 40%</span>
-                </div>
-                <div class="rubric-meta">
-                    Rata-rata: <strong id="rataRataPublikasi">0,00</strong>
-                    &nbsp; Kontribusi: <strong id="kontribusiPublikasi">0,00</strong>
-                </div>
-            </div>
-        </div>
-        <div class="card-body">
-            <?php foreach ($kriteriaPublikasi as $i => $item): ?>
-                <div class="rubric-item">
-                    <div class="rubric-item-main">
-                        <div class="rubric-item-head">
-                            <span class="rubric-no"><?= esc($item['nomor']) ?></span>
-                            <span class="rubric-code"><?= esc($item['kode']) ?></span>
-                            <span class="rubric-weight">Bobot <?= $item['bobot'] ?>%</span>
+    <form action="<?= base_url('dosen/insertNilaiSidangSkripsiN') ?>" method="post" id="formPenilaianTiPengujiIlmu">
+        <?= csrf_field() ?>
+        <input type="hidden" name="id_sidang_skripsi" value="<?= $idSidang ?>">
+        <input type="hidden" name="id_jenis_tugas_akhir" value="<?= $idJenisTugasAkhir ?>">
+        <input type="hidden" name="rubrik_slug" value="<?= esc(strtolower(url_title($jenisRubrik ?? '', '-', true))) ?>">
+        <input type="hidden" name="id_penilai" value="<?= (int) (($dataAkun['id'] ?? session()->get('user_session')['id'] ?? 0)) ?>">
+        <input type="hidden" name="peran_penilai" value="<?= esc($peranPenilai) ?>">
+
+        <?php foreach ($kelompokDinamis as $indexKelompok => $grup): ?>
+            <?php
+            $kriteriaGrup = $grup['kriteria'] ?? [];
+            $bobotKelompok = (float) ($grup['bobot'] ?? 0);
+            ?>
+            <div class="card rubric-card mb-3" data-group-weight="<?= esc($bobotKelompok) ?>">
+                <div class="card-header py-3">
+                    <div class="rubric-top">
+                        <div class="rubric-title">
+                            <i class="fas fa-clipboard-list text-primary mr-1"></i>
+                            <?= $indexKelompok + 1 ?>. <?= esc($grup['nama_kelompok'] ?? 'Kelompok Penilaian') ?>
+                            <span class="soft-badge badge-blue ml-1">Bobot <?= $fmt($bobotKelompok) ?>%</span>
                         </div>
-                        <div class="rubric-name"><?= esc($item['judul']) ?></div>
-                        <div class="rubric-content">
-                            <div class="level-box level-high">
-                                <strong>Tinggi (91–100)</strong>
-                                <?= esc($item['tinggi']) ?>
-                            </div>
-                            <div class="level-box level-mid">
-                                <strong>Sedang (71–90)</strong>
-                                <?= esc($item['sedang']) ?>
-                            </div>
-                            <div class="level-box level-low">
-                                <strong>Rendah (0–70)</strong>
-                                <?= esc($item['rendah']) ?>
-                            </div>
-                        </div>
-                        <div class="rubric-input">
-                            <small id="statusPublikasi<?= $i ?>">Belum dinilai</small>
-                            <input type="number" class="form-control nilai-publikasi"
-                                   id="nilaiPublikasi<?= $i ?>" min="0" max="100" step="1"
-                                   data-bobot="<?= $item['bobot'] ?>" placeholder="—">
+                        <div class="rubric-meta">
+                            Rata-rata: <strong id="rataKelompokPengujiIlmu<?= $indexKelompok ?>">0,00</strong>
+                            &nbsp; Kontribusi: <strong id="kontribusiKelompokPengujiIlmu<?= $indexKelompok ?>">0,00</strong>
                         </div>
                     </div>
                 </div>
-            <?php endforeach; ?>
-        </div>
-    </div>
+                <div class="card-body">
+                    <?php foreach ($kriteriaGrup as $i => $item): ?>
+                        <?php
+                        $idKriteria = (int) ($item['id_kriteria'] ?? 0);
+                        $tingkatItem = $item['tingkat'] ?? [];
+                        $nilaiAwal = $nilaiMap[$idKriteria]['nilai'] ?? '';
+                        $rendah = $getLevel($tingkatItem, 'Rendah');
+                        $sedang = $getLevel($tingkatItem, 'Sedang');
+                        $tinggi = $getLevel($tingkatItem, 'Tinggi');
+                        ?>
+                        <div class="rubric-item">
+                            <div class="rubric-item-main">
+                                <div class="rubric-item-head">
+                                    <span class="rubric-no"><?= esc($item['kode_kriteria'] ?? ($indexKelompok+1).'.'.($i+1)) ?></span>
+                                    <span class="rubric-code"><?= esc(trim(($item['cpl'] ?? '').' '.($item['ranah_cpl'] ?? ''))) ?></span>
+                                    
+                                </div>
+                                <div class="rubric-name"><?= esc($item['nama_kriteria'] ?? 'Kriteria') ?></div>
+                                <div class="rubric-content">
+                                    <div class="level-box level-high">
+                                        <strong><?= esc($tinggi['nama_tingkat'] ?? 'Tinggi') ?> (<?= esc($tinggi['skor_min'] ?? '-') ?>–<?= esc($tinggi['skor_max'] ?? '-') ?>)</strong>
+                                        <?= esc($tinggi['deskripsi'] ?? '-') ?>
+                                    </div>
+                                    <div class="level-box level-mid">
+                                        <strong><?= esc($sedang['nama_tingkat'] ?? 'Sedang') ?> (<?= esc($sedang['skor_min'] ?? '-') ?>–<?= esc($sedang['skor_max'] ?? '-') ?>)</strong>
+                                        <?= esc($sedang['deskripsi'] ?? '-') ?>
+                                    </div>
+                                    <div class="level-box level-low">
+                                        <strong><?= esc($rendah['nama_tingkat'] ?? 'Rendah') ?> (<?= esc($rendah['skor_min'] ?? '-') ?>–<?= esc($rendah['skor_max'] ?? '-') ?>)</strong>
+                                        <?= esc($rendah['deskripsi'] ?? '-') ?>
+                                    </div>
+                                </div>
+                                <div class="rubric-input">
+                                    <small id="statusPengujiIlmu<?= $idKriteria ?>">Belum dinilai</small>
+                                    <input type="number" class="form-control nilai-penguji-ilmu"
+                                        name="nilai_kriteria[<?= $idKriteria ?>]"
+                                        min="<?= esc(min(array_map(static fn($t) => (float) ($t['skor_min'] ?? 0), $tingkatItem ?: [['skor_min'=>0]]))) ?>"
+                                        max="<?= esc(max(array_map(static fn($t) => (float) ($t['skor_max'] ?? 100), $tingkatItem ?: [['skor_max'=>100]]))) ?>"
+                                        step="0.01" data-group="<?= $indexKelompok ?>"
+                                        data-bobot-kelompok="<?= esc($bobotKelompok) ?>"
+                                        value="<?= esc($nilaiAwal) ?>" placeholder="—" required>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        <?php endforeach; ?>
 
     <div class="row">
         <div class="col-lg-6 mb-3">
             <div class="card h-100">
-                <div class="card-header py-3">
-                    <i class="fas fa-calculator text-primary mr-1"></i> Rekap Total Nilai
-                </div>
+                <div class="card-header py-3"><i class="fas fa-calculator text-primary mr-1"></i> Rekap Total Nilai</div>
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table summary-table">
-                            <thead>
+                            <thead><tr><th>Penilaian</th><th class="text-center">Bobot</th><th class="text-center">Rata-rata</th><th class="text-right">Hasil</th></tr></thead>
+                            <tbody id="rekapNilaiBody">
+                                <?php foreach ($bobotPeran as $namaPeranRekap => $bobotRekap): ?>
+                                    <?php $nilaiRekap = $rekapPeran[$namaPeranRekap] ?? null; ?>
+                                    <tr class="baris-rekap-peran"
+                                        data-role="<?= esc($namaPeranRekap) ?>"
+                                        data-weight="<?= esc($bobotRekap) ?>"
+                                        data-value="<?= $nilaiRekap === null ? '' : esc($nilaiRekap) ?>">
+                                        <td><?= esc($namaPeranRekap) ?></td>
+                                        <td class="text-center"><?= $fmt($bobotRekap) ?>%</td>
+                                        <td class="text-center nilai-rekap"><?= $nilaiRekap === null ? '—' : $fmt($nilaiRekap) ?></td>
+                                        <td class="text-right hasil-rekap"><?= $nilaiRekap === null ? '—' : $fmt($nilaiRekap * $bobotRekap / 100) ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
                                 <tr>
-                                    <th>Lembar Penilaian</th>
-                                    <th class="text-center">Bobot</th>
-                                    <th class="text-center">Rata-rata</th>
-                                    <th class="text-right">Hasil</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr>
-                                    <td>1. Lembar Penguji Ilmu — Publikasi Ilmiah</td>
-                                    <td class="text-center">40%</td>
-                                    <td class="text-center" id="rekapRataPublikasi">0,00</td>
-                                    <td class="text-right" id="rekapHasilPublikasi">0,00</td>
-                                </tr>
-                                <tr>
-                                    <td class="font-weight-bold">Total Nilai Publikasi Ilmiah</td>
-                                    <td class="text-center font-weight-bold">100%</td>
+                                    <td class="font-weight-bold">Total Nilai Akhir</td>
+                                    <td class="text-center font-weight-bold"><?= $fmt(array_sum($bobotPeran)) ?>%</td>
                                     <td class="text-center">—</td>
-                                    <td class="text-right summary-number" id="totalNilaiPublikasi">0,00</td>
+                                    <td class="text-right summary-number" id="totalNilaiPengujiIlmu">—</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                    <div class="d-flex justify-content-between align-items-center mt-4">
-                        <small class="text-muted">Konversi Nilai Akhir</small>
-                        <div>
-                            <strong id="konversiAngkaPublikasi">0,00</strong>
-                            <span class="grade-pill grade-low ml-1" id="konversiStatusPublikasi">Tidak Lulus</span>
-                        </div>
-                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-4"><small class="text-muted">Konversi Nilai Akhir</small><div><strong id="konversiAngkaPengujiIlmu">0,00</strong> <span class="grade-pill grade-low ml-1" id="konversiStatusPengujiIlmu">Tidak Lulus</span></div></div>
                 </div>
             </div>
         </div>
-
         <div class="col-lg-6 mb-3">
             <div class="card h-100">
-                <div class="card-header py-3">
-                    <i class="far fa-clock text-primary mr-1"></i> Konversi Nilai
-                </div>
+                <div class="card-header py-3"><i class="far fa-clock text-primary mr-1"></i> Konversi Nilai</div>
                 <div class="card-body">
                     <div class="table-responsive">
                         <table class="table table-bordered conversion-table mb-0">
-                            <thead>
-                                <tr>
-                                    <th>Rentang Skor (Skala 100)</th>
-                                    <th>Angka (Skala 4)</th>
-                                    <th>Huruf</th>
-                                    <th>Arti / Status</th>
-                                </tr>
-                            </thead>
+                            <thead><tr><th>Rentang Skor (Skala 100)</th><th>Angka (Skala 4)</th><th>Huruf</th><th>Arti / Status</th></tr></thead>
                             <tbody>
-                                <tr><td>80,00 – 100</td><td>4,00</td><td>A</td><td class="pass">Lulus</td></tr>
-                                <tr><td>75,00 – 79,99</td><td>3,75</td><td>A-</td><td class="pass">Lulus</td></tr>
-                                <tr><td>70,00 – 74,99</td><td>3,50</td><td>B+</td><td class="pass">Lulus</td></tr>
-                                <tr><td>65,00 – 69,99</td><td>3,00</td><td>B</td><td class="pass">Lulus</td></tr>
-                                <tr><td>60,00 – 64,99</td><td>2,75</td><td>B-</td><td class="fail">Tidak Lulus</td></tr>
-                                <tr><td>55,00 – 59,99</td><td>2,50</td><td>C+</td><td class="fail">Tidak Lulus</td></tr>
-                                <tr><td>50,00 – 54,99</td><td>2,00</td><td>C</td><td class="fail">Tidak Lulus</td></tr>
-                                <tr><td>45,00 – 49,99</td><td>1,50</td><td>D</td><td class="fail">Tidak Lulus</td></tr>
-                                <tr><td>0 – 44,99</td><td>0,00</td><td>E</td><td class="fail">Tidak Lulus</td></tr>
+                                <?php foreach ($konversi as $barisKonversi): ?>
+                                    <tr>
+                                        <td><?= $fmt($barisKonversi['skor_min']) ?> – <?= $fmt($barisKonversi['skor_max']) ?></td>
+                                        <td><?= $fmt($barisKonversi['nilai_angka']) ?></td>
+                                        <td><?= esc($barisKonversi['nilai_huruf']) ?></td>
+                                        <td class="<?= strtolower($barisKonversi['status_kelulusan'] ?? '') === 'lulus' ? 'pass' : 'fail' ?>"><?= esc($barisKonversi['status_kelulusan'] ?? '-') ?></td>
+                                    </tr>
+                                <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
@@ -317,120 +269,163 @@ $infoFields = [
     </div>
 
     <div class="card mb-3">
-        <div class="card-header py-3">
-            <i class="fas fa-chart-bar text-primary mr-1"></i> Keterangan Rentang Predikat Nilai
-        </div>
+        <div class="card-header py-3"><i class="fas fa-chart-bar text-primary mr-1"></i> Keterangan Rentang Predikat Nilai</div>
         <div class="card-body predicate-legend">
-            <span class="grade-pill grade-high">Sangat Memuaskan</span><small>85–100</small>
-            <span class="grade-pill grade-mid">Memuaskan</span><small>70–84,99</small>
-            <span class="grade-pill" style="background:#fff4df;color:#9a6700">Kurang Memuaskan</span><small>55–69,99</small>
-            <span class="grade-pill grade-low">Tidak Memuaskan</span><small>&lt;55</small>
+            <?php if (!empty($tingkatRubrik)): ?>
+                <?php foreach ($tingkatRubrik as $tingkat): ?>
+                    <?php
+                    $namaTingkat = strtolower((string) ($tingkat['nama_tingkat'] ?? ''));
+                    $kelasTingkat = strpos($namaTingkat, 'tinggi') !== false ? 'grade-high' : (strpos($namaTingkat, 'sedang') !== false ? 'grade-mid' : 'grade-low');
+                    ?>
+                    <span class="grade-pill <?= $kelasTingkat ?>"><?= esc($tingkat['nama_tingkat'] ?? 'Predikat') ?></span>
+                    <small><?= $fmt($tingkat['skor_min'] ?? 0) ?>–<?= $fmt($tingkat['skor_max'] ?? 0) ?></small>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <small>Rentang predikat belum diatur oleh Kaprodi.</small>
+            <?php endif; ?>
         </div>
     </div>
 
     <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
-        <small class="text-muted">Batas kelulusan minimal nilai akhir: 65,00 (B).</small>
+        <small class="text-muted">Bobot dan rentang kelulusan mengikuti konfigurasi rubrik Kaprodi.</small>
         <div class="bottom-actions mt-2">
-            <button type="button" class="btn btn-light border" id="btnDraftPublikasi">
-                <i class="fas fa-save mr-1"></i> Simpan Draft
-            </button>
-            <button type="button" class="btn btn-primary" id="btnSimpanPublikasi">
-                <i class="fas fa-check-circle mr-1"></i> Simpan Nilai Publikasi
-            </button>
+            <button type="submit" name="aksi_penilaian" value="draft" class="btn btn-light border"><i class="fas fa-save mr-1"></i> Simpan Draft</button>
+            <button type="submit" name="aksi_penilaian" value="final" class="btn btn-primary"><i class="fas fa-check-circle mr-1"></i> Simpan Nilai</button>
         </div>
     </div>
+    </form>
 </div>
 
 <?= $this->endSection(); ?>
-
 <?= $this->section('scripts'); ?>
 <script>
 document.addEventListener('DOMContentLoaded', function () {
-    const inputs = Array.from(document.querySelectorAll('.nilai-publikasi'));
-    const totalBobot = inputs.reduce((sum, input) => sum + Number(input.dataset.bobot), 0);
-    const fmt = value => Number(value).toFixed(2).replace('.', ',');
+    const form = document.getElementById('formPenilaianTiPengujiIlmu');
+    if (!form) return;
 
-    function convert(score) {
-        if (score >= 80) return ['4,00', 'A', true];
-        if (score >= 75) return ['3,75', 'A-', true];
-        if (score >= 70) return ['3,50', 'B+', true];
-        if (score >= 65) return ['3,00', 'B', true];
-        if (score >= 60) return ['2,75', 'B-', false];
-        if (score >= 55) return ['2,50', 'C+', false];
-        if (score >= 50) return ['2,00', 'C', false];
-        if (score >= 45) return ['1,50', 'D', false];
-        return ['0,00', 'E', false];
+    const inputs = Array.from(form.querySelectorAll('.nilai-penguji-ilmu'));
+    const fmt = value => Number(value).toFixed(2).replace('.', ',');
+    const konversi = <?= json_encode(array_values($konversi), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+    const tingkatRubrik = <?= json_encode(array_values($tingkatRubrik), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+    const currentRole = <?= json_encode($peranPenilai, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?>;
+
+    function predikat(nilai) {
+        const tingkat = tingkatRubrik.find(item =>
+            nilai >= Number(item.skor_min) && nilai <= Number(item.skor_max)
+        );
+        return tingkat ? tingkat.nama_tingkat : 'Di luar rentang';
     }
 
     function calculate() {
-        let weighted = 0;
-        let complete = true;
+        const groups = {};
+        let allComplete = inputs.length > 0;
 
-        inputs.forEach((input, index) => {
-            const value = input.value === '' ? null : Number(input.value);
-            const status = document.getElementById('statusPublikasi' + index);
+        inputs.forEach(input => {
+            const key = input.dataset.group;
+            if (!groups[key]) {
+                const card = input.closest('.rubric-card');
+                groups[key] = {
+                    sum: 0,
+                    count: 0,
+                    weight: Number(card?.dataset.groupWeight || 0),
+                    complete: true
+                };
+            }
 
-            if (value === null || !Number.isFinite(value) || value < 0 || value > 100) {
-                complete = false;
-                status.textContent = 'Belum dinilai';
-                status.className = 'text-muted';
+            const value = input.value.trim() === '' ? null : Number(input.value);
+            const valid = value !== null && Number.isFinite(value)
+                && value >= Number(input.min) && value <= Number(input.max);
+
+            const idMatch = input.name.match(/\[(\d+)\]/);
+            const status = idMatch ? document.getElementById('statusPengujiIlmu' + idMatch[1]) : null;
+
+            if (!valid) {
+                groups[key].complete = false;
+                allComplete = false;
+                if (status) status.textContent = 'Belum dinilai';
                 return;
             }
 
-            weighted += value * Number(input.dataset.bobot);
-            status.textContent = value >= 85 ? 'Sangat Memuaskan'
-                : value >= 70 ? 'Memuaskan'
-                : value >= 55 ? 'Kurang Memuaskan'
-                : 'Tidak Memuaskan';
-            status.className = value >= 85 ? 'grade-pill grade-high'
-                : value >= 70 ? 'grade-pill grade-mid'
-                : value >= 55 ? 'grade-pill'
-                : 'grade-pill grade-low';
+            groups[key].sum += value;
+            groups[key].count++;
+            if (status) status.textContent = predikat(value);
         });
 
-        const average = complete && totalBobot ? weighted / totalBobot : null;
-        const contribution = average === null ? null : average * 0.40;
+        let currentRoleWeightedTotal = 0;
+        let currentRoleWeight = 0;
+        Object.keys(groups).forEach(key => {
+            const group = groups[key];
+            const avg = group.complete && group.count > 0 ? group.sum / group.count : null;
+            const avgEl = document.getElementById('rataKelompokPengujiIlmu' + key);
+            const contributionEl = document.getElementById('kontribusiKelompokPengujiIlmu' + key);
+            if (avgEl) avgEl.textContent = avg === null ? '—' : fmt(avg);
+            if (contributionEl) contributionEl.textContent = avg === null ? '—' : fmt(avg * group.weight / 100);
+            if (avg !== null) {
+                currentRoleWeightedTotal += avg * group.weight;
+                currentRoleWeight += group.weight;
+            }
+        });
 
-        document.getElementById('rataRataPublikasi').textContent = average === null ? '0,00' : fmt(average);
-        document.getElementById('kontribusiPublikasi').textContent = contribution === null ? '0,00' : fmt(contribution);
-        document.getElementById('rekapRataPublikasi').textContent = average === null ? '0,00' : fmt(average);
-        document.getElementById('rekapHasilPublikasi').textContent = contribution === null ? '0,00' : fmt(contribution);
-        document.getElementById('totalNilaiPublikasi').textContent = contribution === null ? '0,00' : fmt(contribution);
+        const currentRoleValue = allComplete && currentRoleWeight > 0
+            ? currentRoleWeightedTotal / currentRoleWeight : null;
+        const currentRow = Array.from(document.querySelectorAll('.baris-rekap-peran'))
+            .find(row => row.dataset.role === currentRole);
 
-        const angka = document.getElementById('konversiAngkaPublikasi');
-        const status = document.getElementById('konversiStatusPublikasi');
-
-        if (average === null) {
-            angka.textContent = '0,00';
-            status.textContent = 'Tidak Lulus';
-            status.className = 'grade-pill grade-low ml-1';
-        } else {
-            const result = convert(average);
-            angka.textContent = result[0];
-            status.textContent = result[1] + ' · ' + (result[2] ? 'Lulus' : 'Tidak Lulus');
-            status.className = 'grade-pill ' + (result[2] ? 'grade-high' : 'grade-low') + ' ml-1';
+        if (currentRow) {
+            currentRow.dataset.value = currentRoleValue === null ? '' : String(currentRoleValue);
+            const nilaiCell = currentRow.querySelector('.nilai-rekap');
+            if (nilaiCell) nilaiCell.textContent = currentRoleValue === null ? '—' : fmt(currentRoleValue);
         }
-        return complete;
+
+        let total = 0;
+        let totalWeight = 0;
+        let totalComplete = true;
+        document.querySelectorAll('.baris-rekap-peran').forEach(row => {
+            const weight = Number(row.dataset.weight || 0);
+            const valueRaw = row.dataset.value;
+            const value = valueRaw === '' ? null : Number(valueRaw);
+            const resultCell = row.querySelector('.hasil-rekap');
+            if (value === null || !Number.isFinite(value)) {
+                totalComplete = false;
+                if (resultCell) resultCell.textContent = '—';
+                return;
+            }
+            const result = value * weight / 100;
+            total += result;
+            totalWeight += weight;
+            if (resultCell) resultCell.textContent = fmt(result);
+        });
+
+        const totalEl = document.getElementById('totalNilaiPengujiIlmu');
+        const conversionEl = document.getElementById('konversiAngkaPengujiIlmu');
+        const statusEl = document.getElementById('konversiStatusPengujiIlmu');
+        const finalReady = totalComplete && totalWeight > 0;
+        if (totalEl) totalEl.textContent = finalReady ? fmt(total) : '—';
+        if (conversionEl) conversionEl.textContent = finalReady ? fmt(total) : '—';
+        if (statusEl) {
+            const hasilKonversi = finalReady ? konversi.find(item =>
+                total >= Number(item.skor_min) && total <= Number(item.skor_max)
+            ) : null;
+            statusEl.textContent = hasilKonversi
+                ? (hasilKonversi.nilai_huruf + ' · ' + hasilKonversi.status_kelulusan)
+                : (finalReady ? 'Di luar rentang' : 'Menunggu nilai');
+            statusEl.className = 'grade-pill ml-1 ' +
+                (hasilKonversi && String(hasilKonversi.status_kelulusan).toLowerCase() === 'lulus'
+                    ? 'grade-high' : 'grade-low');
+        }
+        return allComplete;
     }
 
-    inputs.forEach(input => input.addEventListener('input', function () {
-        if (this.value !== '') this.value = Math.max(0, Math.min(100, Number(this.value)));
-        calculate();
-    }));
-
-    document.getElementById('btnDraftPublikasi').addEventListener('click', function () {
-        alert('Tampilan Simpan Draft tersedia. Penyimpanan belum dihubungkan ke backend.');
-    });
-
-    document.getElementById('btnSimpanPublikasi').addEventListener('click', function () {
-        if (!calculate()) {
-            alert('Lengkapi seluruh nilai Penguji Ilmu terlebih dahulu.');
-            return;
-        }
-        alert('Frontend penilaian Publikasi Ilmiah siap. Penyimpanan database dibuat pada tahap backend.');
-    });
-
+    inputs.forEach(input => input.addEventListener('input', calculate));
     calculate();
+
+    form.addEventListener('submit', function (event) {
+        const submitter = event.submitter;
+        if (submitter && submitter.value === 'final' && !calculate()) {
+            event.preventDefault();
+            alert('Lengkapi seluruh nilai kriteria sebelum menyimpan nilai final.');
+        }
+    });
 });
 </script>
 <?= $this->endSection(); ?>

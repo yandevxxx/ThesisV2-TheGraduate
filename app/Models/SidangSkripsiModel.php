@@ -393,6 +393,7 @@ public function getDetailSidangSkripsiById($idSidang)
             s.judul,
             s.jenis AS jenis_skripsi,
 
+            b.nama AS nama_bidang,
             b.nama AS bidang,
             b.inisial AS inisial_bidang,
 

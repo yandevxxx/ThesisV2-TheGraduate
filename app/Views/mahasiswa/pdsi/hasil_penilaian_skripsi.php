@@ -3,46 +3,16 @@
 <?= $this->section('content'); ?>
 
 <?php
-/**
- * Frontend Hasil Penilaian Sidang Skripsi Mahasiswa PDSI.
- * Data berikut masih dummy untuk kebutuhan tampilan, belum terhubung ke backend.
- */
-$detailSkripsi = $detailSkripsi ?? [
-    'jenis' => 'SKRIPSI - INFORMATIKA',
-    'judul' => 'Sistem Informasi Manajemen Tugas Akhir Berbasis Web pada Program Studi Perpustakaan dan Sains Informasi',
-    'mahasiswa' => 'Mahasiswa PDSI',
-    'tanggal' => '20 Desember 2026',
-];
-
-$daftarPenilai = $daftarPenilai ?? [
-    [
-        'kategori' => 'Pembimbing Ilmu',
-        'nama' => 'Dr. Cecep Ibrahim, M.Si.',
-        'nilai' => 86.15,
-        'komentar' => 'Alur penulisan antar bab sangat runtut dan analisis implementasi sistem mendalam.',
-    ],
-    [
-        'kategori' => 'Penguji',
-        'nama' => 'Dr. Budi Santosa, M.Kom.',
-        'nilai' => 84.12,
-        'komentar' => 'Presentasi tepat waktu, pembahasan sudah baik namun bagian analisis dapat diperdalam.',
-    ],
-    [
-        'kategori' => 'Pembimbing Agama',
-        'nama' => 'Dr. Aya Yahya, M.Ag.',
-        'nilai' => 85.15,
-        'komentar' => 'Integrasi nilai keislaman dan etika amanah data tersusun dengan baik dan santun.',
-    ],
-];
-
-$daftarAspek = $daftarAspek ?? [
-    ['nama' => '1. Teknik dan Sistematika Penulisan', 'bobot' => '20%', 'pembimbing' => '86.00', 'penguji' => '85.00', 'agama' => '85.00', 'rata' => '85.33'],
-    ['nama' => '2. Isi Tulisan', 'bobot' => '25%', 'pembimbing' => '86.00', 'penguji' => '82.67', 'agama' => '85.00', 'rata' => '84.56'],
-    ['nama' => '3. Penyajian Lisan', 'bobot' => '15%', 'pembimbing' => '87.00', 'penguji' => '88.33', 'agama' => '86.00', 'rata' => '87.11'],
-    ['nama' => '4. Tanya Jawab', 'bobot' => '40%', 'pembimbing' => '86.00', 'penguji' => '83.00', 'agama' => '85.00', 'rata' => '84.67'],
-];
-
-$hasilAkhir = $hasilAkhir ?? ['nilai' => 85.14, 'predikat' => 'A', 'status' => 'LULUS'];
+$detailSkripsi = is_array($detailSkripsi ?? null) ? $detailSkripsi : [];
+$daftarPenilai = is_array($daftarPenilai ?? null) ? $daftarPenilai : [];
+$daftarAspek = is_array($daftarAspek ?? null) ? $daftarAspek : [];
+$hasilAkhir = is_array($hasilAkhir ?? null) ? $hasilAkhir : [];
+$nilaiAkhir = $hasilAkhir['nilai'] ?? null;
+$predikat = $hasilAkhir['predikat'] ?? null;
+$status = $hasilAkhir['status'] ?? null;
+$jumlahPenilai = count(array_filter($daftarPenilai, static fn($item) => isset($item['nilai']) && $item['nilai'] !== '' && $item['nilai'] !== null));
+$formatNilai = static fn($nilai, int $desimal = 2) => ($nilai === null || $nilai === '') ? '-' : number_format((float) $nilai, $desimal);
+$cariNilaiPenilai = static function (array $daftar, array $kataKunci) { foreach ($daftar as $item) { $kategori = strtolower(trim((string) ($item['kategori'] ?? ''))); foreach ($kataKunci as $kata) { if (strpos($kategori, strtolower($kata)) !== false) return $item['nilai'] ?? null; } } return null; };
 ?>
 
 <div class="hasil-penilaian-skripsi-pdsi">
@@ -51,27 +21,27 @@ $hasilAkhir = $hasilAkhir ?? ['nilai' => 85.14, 'predikat' => 'A', 'status' => '
             <h1>Hasil Penilaian Sidang Skripsi</h1>
             <p>Ringkasan nilai dari ketiga penilai (Pembimbing Ilmu, Penguji Ilmu, dan Pembimbing Agama) beserta nilai akhir Anda.</p>
         </div>
-        <span class="hsp-complete"><i class="fas fa-check-circle"></i> Semua Penilai Selesai (3/3)</span>
+        <span class="hsp-complete"><i class="fas fa-check-circle"></i> Penilaian Terisi (<?= esc($jumlahPenilai); ?>/3)</span>
     </div>
 
     <section class="hsp-project-card">
         <div class="hsp-project-info">
-            <span class="hsp-eyebrow"><?= esc($detailSkripsi['jenis']); ?></span>
-            <h2><?= esc($detailSkripsi['judul']); ?></h2>
+            <span class="hsp-eyebrow"><?= esc($detailSkripsi['jenis'] ?? '-'); ?></span>
+            <h2><?= esc($detailSkripsi['judul'] ?? '-'); ?></h2>
             <div class="hsp-project-meta">
-                Mahasiswa: <strong><?= esc($detailSkripsi['mahasiswa']); ?></strong>
+                Mahasiswa: <strong><?= esc($detailSkripsi['mahasiswa'] ?? '-'); ?></strong>
                 <span class="hsp-meta-separator">•</span>
-                Tanggal Sidang: <?= esc($detailSkripsi['tanggal']); ?>
+                Tanggal Sidang: <?= esc($detailSkripsi['tanggal'] ?? '-'); ?>
             </div>
         </div>
         <div class="hsp-final-score">
             <span>Nilai Akhir Gabungan</span>
             <div class="hsp-score-line">
-                <strong><?= number_format((float) $hasilAkhir['nilai'], 2); ?></strong>
+                <strong><?= $formatNilai($nilaiAkhir); ?></strong>
                 <small>/100</small>
-                <b><?= esc($hasilAkhir['predikat']); ?></b>
+                <b><?= esc($predikat ?? '-'); ?></b>
             </div>
-            <em><?= esc($hasilAkhir['status']); ?></em>
+            <em><?= esc($status ?? 'Belum tersedia'); ?></em>
         </div>
     </section>
 
@@ -79,11 +49,11 @@ $hasilAkhir = $hasilAkhir ?? ['nilai' => 85.14, 'predikat' => 'A', 'status' => '
         <?php foreach ($daftarPenilai as $item) : ?>
             <article class="hsp-review-card">
                 <div class="hsp-review-top">
-                    <span><?= esc($item['kategori']); ?></span>
-                    <b><i class="fas fa-check"></i></b>
+                    <span><?= esc($item['kategori'] ?? 'Penilai'); ?></span>
+                    <b><?php if (isset($item['nilai']) && $item['nilai'] !== '' && $item['nilai'] !== null) : ?><i class="fas fa-check"></i><?php else : ?><i class="fas fa-minus"></i><?php endif; ?></b>
                 </div>
-                <h3><?= esc($item['nama']); ?></h3>
-                <div class="hsp-review-score"><?= number_format((float) $item['nilai'], 2); ?></div>
+                <h3><?= esc($item['nama'] ?? '-'); ?></h3>
+                <div class="hsp-review-score"><?= esc($formatNilai($item["nilai"] ?? null)); ?></div>
                 <p>“<?= esc($item['komentar']); ?>”</p>
             </article>
         <?php endforeach; ?>
@@ -107,36 +77,32 @@ $hasilAkhir = $hasilAkhir ?? ['nilai' => 85.14, 'predikat' => 'A', 'status' => '
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($daftarAspek as $aspek) : ?>
+                    <?php if (empty($daftarAspek)) : ?><tr><td colspan="6" class="text-center text-muted">Belum ada rincian penilaian.</td></tr><?php else : ?><?php foreach ($daftarAspek as $aspek) : ?>
                         <tr>
-                            <td><?= esc($aspek['nama']); ?></td>
-                            <td class="text-center"><?= esc($aspek['bobot']); ?></td>
-                            <td class="text-center"><?= esc($aspek['pembimbing']); ?></td>
-                            <td class="text-center"><?= esc($aspek['penguji']); ?></td>
-                            <td class="text-center"><?= esc($aspek['agama']); ?></td>
-                            <td class="text-right hsp-average"><?= esc($aspek['rata']); ?></td>
+                            <td><?= esc($aspek['nama'] ?? '-') ; ?></td>
+                            <td class="text-center"><?= esc($aspek['bobot'] ?? '-') ; ?></td>
+                            <td class="text-center"><?= esc($aspek['pembimbing'] ?? '-') ; ?></td>
+                            <td class="text-center"><?= esc($aspek['penguji'] ?? '-') ; ?></td>
+                            <td class="text-center"><?= esc($aspek['agama'] ?? '-') ; ?></td>
+                            <td class="text-right hsp-average"><?= esc($aspek['rata'] ?? '-') ; ?></td>
                         </tr>
-                    <?php endforeach; ?>
+                    <?php endforeach; ?><?php endif; ?>
                 </tbody>
                 <tfoot>
                     <tr>
                         <th>Total Nilai Akhir</th>
                         <th class="text-center">100%</th>
-                        <th class="text-center">86.15</th>
-                        <th class="text-center">84.12</th>
-                        <th class="text-center">85.15</th>
-                        <th class="text-right hsp-total-value"><?= number_format((float) $hasilAkhir['nilai'], 2); ?> (<?= esc($hasilAkhir['predikat']); ?>)</th>
+                        <th class="text-center"><?= esc($formatNilai($cariNilaiPenilai($daftarPenilai, ["Pembimbing Ilmu", "Pembimbing"]))); ?></th>
+                        <th class="text-center"><?= esc($formatNilai($cariNilaiPenilai($daftarPenilai, ["Penguji"]))); ?></th>
+                        <th class="text-center"><?= esc($formatNilai($cariNilaiPenilai($daftarPenilai, ["Pembimbing Agama", "Agama"]))); ?></th>
+                        <th class="text-right hsp-total-value"><?= $formatNilai($nilaiAkhir); ?> (<?= esc($predikat ?? '-'); ?>)</th>
                     </tr>
                 </tfoot>
             </table>
         </div>
     </section>
 
-    <div class="hsp-result-note">
-        <strong><?= esc($detailSkripsi['mahasiswa']); ?></strong> dinyatakan
-        <b><?= esc($hasilAkhir['status']); ?></b> dengan nilai akhir
-        <strong><?= number_format((float) $hasilAkhir['nilai'], 2); ?> (<?= esc($hasilAkhir['predikat']); ?>)</strong>
-    </div>
+    <div class="hsp-result-note"><?php if ($nilaiAkhir !== null && $nilaiAkhir !== '') : ?><strong><?= esc($detailSkripsi['mahasiswa'] ?? '-'); ?></strong> dinyatakan <b><?= esc($status ?? 'Status belum tersedia'); ?></b> dengan nilai akhir <strong><?= esc($formatNilai($nilaiAkhir)); ?> (<?= esc($predikat ?? '-'); ?>)</strong><?php else : ?>Hasil akhir belum tersedia.<?php endif; ?></div>
 </div>
 
 <style>

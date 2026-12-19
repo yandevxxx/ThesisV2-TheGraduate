@@ -3,50 +3,16 @@
 <?= $this->section('content'); ?>
 
 <?php
-/**
- * Frontend Hasil Penilaian Sidang Skripsi Mahasiswa TI.
- * Seluruh data di bawah masih data contoh (dummy), belum terhubung ke backend.
- */
-$detailSkripsi = $detailSkripsi ?? [
-    'jenis' => 'SKRIPSI - INFORMATIKA',
-    'judul' => 'Deteksi Dini Hoaks Kesehatan Berbahasa Indonesia Menggunakan Fine-Tuning IndoBERT dengan Pendekatan Focal Loss pada Data Tidak Seimbang',
-    'mahasiswa' => 'Rarindya Navika Putri',
-    'tanggal' => '16 Desember 2025',
-];
+$detailSkripsi = is_array($detailSkripsi ?? null) ? $detailSkripsi : [];
+$daftarPenilai = is_array($daftarPenilai ?? null) ? $daftarPenilai : [];
 
-$daftarPenilai = $daftarPenilai ?? [
-    [
-        'kategori' => 'Pembimbing Ilmu',
-        'nama' => 'Dr. Ummi Azizah Rachmawati, M.Kom.',
-        'nilai' => 85.75,
-        'bobot' => 40,
-        'kontribusi' => 34.30,
-        'komentar' => 'Eksperimen mandiri berjalan disiplin dengan integritas data dan sitasi yang terjaga baik.',
-    ],
-    [
-        'kategori' => 'Penguji Ilmu',
-        'nama' => 'Andreas Febrian, Ph.D.',
-        'nilai' => 84.90,
-        'bobot' => 40,
-        'kontribusi' => 33.96,
-        'komentar' => 'Justifikasi metode Focal Loss pada data tidak seimbang terukur baik dan presentasi lugas.',
-    ],
-    [
-        'kategori' => 'Penguji Agama',
-        'nama' => 'Dr. Zuhri Humaidi, M.Ag.',
-        'nilai' => 85.10,
-        'bobot' => 20,
-        'kontribusi' => 17.02,
-        'komentar' => 'Relevansi pencegahan misinformasi kesehatan dikaitkan secara tepat dengan prinsip tabayyun.',
-    ],
-];
-
-$hasilAkhir = $hasilAkhir ?? [
-    'nilai' => 85.28,
-    'predikat' => 'A',
-    'status' => 'LULUS',
-];
-$totalBobot = array_sum(array_map(static fn ($item) => (float) ($item['bobot'] ?? 0), $daftarPenilai));
+$hasilAkhir = is_array($hasilAkhir ?? null) ? $hasilAkhir : [];
+$nilaiAkhir = $hasilAkhir['nilai'] ?? null;
+$predikat = $hasilAkhir['predikat'] ?? null;
+$status = $hasilAkhir['status'] ?? null;
+$jumlahPenilai = count(array_filter($daftarPenilai, static fn($item) => isset($item['nilai']) && $item['nilai'] !== '' && $item['nilai'] !== null));
+$formatNilai = static fn($nilai, int $desimal = 2) => ($nilai === null || $nilai === '') ? '-' : number_format((float) $nilai, $desimal);
+$totalBobot = array_sum(array_map(static fn($item) => (float) ($item['bobot'] ?? 0), $daftarPenilai));
 ?>
 
 <div class="hasil-penilaian-skripsi-ti">
@@ -55,27 +21,27 @@ $totalBobot = array_sum(array_map(static fn ($item) => (float) ($item['bobot'] ?
             <h1>Hasil Penilaian Sidang Skripsi</h1>
             <p>Ringkasan nilai dari ketiga penilai (Pembimbing Ilmu, Penguji Ilmu, dan Penguji Agama) beserta nilai akhir Anda.</p>
         </div>
-        <span class="hps-complete"><i class="fas fa-check-circle"></i> Semua Penilai Selesai (<?= count($daftarPenilai); ?>/3)</span>
+        <span class="hps-complete"><i class="fas fa-check-circle"></i> Penilaian Terisi (<?= esc($jumlahPenilai); ?>/3); ?>/3)</span>
     </div>
 
     <section class="hps-project-card">
         <div class="hps-project-info">
-            <span class="hps-eyebrow"><?= esc($detailSkripsi['jenis']); ?></span>
-            <h2><?= esc($detailSkripsi['judul']); ?></h2>
+            <span class="hps-eyebrow"><?= esc($detailSkripsi['jenis'] ?? '-'); ?></span>
+            <h2><?= esc($detailSkripsi['judul'] ?? '-'); ?></h2>
             <div class="hps-project-meta">
-                Mahasiswa: <strong><?= esc($detailSkripsi['mahasiswa']); ?></strong>
+                Mahasiswa: <strong><?= esc($detailSkripsi['mahasiswa'] ?? '-'); ?></strong>
                 <span class="hps-meta-separator">•</span>
-                Tanggal Sidang: <?= esc($detailSkripsi['tanggal']); ?>
+                Tanggal Sidang: <?= esc($detailSkripsi['tanggal'] ?? '-'); ?>
             </div>
         </div>
         <div class="hps-final-score">
             <span>Nilai Akhir Gabungan</span>
             <div class="hps-score-line">
-                <strong><?= number_format((float) $hasilAkhir['nilai'], 2); ?></strong>
+                <strong><?= $formatNilai($nilaiAkhir); ?></strong>
                 <small>/100</small>
-                <b><?= esc($hasilAkhir['predikat']); ?></b>
+                <b><?= esc($predikat ?? '-'); ?></b>
             </div>
-            <em><?= esc($hasilAkhir['status']); ?></em>
+            <em><?= esc($status ?? 'Belum tersedia'); ?></em>
         </div>
     </section>
 
@@ -83,11 +49,11 @@ $totalBobot = array_sum(array_map(static fn ($item) => (float) ($item['bobot'] ?
         <?php foreach ($daftarPenilai as $item) : ?>
             <article class="hps-review-card">
                 <div class="hps-review-top">
-                    <span><?= esc($item['kategori']); ?></span>
-                    <b><i class="fas fa-check"></i></b>
+                    <span><?= esc($item['kategori'] ?? 'Penilai'); ?></span>
+                    <b><?php if (isset($item['nilai']) && $item['nilai'] !== '' && $item['nilai'] !== null) : ?><i class="fas fa-check"></i><?php else : ?><i class="fas fa-minus"></i><?php endif; ?></b>
                 </div>
-                <h3><?= esc($item['nama']); ?></h3>
-                <div class="hps-review-score"><?= number_format((float) $item['nilai'], 2); ?></div>
+                <h3><?= esc($item['nama'] ?? '-'); ?></h3>
+                <div class="hps-review-score"><?= esc($formatNilai($item["nilai"] ?? null)); ?></div>
                 <p>“<?= esc($item['komentar']); ?>”</p>
             </article>
         <?php endforeach; ?>
@@ -109,14 +75,14 @@ $totalBobot = array_sum(array_map(static fn ($item) => (float) ($item['bobot'] ?
                     </tr>
                 </thead>
                 <tbody>
-                    <?php foreach ($daftarPenilai as $index => $item) : ?>
+                    <?php if (empty($daftarPenilai)) : ?><tr><td colspan="4" class="text-center text-muted">Belum ada data penilaian.</td></tr><?php else : ?><?php foreach ($daftarPenilai as $index => $item) : ?>
                         <tr>
-                            <td><?= $index + 1; ?>. <?= esc($item['kategori']); ?></td>
-                            <td class="text-center"><?= number_format((float) $item['bobot'], 0); ?>%</td>
-                            <td class="text-center"><?= number_format((float) $item['nilai'], 2); ?></td>
-                            <td class="text-right hps-contribution"><?= number_format((float) $item['kontribusi'], 2); ?></td>
+                            <td><?= $index + 1; ?>. <?= esc($item['kategori'] ?? 'Penilai'); ?></td>
+                            <td class="text-center"><?= ($item['bobot'] ?? null) === null || $item['bobot'] === '' ? '-' : esc(rtrim(rtrim(number_format((float) $item['bobot'], 2, '.', ''), '0'), '.') . '%'); ?></td>
+                            <td class="text-center"><?= esc($formatNilai($item["nilai"] ?? null)); ?></td>
+                            <td class="text-right hps-contribution"><?= esc($formatNilai($item["kontribusi"] ?? null)); ?></td>
                         </tr>
-                    <?php endforeach; ?>
+                    <?php endforeach; ?><?php endif; ?>
                 </tbody>
                 <tfoot>
                     <tr>
@@ -124,7 +90,7 @@ $totalBobot = array_sum(array_map(static fn ($item) => (float) ($item['bobot'] ?
                         <th class="text-center"><?= number_format($totalBobot, 0); ?>%</th>
                         <th class="text-center">-</th>
                         <th class="text-right hps-total-value">
-                            <?= number_format((float) $hasilAkhir['nilai'], 2); ?> (<?= esc($hasilAkhir['predikat']); ?>)
+                            <?= $formatNilai($nilaiAkhir); ?> (<?= esc($predikat ?? '-'); ?>)
                         </th>
                     </tr>
                 </tfoot>
@@ -132,11 +98,7 @@ $totalBobot = array_sum(array_map(static fn ($item) => (float) ($item['bobot'] ?
         </div>
     </section>
 
-    <div class="hps-result-note">
-        <strong><?= esc($detailSkripsi['mahasiswa']); ?></strong> dinyatakan
-        <b><?= esc($hasilAkhir['status']); ?></b> dengan nilai akhir
-        <strong><?= number_format((float) $hasilAkhir['nilai'], 2); ?> (<?= esc($hasilAkhir['predikat']); ?>)</strong>
-    </div>
+    <div class="hps-result-note"><?php if ($nilaiAkhir !== null && $nilaiAkhir !== '') : ?><strong><?= esc($detailSkripsi['mahasiswa'] ?? '-'); ?></strong> dinyatakan <b><?= esc($status ?? 'Status belum tersedia'); ?></b> dengan nilai akhir <strong><?= esc($formatNilai($nilaiAkhir)); ?> (<?= esc($predikat ?? '-'); ?>)</strong><?php else : ?>Hasil akhir belum tersedia.<?php endif; ?></div>
 </div>
 
 <style>

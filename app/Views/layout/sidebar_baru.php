@@ -260,38 +260,6 @@ $isActive = function ($path) use ($currentPath) {
 
 
 
-        <!-- Menu Hasil Penilaian Mahasiswa -->
-        <li class="nav-item">
-            <a class="nav-link collapsed py-2"
-               href="#"
-               data-toggle="collapse"
-               data-target="#collapseHasilPenilaian"
-               aria-expanded="false"
-               aria-controls="collapseHasilPenilaian">
-                <i class="fas fa-fw fa-clipboard-list"></i>
-                <span>Hasil Penilaian</span>
-            </a>
-
-            <div id="collapseHasilPenilaian"
-                 class="collapse"
-                 aria-labelledby="headingHasilPenilaian"
-                 data-parent="#accordionSidebar">
-                <div class="bg-white py-2 collapse-inner rounded">
-                    <a class="collapse-item" href="<?= base_url('Mahasiswa/hasilPenilaianProyek') ?>">
-                    Proyek Akhir
-                    </a>
-
-                    <a class="collapse-item" href="<?= base_url('Mahasiswa/hasilPenilaianSkripsi') ?>">
-                    Skripsi
-                    </a>
-
-                    <a class="collapse-item" href="<?= base_url('Mahasiswa/hasilPenilaianPublikasi') ?>">
-                    Publikasi
-                    </a>
-                </div>
-            </div>
-        </li>
-
         <li class="nav-item ">
 
             <a class="nav-link py-2" href="<?= base_url("Mahasiswa/pembimbing") ?>">

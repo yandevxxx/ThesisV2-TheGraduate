@@ -516,6 +516,14 @@ $routes->post(
     'Kaprodi::apiSimpanKonversiRubrik'
 );
 
+
+// ROUTE DOSEN - DAFTAR PENGUJI DAN PENILAIAN SIDANG
+// Didefinisikan eksplisit agar tidak bergantung pada AutoRoute.
+$routes->get('dosen/pengujiSidangSkripsi', 'Dosen::pengujiSidangSkripsi');
+$routes->get('dosen/pilihRubrikPenilaian/(:num)/(:segment)', 'Dosen::pilihRubrikPenilaian/$1/$2');
+$routes->get('dosen/penilaianSidangSkripsiN/(:num)', 'Dosen::penilaianSidangSkripsiN/$1');
+$routes->get('dosen/penilaianSidangSkripsi/(:num)', 'Dosen::penilaianSidangSkripsi/$1');
+
 // ==========================================
 // ROUTE PENILAIAN SIDANG PDSI DINAMIS
 // ==========================================

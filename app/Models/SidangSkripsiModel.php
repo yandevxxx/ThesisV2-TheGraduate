@@ -223,12 +223,12 @@ class SidangSkripsiModel extends Model
         $db = \Config\Database::connect();
 
         $sql = "SELECT ss.*, 
+
         m.nama as nama_mahasiswa,
-        s.judul,
-        s.npm,
-        s.kode_semester,
-        s.jenis AS jenis_tugas_akhir,
-        b.nama AS nama_bidang,b.inisial AS inisial_bidang, 
+
+        s.judul, s.npm, s.kode_semester,
+
+        b.nama AS nama_bidang, b.inisial AS inisial_bidang, 
 
         p1.id_dosen as id_pembimbing_1, 
 
@@ -377,165 +377,121 @@ class SidangSkripsiModel extends Model
 
 
     
-
-
 public function getDetailSidangSkripsiById($idSidang)
 {
     $db = \Config\Database::connect();
 
-    $sql = "
-        SELECT
-            m.nama AS nama_mahasiswa,
-            m.npm,
-            pr.nama AS nama_prodi,
-            pr.inisial AS inisial_prodi,
+    $sql = "SELECT
+                m.nama AS nama_mahasiswa,
+                m.npm,
 
-            s.judul,
-            s.jenis AS jenis_skripsi,
+                pr.nama AS nama_prodi,
+                pr.inisial AS inisial_prodi,
 
-            b.nama AS nama_bidang,
-            b.nama AS bidang,
-            b.inisial AS inisial_bidang,
+                s.judul,
+                s.jenis AS jenis_skripsi,
 
-            ss.*,
-            ss.tanggal AS tanggal_sidang,
+                b.nama AS bidang,
+                b.inisial AS inisial_bidang,
 
-            -- Informasi klien
-            s.klien AS nama_klien,
-            s.klien AS instansi_klien,
+                ss.*,
+                ss.tanggal AS tanggal_sidang,
 
-            -- Ketua sidang
-            ketua.id AS id_ketua_sidang,
-            ketua.nama AS ketua_sidang_nama,
-            ketua.inisial AS nip_ketua,
+                -- Informasi Klien
+                k.id AS id_klien,
+                k.nama AS nama_klien,
+                k.instansi AS instansi_klien,
 
-            -- Dosen penguji
-            penguji.id AS id_dosen_penguji,
-            penguji.nama AS penguji,
-            penguji.nama AS nama_penguji,
-            penguji.inisial AS nip_penguji,
+                -- Ketua Sidang
+                ketua.id AS id_ketua_sidang,
+                ketua.nama AS ketua_sidang_nama,
+                ketua.inisial AS nip_ketua,
 
-            -- Pembimbing ilmu 1
-            d1.id AS id_pembimbing1,
-            d1.nama AS pembimbing1,
-            d1.nama AS nama_pembimbing1,
-            d1.inisial AS nip_pembimbing1,
+                -- Dosen Penguji
+                penguji.id AS id_dosen_penguji,
+                penguji.nama AS penguji,
+                penguji.nama AS nama_penguji,
+                penguji.inisial AS nip_penguji,
 
-            -- Pembimbing ilmu 2
-            d2.id AS id_pembimbing2,
-            d2.nama AS pembimbing2,
-            d2.nama AS nama_pembimbing2,
-            d2.inisial AS nip_pembimbing2,
+                -- Pembimbing Ilmu 1
+                d1.id AS id_pembimbing1,
+                d1.nama AS pembimbing1,
+                d1.nama AS nama_pembimbing1,
+                d1.inisial AS nip_pembimbing1,
 
-            -- Pembimbing agama
-            da.id AS id_pembimbing_agama,
-            da.nama AS pembimbing_agama,
-            da.nama AS nama_pembimbing_agama,
-            da.inisial AS nip_pembimbing_agama,
+                -- Pembimbing Ilmu 2
+                d2.id AS id_pembimbing2,
+                d2.nama AS pembimbing2,
+                d2.nama AS nama_pembimbing2,
+                d2.inisial AS nip_pembimbing2,
 
-            -- Reviewer seminar proposal
-            CONCAT_WS(
-                ' / ',
-                NULLIF(reviewer1.nama, ''),
-                NULLIF(reviewer2.nama, '')
-            ) AS nama_reviewer_sempro,
+                -- Pembimbing Agama
+                da.id AS id_pembimbing_agama,
+                da.nama AS pembimbing_agama,
+                da.nama AS nama_pembimbing_agama,
+                da.inisial AS nip_pembimbing_agama,
 
-            -- Dua komentar proposal
-            prop.komentar AS komentar_sempro_1,
-            prop.komentar_2 AS komentar_sempro_2,
-            prop.status AS status_sempro,
+                sp.komentar_reviewer AS komentar_sempra,
+                sp.rekomendasi_nilai AS rekomendasi_nilai,
+                sp.status AS status_sempra,
+                reviewer_sempra.nama AS nama_reviewer_sempra,
 
-            -- Seminar prasidang
-            sp.komentar_reviewer AS komentar_sempra,
-            sp.rekomendasi_nilai AS rekomendasi_nilai,
-            sp.status AS status_sempra,
-            reviewer_sempra.nama AS nama_reviewer_sempra
+            FROM sidang_skripsi ss
 
-        FROM sidang_skripsi ss
+            JOIN skripsi s
+                ON s.id = ss.id_skripsi
 
-        JOIN skripsi s
-            ON s.id = ss.id_skripsi
+            JOIN mahasiswa m
+                ON m.npm = s.npm
 
-        JOIN mahasiswa m
-            ON m.npm = s.npm
+            LEFT JOIN program_studi pr
+                ON pr.id = m.id_prodi
 
-        LEFT JOIN program_studi pr
-            ON pr.id = m.id_prodi
+            LEFT JOIN bidang b
+                ON b.id = s.id_bidang
 
-        LEFT JOIN bidang b
-            ON b.id = s.id_bidang
+            LEFT JOIN klien k
+                ON k.id = ss.klien
 
-        -- Ambil proposal terakhir milik mahasiswa berdasarkan NPM
-        LEFT JOIN proposal prop
-            ON prop.id = (
-                SELECT p2.id
-                FROM proposal p2
-                WHERE p2.npm = s.npm
-                ORDER BY p2.id DESC
-                LIMIT 1
-            )
+            LEFT JOIN seminar_prasidang sp
+                ON sp.id_skripsi = s.id
 
-        LEFT JOIN seminar_proposal sempro
-            ON sempro.id = (
-                SELECT sp2.id
-                FROM seminar_proposal sp2
-                WHERE sp2.id_proposal = prop.id
-                ORDER BY sp2.id DESC
-                LIMIT 1
-            )
+            LEFT JOIN dosen reviewer_sempra
+                ON reviewer_sempra.id = sp.dosen_reviewer
 
-        LEFT JOIN dosen reviewer1
-            ON reviewer1.id = sempro.dosen_penguji1
+            LEFT JOIN dosen penguji
+                ON penguji.id = ss.dosen_penguji
 
-        LEFT JOIN dosen reviewer2
-            ON reviewer2.id = sempro.dosen_penguji2
+            LEFT JOIN dosen ketua
+                ON ketua.id = ss.ketua_sidang
 
-        LEFT JOIN seminar_prasidang sp
-            ON sp.id = (
-                SELECT sp3.id
-                FROM seminar_prasidang sp3
-                WHERE sp3.id_skripsi = s.id
-                ORDER BY sp3.id DESC
-                LIMIT 1
-            )
+            LEFT JOIN pembimbing p1
+                ON p1.id_skripsi = s.id
+                AND p1.role = 'Pembimbing Ilmu 1'
 
-        LEFT JOIN dosen reviewer_sempra
-            ON reviewer_sempra.id = sp.dosen_reviewer
+            LEFT JOIN dosen d1
+                ON d1.id = p1.id_dosen
 
-        LEFT JOIN dosen penguji
-            ON penguji.id = ss.dosen_penguji
+            LEFT JOIN pembimbing p2
+                ON p2.id_skripsi = s.id
+                AND p2.role = 'Pembimbing Ilmu 2'
 
-        LEFT JOIN dosen ketua
-            ON ketua.id = ss.ketua_sidang
+            LEFT JOIN dosen d2
+                ON d2.id = p2.id_dosen
 
-        LEFT JOIN pembimbing p1
-            ON p1.id_skripsi = s.id
-            AND p1.role = 'Pembimbing Ilmu 1'
+            LEFT JOIN pembimbing pa
+                ON pa.id_skripsi = s.id
+                AND pa.role = 'Pembimbing Agama'
 
-        LEFT JOIN dosen d1
-            ON d1.id = p1.id_dosen
+            LEFT JOIN dosen da
+                ON da.id = pa.id_dosen
 
-        LEFT JOIN pembimbing p2
-            ON p2.id_skripsi = s.id
-            AND p2.role = 'Pembimbing Ilmu 2'
+            WHERE ss.id = ?";
 
-        LEFT JOIN dosen d2
-            ON d2.id = p2.id_dosen
+    $query = $db->query($sql, [$idSidang]);
 
-        LEFT JOIN pembimbing pa
-            ON pa.id_skripsi = s.id
-            AND pa.role = 'Pembimbing Agama'
-
-        LEFT JOIN dosen da
-            ON da.id = pa.id_dosen
-
-        WHERE ss.id = ?
-    ";
-
-    return $db->query($sql, [$idSidang])->getResultArray();
+    return $query->getResultArray();
 }
-
-
 
 
 
@@ -552,9 +508,7 @@ public function getDetailSidangSkripsiById($idSidang)
 
         d3.nama as nama_pembimbing_agama, d3.inisial as inisial_pembimbing_agama,
 
-        s.klien as nama_klien,
-        NULL as instansi_klien,
-        NULL as inisial_klien
+        kli.instansi as instansi_klien, kli.inisial as inisial_klien
 
         FROM sidang_skripsi AS ss
 
@@ -573,6 +527,8 @@ public function getDetailSidangSkripsiById($idSidang)
         LEFT JOIN dosen as d2 on d2.id = p2.id_dosen
 
         INNER JOIN dosen as d3 on d3.id = p3.id_dosen
+
+        LEFT JOIN klien as kli on kli.id = ss.klien
 
         WHERE s.npm = ? AND
 
@@ -670,6 +626,7 @@ public function getAllSidangSkripsiByFakultasAndKodeSemester($id_fakultas, $kode
         prodi.nama AS nama_prodi,
         skri.judul AS judul,
         skri.id AS id_skripsi,
+        ss.id AS id_sidang,
         ss.tanggal,
         ss.ruangan,
         ss.total_nilai,

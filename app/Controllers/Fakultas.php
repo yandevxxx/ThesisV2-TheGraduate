@@ -663,6 +663,29 @@ if ($currentSemester !== null) {
             $dataFakultas['id'],
             $currentSemester['kode']
         );
+
+    // Sinkronkan kolom daftar dengan hasil rubrik dinamis TI/PDSI.
+    // Jangan mengubah rumus atau data penilaian yang sudah tersimpan.
+    foreach ($hasilSidangSkripsi as &$rowSidang) {
+        $inisial = strtoupper(trim((string) ($rowSidang['inisial_prodi'] ?? '')));
+        $idSidang = (int) ($rowSidang['id_sidang'] ?? 0);
+
+        if ($idSidang <= 0 || !in_array($inisial, ['TI', 'PDSI'], true)) {
+            continue;
+        }
+
+        $hasilDinamis = $inisial === 'TI'
+            ? $this->hitungHasilRubrikDinamisTI($idSidang)
+            : $this->hitungHasilRubrikDinamisPDSI($idSidang);
+
+        // Hanya timpa nilai lama jika kalkulasi dinamis menghasilkan nilai valid.
+        if (is_array($hasilDinamis) && ($hasilDinamis['nilai'] ?? null) !== null) {
+            $rowSidang['total_nilai'] = $hasilDinamis['nilai'];
+            $rowSidang['grade'] = $hasilDinamis['predikat'] ?? $rowSidang['grade'] ?? '-';
+            $rowSidang['status'] = $hasilDinamis['status'] ?? $rowSidang['status'] ?? '-';
+        }
+    }
+    unset($rowSidang);
 }
 
     // Mengambil daftar semester untuk filter.

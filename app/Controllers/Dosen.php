@@ -1907,14 +1907,25 @@ private function penilaianTiDinamis($idSidangSkripsi, array $detail)
     }
 
     $mahasiswaSidang = $db->table('sidang_skripsi ss')
-        ->select('m.id_prodi, m.npm, m.nama')
-        ->join('skripsi s', 's.id = ss.id_skripsi')
-        ->join('mahasiswa m', 'm.npm = s.npm')
-        ->where('ss.id', (int) $idSidangSkripsi)
-        ->get()->getRowArray();
+            ->select('m.id_prodi, m.npm, m.nama, s.id_bidang')
+            ->join('skripsi s', 's.id = ss.id_skripsi')
+            ->join('mahasiswa m', 'm.npm = s.npm')
+            ->where('ss.id', (int) $idSidangSkripsi)
+            ->get()
+            ->getRowArray();
 
     if (!$mahasiswaSidang || empty($mahasiswaSidang['id_prodi'])) {
         throw new \RuntimeException('Data mahasiswa/prodi pada sidang tidak ditemukan.');
+    }
+
+        if (!empty($mahasiswaSidang['id_bidang'])) {
+        $dataBidang = $this->bidangModel->find(
+            (int) $mahasiswaSidang['id_bidang']
+        );
+
+        $detail['nama_bidang'] = $dataBidang['nama'] ?? '-';
+    } else {
+        $detail['nama_bidang'] = '-';
     }
 
     $slug = strtolower(trim((string) $this->request->getGet('rubrik')));
@@ -1960,6 +1971,8 @@ private function penilaianTiDinamis($idSidangSkripsi, array $detail)
     if (!$jenisDipilih) {
         throw new \RuntimeException('Jenis tugas akhir tidak ditemukan atau belum aktif.');
     }
+
+    $detail['jenis_skripsi'] = $jenisDipilih['nama_jenis_tugas_akhir'];
 
     $rubrik = $this->getRubrikTiDinamis(
         (int) $jenisDipilih['id_jenis_tugas_akhir'],

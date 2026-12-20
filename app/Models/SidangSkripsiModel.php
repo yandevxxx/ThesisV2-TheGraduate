@@ -218,67 +218,121 @@ class SidangSkripsiModel extends Model
 
 
 
-    public function getSidangSkripsiByDosenOrKlienAndKodeSemester($idDosen, $kode_semester) {
+   
 
-        $db = \Config\Database::connect();
+public function getSidangSkripsiByDosenOrKlienAndKodeSemester($idDosen, $kode_semester)
+{
+    $db = \Config\Database::connect();
 
-        $sql = "SELECT ss.*, 
+    $sql = "SELECT
+        ss.*,
 
-        m.nama as nama_mahasiswa,
+        m.nama AS nama_mahasiswa,
 
-        s.judul, s.npm, s.kode_semester,
+        s.judul,
+        s.npm,
+        s.kode_semester,
 
-        b.nama AS nama_bidang, b.inisial AS inisial_bidang, 
+        b.nama AS nama_bidang,
+        b.inisial AS inisial_bidang,
 
-        p1.id_dosen as id_pembimbing_1, 
+        p1.id_dosen AS id_pembimbing_1,
+        p2.id_dosen AS id_pembimbing_2,
+        p3.id_dosen AS id_pembimbing_agama,
 
-        p2.id_dosen as id_pembimbing_2, 
+        kli.id AS id_klien,
 
-        p3.id_dosen as id_pembimbing_agama,
-
-        kli.id as id_klien,
+        COALESCE(
+            NULLIF(
+                TRIM((
+                    SELECT pr.jenis_skripsi
+                    FROM proposal pr
+                    WHERE pr.npm = s.npm
+                      AND pr.status = 'DITERIMA'
+                      AND pr.kode_semester = s.kode_semester
+                      AND pr.jenis_skripsi IS NOT NULL
+                      AND TRIM(pr.jenis_skripsi) <> ''
+                    ORDER BY pr.id DESC
+                    LIMIT 1
+                )),
+                ''
+            ),
+            NULLIF(TRIM(s.jenis), ''),
+            '-'
+        ) AS jenis_tugas_akhir,
 
         NULLIF(
-            (select count(ps.id) from penilaian_sidang ps where ps.id_sidang_skripsi = ss.id and ps.id_dosen = ?) = 0 and 
-            (select count(psn.nilai) from penilaian_sidang_new psn where psn.id_sidang_skripsi = ss.id and psn.id_penilai = ?) = 0,
-            1 
-        ) as status_nilai
+            (
+                SELECT COUNT(ps.id)
+                FROM penilaian_sidang ps
+                WHERE ps.id_sidang_skripsi = ss.id
+                  AND ps.id_dosen = ?
+            ) = 0
+            AND
+            (
+                SELECT COUNT(psn.nilai)
+                FROM penilaian_sidang_new psn
+                WHERE psn.id_sidang_skripsi = ss.id
+                  AND psn.id_penilai = ?
+            ) = 0,
+            1
+        ) AS status_nilai
 
         FROM sidang_skripsi AS ss
 
-        INNER JOIN skripsi AS s ON s.id = ss.id_skripsi
+        INNER JOIN skripsi AS s
+            ON s.id = ss.id_skripsi
 
-        inner join mahasiswa as m on m.npm = s.npm
+        INNER JOIN mahasiswa AS m
+            ON m.npm = s.npm
 
-        INNER JOIN bidang AS b ON b.id = s.id_bidang
+        INNER JOIN bidang AS b
+            ON b.id = s.id_bidang
 
-        INNER JOIN pembimbing as p1 on p1.id_skripsi = s.id
+        INNER JOIN pembimbing AS p1
+            ON p1.id_skripsi = s.id
 
-        INNER JOIN pembimbing as p2 on p2.id_skripsi = s.id
+        INNER JOIN pembimbing AS p2
+            ON p2.id_skripsi = s.id
 
-        INNER JOIN pembimbing as p3 on p3.id_skripsi = s.id
+        INNER JOIN pembimbing AS p3
+            ON p3.id_skripsi = s.id
 
-        left join klien as kli on kli.id = ss.klien
+        LEFT JOIN klien AS kli
+            ON kli.id = ss.klien
 
-        WHERE 
+        WHERE
+            (
+                ss.dosen_penguji = ?
+                OR p1.id_dosen = ?
+                OR p2.id_dosen = ?
+                OR p3.id_dosen = ?
+                OR ss.klien = ?
+            )
 
-        (ss.dosen_penguji = ? or p1.id_dosen = ? or p2.id_dosen = ? or p3.id_dosen = ? or ss.klien = ?) and
+            AND p1.role = 'Pembimbing Ilmu 1'
+            AND p2.role = 'Pembimbing Ilmu 2'
+            AND p3.role = 'Pembimbing Agama'
 
-        p1.role = 'Pembimbing Ilmu 1' and
-
-        p2.role = 'Pembimbing Ilmu 2' and
-
-        p3.role = 'Pembimbing Agama' and
-
-        s.kode_semester = ?
+            AND s.kode_semester = ?
 
         ORDER BY ss.tanggal DESC";
 
-        $result = $db->query($sql, [$idDosen, $idDosen, $idDosen, $idDosen, $idDosen, $idDosen, $idDosen, $kode_semester]);
+    $result = $db->query($sql, [
+        $idDosen,
+        $idDosen,
+        $idDosen,
+        $idDosen,
+        $idDosen,
+        $idDosen,
+        $idDosen,
+        $kode_semester
+    ]);
 
-        return $result->getResultArray();
+    return $result->getResultArray();
+}
 
-    }
+
 
     public function getSidangSkripsiByKlienAndKodeSemester($idKlien, $kode_semester) {
 
@@ -377,6 +431,7 @@ class SidangSkripsiModel extends Model
 
 
     
+
 public function getDetailSidangSkripsiById($idSidang)
 {
     $db = \Config\Database::connect();
@@ -397,10 +452,17 @@ public function getDetailSidangSkripsiById($idSidang)
                 ss.*,
                 ss.tanggal AS tanggal_sidang,
 
-                -- Informasi Klien
-                k.id AS id_klien,
-                k.nama AS nama_klien,
-                k.instansi AS instansi_klien,
+                COALESCE(
+                NULLIF(TRIM(k.nama), ''),
+                NULLIF(TRIM(s.klien), ''),
+                '-'
+            ) AS nama_klien,
+
+            COALESCE(
+                NULLIF(TRIM(k.instansi), ''),
+                NULLIF(TRIM(s.klien), ''),
+                '-'
+            ) AS instansi_klien,
 
                 -- Ketua Sidang
                 ketua.id AS id_ketua_sidang,
@@ -431,10 +493,23 @@ public function getDetailSidangSkripsiById($idSidang)
                 da.nama AS nama_pembimbing_agama,
                 da.inisial AS nip_pembimbing_agama,
 
+                -- Reviewer Seminar Proposal
+                CONCAT_WS(
+                    ' / ',
+                    NULLIF(reviewer1.nama, ''),
+                    NULLIF(reviewer2.nama, '')
+                ) AS nama_reviewer_sempro,
+
+                -- Komentar Seminar Proposal
+                prop.komentar AS komentar_sempro_1,
+                prop.komentar_2 AS komentar_sempro_2,
+                prop.status AS status_sempro,
+
+                -- Informasi Seminar Prasidang
                 sp.komentar_reviewer AS komentar_sempra,
                 sp.rekomendasi_nilai AS rekomendasi_nilai,
                 sp.status AS status_sempra,
-                reviewer_sempra.nama AS nama_reviewer_sempra,
+                reviewer_sempra.nama AS nama_reviewer_sempra
 
             FROM sidang_skripsi ss
 
@@ -453,8 +528,44 @@ public function getDetailSidangSkripsiById($idSidang)
             LEFT JOIN klien k
                 ON k.id = ss.klien
 
+            -- Ambil proposal yang sesuai dengan skripsi mahasiswa
+            LEFT JOIN proposal prop
+                ON prop.id = (
+                    SELECT p2.id
+                    FROM proposal p2
+                    WHERE p2.npm = s.npm
+                      AND p2.judul = s.judul
+                      AND p2.kode_semester = s.kode_semester
+                      AND p2.status = 'DITERIMA'
+                    ORDER BY p2.id DESC
+                    LIMIT 1
+                )
+
+            -- Ambil data seminar proposal terakhir
+            LEFT JOIN seminar_proposal sempro
+                ON sempro.id = (
+                    SELECT sp2.id
+                    FROM seminar_proposal sp2
+                    WHERE sp2.id_proposal = prop.id
+                    ORDER BY sp2.id DESC
+                    LIMIT 1
+                )
+
+            LEFT JOIN dosen reviewer1
+                ON reviewer1.id = sempro.dosen_penguji1
+
+            LEFT JOIN dosen reviewer2
+                ON reviewer2.id = sempro.dosen_penguji2
+
+            -- Ambil seminar prasidang terakhir
             LEFT JOIN seminar_prasidang sp
-                ON sp.id_skripsi = s.id
+                ON sp.id = (
+                    SELECT sp3.id
+                    FROM seminar_prasidang sp3
+                    WHERE sp3.id_skripsi = s.id
+                    ORDER BY sp3.id DESC
+                    LIMIT 1
+                )
 
             LEFT JOIN dosen reviewer_sempra
                 ON reviewer_sempra.id = sp.dosen_reviewer
@@ -496,55 +607,81 @@ public function getDetailSidangSkripsiById($idSidang)
 
 
 
-    public function getJadwalByNPM($npm) {
 
-        $db = \Config\Database::connect();
+    
+public function getJadwalByNPM($npm)
+{
+    $db = \Config\Database::connect();
 
-        $sql = "SELECT ss.*, s.judul, penguji.nama as nama_penguji, penguji.inisial as inisial_penguji, 
+    $sql = "SELECT
+        ss.*,
+        s.judul,
 
-        d1.nama as nama_pembimbing1, d1.inisial as inisial_pembimbing1,
+        penguji.nama AS nama_penguji,
+        penguji.inisial AS inisial_penguji,
 
-        d2.nama as nama_pembimbing2, d2.inisial as inisial_pembimbing2,
+        d1.nama AS nama_pembimbing1,
+        d1.inisial AS inisial_pembimbing1,
 
-        d3.nama as nama_pembimbing_agama, d3.inisial as inisial_pembimbing_agama,
+        d2.nama AS nama_pembimbing2,
+        d2.inisial AS inisial_pembimbing2,
 
-        kli.instansi as instansi_klien, kli.inisial as inisial_klien
+        d3.nama AS nama_pembimbing_agama,
+        d3.inisial AS inisial_pembimbing_agama,
+
+        COALESCE(
+            NULLIF(TRIM(kli.instansi), ''),
+            NULLIF(TRIM(s.klien), ''),
+            '-'
+        ) AS instansi_klien,
+
+        COALESCE(
+            NULLIF(TRIM(kli.inisial), ''),
+            NULLIF(TRIM(s.klien), ''),
+            '-'
+        ) AS inisial_klien
 
         FROM sidang_skripsi AS ss
 
-        INNER JOIN skripsi AS s on s.id = ss.id_skripsi
+        INNER JOIN skripsi AS s
+            ON s.id = ss.id_skripsi
 
-        INNER JOIN pembimbing as p1 on p1.id_skripsi = s.id
+        INNER JOIN pembimbing AS p1
+            ON p1.id_skripsi = s.id
 
-        INNER JOIN pembimbing as p2 on p2.id_skripsi = s.id
+        INNER JOIN pembimbing AS p2
+            ON p2.id_skripsi = s.id
 
-        INNER JOIN pembimbing as p3 on p3.id_skripsi = s.id
+        INNER JOIN pembimbing AS p3
+            ON p3.id_skripsi = s.id
 
-        INNER JOIN dosen as penguji on penguji.id = ss.dosen_penguji
+        INNER JOIN dosen AS penguji
+            ON penguji.id = ss.dosen_penguji
 
-        INNER JOIN dosen as d1 on d1.id = p1.id_dosen
+        INNER JOIN dosen AS d1
+            ON d1.id = p1.id_dosen
 
-        LEFT JOIN dosen as d2 on d2.id = p2.id_dosen
+        LEFT JOIN dosen AS d2
+            ON d2.id = p2.id_dosen
 
-        INNER JOIN dosen as d3 on d3.id = p3.id_dosen
+        INNER JOIN dosen AS d3
+            ON d3.id = p3.id_dosen
 
-        LEFT JOIN klien as kli on kli.id = ss.klien
+        LEFT JOIN klien AS kli
+            ON kli.id = ss.klien
 
-        WHERE s.npm = ? AND
-
-        p1.role = 'Pembimbing Ilmu 1' AND
-
-        p2.role = 'Pembimbing Ilmu 2' AND
-
-        p3.role = 'Pembimbing Agama'
+        WHERE s.npm = ?
+            AND p1.role = 'Pembimbing Ilmu 1'
+            AND p2.role = 'Pembimbing Ilmu 2'
+            AND p3.role = 'Pembimbing Agama'
 
         ORDER BY ss.tanggal ASC";
 
-        $result = $db->query($sql, [$npm]);
+    $result = $db->query($sql, [$npm]);
 
-        return $result->getResultArray();
+    return $result->getResultArray();
+}
 
-    }
 
 
 

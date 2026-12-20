@@ -161,8 +161,8 @@
                             <td data-toggle="tooltip" data-placement="top" title="<?= $jss['nama_pembimbing_agama'] ?>"><?= $jss['inisial_pembimbing_agama'] ?></td>
 
                             <td>
-                                <?= !empty($jss['nama_klien'])
-                                    ? esc($jss['nama_klien'])
+                                <?= !empty($jss['instansi_klien'])
+                                    ? esc($jss['instansi_klien'])
                                     : '-' ?>
                             </td>
 

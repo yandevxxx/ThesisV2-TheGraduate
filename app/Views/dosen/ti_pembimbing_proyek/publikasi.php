@@ -35,7 +35,7 @@ $infoFields = [
     ['Nama Mahasiswa', 'nama_mahasiswa'],
     ['NPM', 'npm'],
     ['Bidang', 'nama_bidang'],
-    ['Jenis Publikasi', 'jenis_publikasi'],
+    ['Jenis Tugas Akhir', 'jenis_skripsi'],
     ['Judul', 'judul', 'wide'],
     ['Pembimbing Ilmu 1', 'pembimbing1'],
     ['Pembimbing Ilmu 2', 'pembimbing2'],

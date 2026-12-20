@@ -179,7 +179,6 @@ $jumlahPenilaiTerisi = count(array_filter(
                     </div>
                     <h3><?= esc($item['nama']); ?></h3>
                     <div class="hp-review-score"><?= esc($formatNilai($item['nilai'])); ?></div>
-                    <p><?= !empty($item['komentar']) ? '“' . esc($item['komentar']) . '”' : 'Belum ada komentar penilai.'; ?></p>
                 </article>
             <?php endforeach; ?>
         <?php endif; ?>
@@ -471,17 +470,24 @@ $jumlahPenilaiTerisi = count(array_filter(
 }
 .hasil-penilaian-ti .hp-result-note {
     margin-top: 12px;
-    padding: 12px 14px;
+    padding: 18px 20px;
     text-align: center;
     background: #fff;
     border: 1px solid #e5eaf0;
     border-radius: 9px;
     color: #3f4a58;
-    font-size: 9px;
+    font-size: 16px;
+    line-height: 1.6;
 }
 .hasil-penilaian-ti .hp-result-note b {
     color: #23945b;
-    margin: 0 2px;
+    margin: 0 3px;
+    font-size: 17px;
+    font-weight: 800;
+}
+.hasil-penilaian-ti .hp-result-note strong {
+    font-size: 18px;
+    font-weight: 800;
 }
 .hasil-penilaian-ti .hp-result-note strong:last-child { color: #285bd5; }
 

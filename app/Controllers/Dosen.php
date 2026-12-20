@@ -1746,6 +1746,23 @@ private function penilaianSidangNonProyek(
 
     $detail = $detailSidangSkripsi[0];
 
+    // Dokumen persyaratan sidang disimpan di tabel pengajuan_sidang,
+    // bukan di tabel skripsi. Ambil pengajuan terbaru untuk skripsi ini.
+    $db = \Config\Database::connect();
+    $dokumenMahasiswa = $db->table('sidang_skripsi ss')
+        ->select('ps.file_draft_final, ps.file_form_bimbingan, ps.file_persyaratan_sidang')
+        ->join('skripsi s', 's.id = ss.id_skripsi')
+        ->join('pengajuan_sidang ps', 'ps.id_skripsi = s.id', 'left')
+        ->where('ss.id', (int) $idSidangSkripsi)
+        ->orderBy('ps.tanggal_pengajuan', 'DESC')
+        ->orderBy('ps.id', 'DESC')
+        ->get()
+        ->getRowArray();
+
+    if ($dokumenMahasiswa) {
+        $detail = array_merge($detail, $dokumenMahasiswa);
+    }
+
     if ($peran === null) {
         if ($role === 'klien' &&
             (int) ($detail['id_klien'] ?? 0) === $idPenilai) {
@@ -1821,6 +1838,47 @@ $idProdi = (int) $mahasiswaSidang['id_prodi'];
 private function penilaianTiDinamis($idSidangSkripsi, array $detail)
 {
     $db = \Config\Database::connect();
+
+    /*
+     * Ambil dokumen dari pengajuan_sidang berdasarkan ID skripsi sidang.
+     * Query sebelumnya memakai JOIN berantai dari sidang_skripsi sehingga
+     * data dokumen bisa tidak terbaca apabila detail JOIN tidak membawa
+     * relasi yang diharapkan. Ambil ID skripsi secara langsung dari sidang,
+     * lalu cari pengajuan terbarunya.
+     */
+    $sidangDokumen = $this->sidangSkripsiModel->find((int) $idSidangSkripsi);
+    $idSkripsiDokumen = (int) (
+        $detail['id_skripsi']
+        ?? $sidangDokumen['id_skripsi']
+        ?? 0
+    );
+
+    $dokumenMahasiswa = [
+        'file_draft_final' => null,
+        'file_form_bimbingan' => null,
+        'file_persyaratan_sidang' => null,
+    ];
+
+    if ($idSkripsiDokumen > 0 && $db->tableExists('pengajuan_sidang')) {
+        $pengajuanTerbaru = $db->table('pengajuan_sidang')
+            ->select('file_draft_final, file_form_bimbingan, file_persyaratan_sidang')
+            ->where('id_skripsi', $idSkripsiDokumen)
+            ->orderBy('tanggal_pengajuan', 'DESC')
+            ->orderBy('id', 'DESC')
+            ->get()
+            ->getRowArray();
+
+        if ($pengajuanTerbaru) {
+            $dokumenMahasiswa = array_merge(
+                $dokumenMahasiswa,
+                $pengajuanTerbaru
+            );
+        }
+    }
+
+    // Pastikan ketiga field tersedia pada data detail yang dikirim ke view.
+    $detail = array_merge($detail, $dokumenMahasiswa);
+
     $session = session()->get('user_session') ?? [];
     $roleLogin = strtolower((string) ($session['roles'][0] ?? ''));
     $idLogin = (int) ($session['id'] ?? 0);
@@ -2000,19 +2058,43 @@ private function penilaianTiDinamis($idSidangSkripsi, array $detail)
             $viewPenilaianTi = 'dosen/penilaian_ti/form_penguji';
         }
     } elseif (in_array($peran, ['Pembimbing Ilmu 1', 'Pembimbing Ilmu 2'], true)) {
-        $viewPenilaianTi = 'dosen/penilaian_ti/form_pembimbing_ilmu';
-    } else {
-        $viewPenilaianTi = match ($peran) {
-            'Pembimbing Agama' => 'dosen/penilaian_ti/form_pembimbing_agama',
-            'Klien' => 'dosen/penilaian_ti/form_klien',
-            default => throw new \RuntimeException('View penilaian untuk peran ' . $peran . ' belum tersedia.'),
-        };
+        // Pembimbing Ilmu menggunakan view khusus berdasarkan jenis tugas akhir.
+        // Ini memastikan Proyek Akhir memanggil view yang sedang dikerjakan:
+        // app/Views/dosen/ti_pembimbing_proyek/proyek.php
+        if ($slugJenisDipilih === 'skripsi') {
+            $viewPenilaianTi = 'dosen/ti_pembimbing_proyek/skripsi';
+        } elseif (in_array($slugJenisDipilih, ['proyek-akhir', 'proyek'], true)) {
+            $viewPenilaianTi = 'dosen/ti_pembimbing_proyek/proyek';
+        } elseif (in_array($slugJenisDipilih, ['publikasi', 'publikasi-ilmiah'], true)) {
+            $viewPenilaianTi = 'dosen/ti_pembimbing_proyek/publikasi';
+        } else {
+            // Jenis tugas akhir tambahan tetap memakai form pembimbing dinamis umum.
+            $viewPenilaianTi = 'dosen/penilaian_ti/form_pembimbing_ilmu';
+        }
+    } elseif ($peran === 'Klien') {
+        // Klien TI memakai view khusus berdasarkan jenis tugas akhir.
+        if (in_array($slugJenisDipilih, ['proyek-akhir', 'proyek'], true)) {
+            $viewPenilaianTi = 'dosen/ti_klien/proyek';
+        } else {
+            // Jenis tugas akhir lain tetap memakai form Klien umum.
+            $viewPenilaianTi = 'dosen/penilaian_ti/form_klien';
+        }
+    } elseif ($peran === 'Pembimbing Agama') {
+        // Struktur folder saat ini hanya menyediakan form Pembimbing Agama umum.
+        // Semua jenis tugas akhir diarahkan ke view yang benar-benar tersedia.
+        $viewPenilaianTi = 'dosen/penilaian_ti/form_pembimbing_agama';
     }
 
     return view($viewPenilaianTi, [
         'title' => 'Form Penilaian ' . ($jenisDipilih['nama_jenis_tugas_akhir'] ?? 'Tugas Akhir'),
         'dataAkun' => $akun,
         'detailSidangSkripsi' => $detail,
+        // Dikirim juga secara langsung agar view Pembimbing Agama dapat
+        // mengakses nama file tanpa bergantung pada struktur detail lainnya.
+        'file_draft_final' => $dokumenMahasiswa['file_draft_final'] ?? null,
+        'file_form_bimbingan' => $dokumenMahasiswa['file_form_bimbingan'] ?? null,
+        'file_persyaratan_sidang' => $dokumenMahasiswa['file_persyaratan_sidang'] ?? null,
+        'dokumenMahasiswa' => $dokumenMahasiswa,
         'peranPenilai' => $peran,
         'jenisRubrik' => $jenisDipilih['nama_jenis_tugas_akhir'],
         'idJenisTugasAkhir' => (int) $jenisDipilih['id_jenis_tugas_akhir'],

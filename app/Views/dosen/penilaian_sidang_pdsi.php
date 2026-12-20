@@ -93,6 +93,13 @@ foreach ($kelompokDinamis as $g) {
 .pn-btn-light{background:#fff;color:#34445b;border:1px solid #e2e8f0}
 .pn-btn-primary{background:#2454d6;color:#fff}
 .pn-empty{font-size:11px;color:#7b8796;padding:16px;text-align:center}
+.pn-document-grid{display:grid;grid-template-columns:1fr;gap:14px}
+.pn-document-item{border:1px solid var(--pn-border);border-radius:9px;overflow:hidden;background:#fff}
+.pn-document-title{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;background:#fbfdff;border-bottom:1px solid var(--pn-border);font-size:11px;color:var(--pn-text)}
+.pn-document-open{font-size:10px;color:#2454d6;text-decoration:none;white-space:nowrap}
+.pn-document-item iframe{display:block;width:100%;height:480px;border:0;background:#f8fafc}
+.pn-document-empty{min-height:100px;display:flex;align-items:center;justify-content:center;gap:8px;color:#7b8796;font-size:11px;background:#f8fafc}
+@media(max-width:767px){.pn-document-title{align-items:flex-start;flex-direction:column}.pn-document-item iframe{height:360px}}
 /* Warna label tingkat penilaian mengikuti warna deskripsi */
 
 .label-sangat-memuaskan {
@@ -387,6 +394,70 @@ foreach ($kelompokDinamis as $g) {
                 <?php else: ?>
                     <div class="pn-empty">Rentang predikat belum tersedia pada rubrik ini.</div>
                 <?php endif; ?>
+            </div>
+        </section>
+
+        <!-- Dokumen mahasiswa: ditampilkan setelah keterangan rentang predikat -->
+        <section class="pn-card pn-documents">
+            <div class="pn-card-head">
+                <div>
+                    <h2 class="pn-card-title">
+                        <i class="fas fa-file-pdf" style="color:#2454d6;margin-right:7px"></i>
+                        Dokumen Persyaratan Mahasiswa
+                    </h2>
+                    <div class="pn-card-sub">Dokumen yang diunggah mahasiswa untuk diperiksa dosen.</div>
+                </div>
+            </div>
+            <div class="pn-card-body">
+                <?php
+                    $dokumenMahasiswa = [
+                        [
+                            'label' => 'Draft Final Skripsi',
+                            'file' => $detail['file_draft_final'] ?? '',
+                            'folder' => 'folderDraftFinal',
+                        ],
+                        [
+                            'label' => 'Form Bimbingan Skripsi',
+                            'file' => $detail['file_form_bimbingan'] ?? '',
+                            'folder' => 'folderFormBimbingan',
+                        ],
+                        [
+                            'label' => 'Persyaratan Sidang',
+                            'file' => $detail['file_persyaratan_sidang'] ?? '',
+                            'folder' => 'folderPersyaratanSidang',
+                        ],
+                    ];
+                ?>
+
+                <div class="pn-document-grid">
+                    <?php foreach ($dokumenMahasiswa as $dokumen): ?>
+                        <div class="pn-document-item">
+                            <div class="pn-document-title">
+                                <strong><?= esc($dokumen['label']) ?></strong>
+                                <?php if (!empty($dokumen['file'])): ?>
+                                    <a class="pn-document-open"
+                                       href="<?= base_url($dokumen['folder'] . '/' . rawurlencode(basename((string) $dokumen['file']))) ?>"
+                                       target="_blank" rel="noopener">
+                                        <i class="fas fa-external-link-alt"></i> Buka file
+                                    </a>
+                                <?php endif; ?>
+                            </div>
+
+                            <?php if (!empty($dokumen['file'])): ?>
+                                <iframe
+                                    src="<?= base_url($dokumen['folder'] . '/' . rawurlencode(basename((string) $dokumen['file']))) ?>"
+                                    title="<?= esc($dokumen['label']) ?>"
+                                    loading="lazy">
+                                </iframe>
+                            <?php else: ?>
+                                <div class="pn-document-empty">
+                                    <i class="fas fa-file-excel"></i>
+                                    <span>Dokumen belum diunggah mahasiswa.</span>
+                                </div>
+                            <?php endif; ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
             </div>
         </section>
 

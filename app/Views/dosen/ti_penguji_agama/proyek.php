@@ -88,6 +88,17 @@ $infoFields = [
 .pembimbing-proyek-ti .btn-primary{background:#244fce;border-color:#244fce}
 .pembimbing-proyek-ti .btn-primary:hover{background:#1d43b4;border-color:#1d43b4}
 @media(max-width:767px){.pembimbing-proyek-ti .rubric-content{grid-template-columns:1fr;margin-right:0}.pembimbing-proyek-ti .rubric-input{position:static;justify-content:flex-end;margin-top:7px}.pembimbing-proyek-ti .bottom-actions{width:100%}.pembimbing-proyek-ti .bottom-actions .btn{flex:1}}
+
+.pembimbing-proyek-ti .dokumen-mahasiswa{border:1px solid #e7ebf1;border-radius:10px;box-shadow:0 2px 8px rgba(25,45,75,.035);overflow:hidden}
+.pembimbing-proyek-ti .dokumen-mahasiswa .card-header{background:#fff;border-bottom:1px solid #edf0f4;font-weight:700;color:#26364d}
+.pembimbing-proyek-ti .dokumen-grid{padding:12px 14px;display:grid;grid-template-columns:1fr;gap:12px}
+.pembimbing-proyek-ti .dokumen-item{border:1px solid #e7ebf1;border-radius:8px;overflow:hidden;background:#fff}
+.pembimbing-proyek-ti .dokumen-item-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;background:#fbfcfe;border-bottom:1px solid #edf0f4;font-size:11px;color:#344054}
+.pembimbing-proyek-ti .dokumen-item-head a{font-size:10px;color:#2762ae;text-decoration:none;white-space:nowrap}
+.pembimbing-proyek-ti .dokumen-item iframe{display:block;width:100%;height:430px;border:0;background:#f8fafc}
+.pembimbing-proyek-ti .dokumen-kosong{height:110px;display:flex;align-items:center;justify-content:center;gap:8px;color:#8792a2;font-size:11px;background:#fbfcfe}
+@media(max-width:767px){.pembimbing-proyek-ti .dokumen-item iframe{height:300px}}
+
 </style>
 
 <div class="pembimbing-proyek-ti">
@@ -275,6 +286,62 @@ $infoFields = [
             <?php else: ?>
                 <small>Rentang predikat belum diatur oleh Kaprodi.</small>
             <?php endif; ?>
+        </div>
+    </div>
+
+
+    <!-- Preview dokumen mahasiswa -->
+    <div class="card dokumen-mahasiswa mb-3">
+        <div class="card-header py-3">
+            <i class="fas fa-file-pdf text-primary mr-2"></i>
+            Dokumen Persyaratan Mahasiswa
+            <div class="text-muted mt-1" style="font-size:10px;font-weight:400">Dokumen yang diunggah mahasiswa untuk diperiksa dosen.</div>
+        </div>
+        <?php
+            $dokumenMahasiswa = [
+                [
+                    'label' => 'Draft Final Skripsi',
+                    'file' => $detail['file_draft_final'] ?? '',
+                    'folder' => 'folderDraftFinal',
+                ],
+                [
+                    'label' => 'Form Bimbingan Skripsi',
+                    'file' => $detail['file_form_bimbingan'] ?? '',
+                    'folder' => 'folderFormBimbingan',
+                ],
+                [
+                    'label' => 'Persyaratan Sidang',
+                    'file' => $detail['file_persyaratan_sidang'] ?? '',
+                    'folder' => 'folderPersyaratanSidang',
+                ],
+            ];
+        ?>
+        <div class="dokumen-grid">
+            <?php foreach ($dokumenMahasiswa as $dokumen): ?>
+                <?php
+                    $urlDokumen = !empty($dokumen['file'])
+                        ? base_url($dokumen['folder'] . '/' . rawurlencode(basename((string) $dokumen['file'])))
+                        : '';
+                ?>
+                <div class="dokumen-item">
+                    <div class="dokumen-item-head">
+                        <strong><?= esc($dokumen['label']) ?></strong>
+                        <?php if ($urlDokumen): ?>
+                            <a href="<?= esc($urlDokumen) ?>" target="_blank" rel="noopener">
+                                <i class="fas fa-external-link-alt"></i> Buka file
+                            </a>
+                        <?php endif; ?>
+                    </div>
+                    <?php if ($urlDokumen): ?>
+                        <iframe src="<?= esc($urlDokumen) ?>" title="<?= esc($dokumen['label']) ?>" loading="lazy"></iframe>
+                    <?php else: ?>
+                        <div class="dokumen-kosong">
+                            <i class="fas fa-file-excel"></i>
+                            <span>Dokumen belum diunggah mahasiswa.</span>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            <?php endforeach; ?>
         </div>
     </div>
 

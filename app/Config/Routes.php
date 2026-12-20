@@ -297,6 +297,12 @@ $routes->get(
     'Kaprodi::detailSidangSkripsi/$1'
 );
 
+// Halaman daftar penilaian sidang
+$routes->get(
+    'kaprodi/penilaian-sidang',
+    'Kaprodi::penilaianSidang'
+);
+
 
 // Halaman daftar mata kuliah
 $routes->get('Kaprodi/mataKuliah', 'Kaprodi::mataKuliah');

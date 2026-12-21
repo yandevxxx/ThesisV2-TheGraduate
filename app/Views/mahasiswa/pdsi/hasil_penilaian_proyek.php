@@ -261,7 +261,7 @@ $cariNilaiKelompok = static function (array $daftar, string $key) use ($kelompok
 .hasil-penilaian-proyek-pdsi .hpd-table-heading span{color:#778291;font-size:8px}
 .hasil-penilaian-proyek-pdsi .hpd-score-table{color:#4d5968;font-size:8px}
 .hasil-penilaian-proyek-pdsi .hpd-score-table thead th{color:#657181;font-weight:700;border-top:0;border-bottom:1px solid #edf0f4;padding:9px 12px;white-space:nowrap}
-.hasil-penilaian-proyek-pdsi .hpd-score-table tbody td{padding:9px 12px;border-top:1px solid #edf0f4;vertical-align:middle}
+.hasil-penilaian-proyek-pdsi .hpd-score-table tbody td{font-size:11px;padding:9px 12px;border-top:1px solid #edf0f4;vertical-align:middle}
 .hasil-penilaian-proyek-pdsi .hpd-score-table tfoot th{color:#273445;background:#f8fafc;border-top:1px solid #e7ecf1;padding:10px 12px;font-weight:800;white-space:nowrap}
 .hasil-penilaian-proyek-pdsi .hpd-score-table .hpd-average,.hasil-penilaian-proyek-pdsi .hpd-score-table .hpd-total-value{color:#285bd5;font-weight:800}
 .hasil-penilaian-proyek-pdsi .hpd-result-note{margin-top:12px;padding:12px 14px;text-align:center;background:#fff;border:1px solid #e5eaf0;border-radius:9px;color:#3f4a58;font-size:9px}

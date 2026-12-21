@@ -452,6 +452,7 @@ $jumlahPenilaiTerisi = count(array_filter(
     padding: 9px 12px;
 }
 .hasil-penilaian-ti .hp-score-table tbody td {
+    font-size: 11px;
     padding: 9px 12px;
     border-top: 1px solid #edf0f4;
     vertical-align: middle;

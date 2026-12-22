@@ -332,6 +332,19 @@ foreach ($kelompokPenilai as $item) {
     justify-content: center;
     color: #778291;
 }
+
+/* Ukuran huruf seragam: seluruh isi 15px dan heading 18px. */
+.hasil-penilaian-publikasi-ti,
+.hasil-penilaian-publikasi-ti * {
+    font-size: 15px !important;
+}
+
+.hasil-penilaian-publikasi-ti h1,
+.hasil-penilaian-publikasi-ti h2,
+.hasil-penilaian-publikasi-ti h3,
+.hasil-penilaian-publikasi-ti .hsp-score-table thead th {
+    font-size: 18px !important;
+}
 </style>
 
 <?= $this->endSection(); ?>

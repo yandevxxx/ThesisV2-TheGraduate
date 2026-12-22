@@ -503,6 +503,20 @@ $jumlahPenilaiTerisi = count(array_filter(
     .hasil-penilaian-ti .hp-table-heading { align-items: flex-start; flex-direction: column; }
     .hasil-penilaian-ti .hp-score-table { min-width: 480px; }
 }
+
+/* Ukuran huruf seragam: seluruh isi 15px dan judul 18px. */
+.hasil-penilaian-ti,
+.hasil-penilaian-ti * {
+    font-size: 15px !important;
+}
+
+.hasil-penilaian-ti h1,
+.hasil-penilaian-ti h2,
+.hasil-penilaian-ti h3,
+.hasil-penilaian-ti .hp-score-table thead th {
+    font-size: 18px !important;
+}
+
 </style>
 
 <?= $this->endSection(); ?>

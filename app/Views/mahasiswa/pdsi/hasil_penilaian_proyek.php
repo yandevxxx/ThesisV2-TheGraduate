@@ -287,6 +287,19 @@ $cariNilaiKelompok = static function (array $daftar, string $key) use ($kelompok
     font-size: 18px;
     font-weight: 800;
 }
+/* Ukuran huruf seragam: isi 15px dan seluruh judul 18px. */
+.hasil-penilaian-proyek-pdsi,
+.hasil-penilaian-proyek-pdsi * {
+    font-size: 15px !important;
+}
+
+.hasil-penilaian-proyek-pdsi h1,
+.hasil-penilaian-proyek-pdsi h2,
+.hasil-penilaian-proyek-pdsi h3,
+.hasil-penilaian-proyek-pdsi .hpd-score-table thead th {
+    font-size: 18px !important;
+}
+
 </style>
 
 <?= $this->endSection(); ?>

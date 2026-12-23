@@ -54,8 +54,8 @@ final class DashboardSchemaCheckRemovalTest extends CIUnitTestCase
 
     public function testRegisteredWisudaNpmsTidakDiubahPadaPerubahanIni(): void
     {
-        // Di luar cakupan: fungsi ini masih punya fallback data contoh yang diandalkan
-        // MahasiswaTerplotAccessTest, sehingga pengecekan tabelnya sengaja dipertahankan.
+        // Pengecekan tabel dipertahankan: tanpa tabel pendaftaran_wisuda fungsi ini
+        // mengembalikan daftar kosong (BUG-07: fallback NPM contoh sudah dihapus).
         $body = $this->methodSource(Graduate::class, 'getRegisteredWisudaNpms');
 
         $this->assertStringContainsString("tableExists('pendaftaran_wisuda')", $body);

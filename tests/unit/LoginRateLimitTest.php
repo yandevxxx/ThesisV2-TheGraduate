@@ -23,9 +23,25 @@ final class LoginRateLimitTest extends CIUnitTestCase
     private const TEST_USER     = 'uji_login_palsu';
     private const TEST_PASSWORD = 'PasswordUji!9x7Qz';
 
+    /**
+     * BUG-06: DOMParser bawaan CodeIgniter 4.1.9 memanggil mb_convert_encoding(..., 'HTML-ENTITIES')
+     * yang deprecated sejak PHP 8.2, sehingga setiap respons HTML pada feature test berubah menjadi
+     * ErrorException. Hanya deprecation dari berkas vendor itu yang diabaikan; error lain tetap
+     * diteruskan ke handler sebelumnya. Hapus bila framework sudah diperbarui.
+     */
     protected function setUp(): void
 {
     parent::setUp();
+
+    $previous = null;
+    $previous = set_error_handler(static function (int $severity, string $message, string $file = '', int $line = 0) use (&$previous) {
+        $path = str_replace('\\', '/', $file);
+        if ($severity === E_DEPRECATED && substr($path, -strlen('system/Test/DOMParser.php')) === 'system/Test/DOMParser.php') {
+            return true;
+        }
+
+        return $previous !== null ? $previous($severity, $message, $file, $line) : false;
+    });
 
     // Pakai database lokal (MySQL) alih-alih grup 'tests' (SQLite3, kosong).
     config('Database')->defaultGroup = 'default';
@@ -35,6 +51,7 @@ final class LoginRateLimitTest extends CIUnitTestCase
 
     protected function tearDown(): void
     {
+        restore_error_handler();
         cache()->clean();
         Services::resetSingle('authLdap');
         (new AuthLogModel())->where('username', self::TEST_USER)->delete();

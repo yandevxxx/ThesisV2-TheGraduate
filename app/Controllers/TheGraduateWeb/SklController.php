@@ -22,10 +22,16 @@ use App\Models\ProgramStudiModel;
  * Mengelola:
  * - Persyaratan SKL dinamis (CRUD, aktivasi, reorder oleh tendik/admin)
  * - Pengajuan dan upload berkas persyaratan oleh mahasiswa
- * - Verifikasi kelayakan SKL oleh tendik/admin/fakultas
+ * - Verifikasi kelayakan SKL oleh tendik/admin (fakultas hanya melihat)
  */
 class SklController extends BaseController
 {
+    /** Peran yang boleh melihat data pengelolaan SKL. */
+    public const ROLE_LIHAT = ['tendik', 'staf', 'admin', 'fakultas'];
+
+    /** BUG-10: peran yang boleh mengubah pengajuan maupun persyaratan SKL. */
+    public const ROLE_UBAH = ['tendik', 'staf', 'admin'];
+
     protected PersyaratanSklModel $persyaratanModel;
     protected PengajuanSklModel $pengajuanModel;
     protected BerkasPengajuanSklModel $berkasModel;
@@ -38,9 +44,10 @@ class SklController extends BaseController
     }
 
     /**
-     * Memastikan hanya tendik/staf/admin/fakultas yang dapat mengelola SKL & persyaratannya.
+     * Memastikan pengguna memiliki salah satu peran pengelola SKL. Bawaannya hanya Staf
+     * (ROLE_UBAH); aksi yang hanya membaca dapat memakai ROLE_LIHAT agar Fakultas ikut.
      */
-    private function ensureManager(): ?array
+    private function ensureManager(array $peran = self::ROLE_UBAH): ?array
     {
         $userData = session()->get('user_session');
 
@@ -53,7 +60,7 @@ class SklController extends BaseController
             return null;
         }
 
-        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'fakultas'])) {
+        if (! AccessControl::hasAnyRole($roles, $peran)) {
             return null;
         }
 
@@ -816,7 +823,7 @@ class SklController extends BaseController
      */
     public function downloadTemplateSkl($id = null, $format = null)
     {
-        $auth = $this->ensureManager();
+        $auth = $this->ensureManager(self::ROLE_LIHAT);
         if ($auth === null) {
             $roles = session()->get('user_session') ? PortalRouter::normalizeRoles(session()->get('user_session')) : [];
             return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);

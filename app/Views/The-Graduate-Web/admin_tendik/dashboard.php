@@ -17,7 +17,7 @@ if (isset($jumlahBelumDaftar)) {
         $pendaftaranModel = new \App\Models\PendaftaranWisudaModel();
         $registeredNpms   = $pendaftaranModel->getRegisteredNpms();
     } catch (\Throwable $e) {
-        $registeredNpms = ['2021010001', '2021010002', '2021010003', '2021010004', '2021010005', '2021010006'];
+        $registeredNpms = [];
     }
     $semuaTerplot   = $terplotModel->orderBy('nama', 'ASC')->findAll();
     $daftarBelumDaftar = [];

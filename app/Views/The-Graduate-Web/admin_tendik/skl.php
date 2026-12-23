@@ -60,6 +60,8 @@ $statusBadges = [
 ];
 $activeTab = $activeTab ?? (($_GET['tab'] ?? '') === 'kelola' ? 'kelola' : 'mahasiswa');
 $isKelola  = ($activeTab === 'kelola');
+// BUG-10: Fakultas hanya melihat; aksi pengelolaan SKL khusus Staf/Tendik/Admin.
+$canKelolaSkl = \App\Libraries\AccessControl::hasAnyRole($role ?? [], \App\Controllers\TheGraduateWeb\SklController::ROLE_UBAH);
 ?>
 
 <?php if ($flashText !== '') : ?>
@@ -85,11 +87,13 @@ $isKelola  = ($activeTab === 'kelola');
                 <h6 class="m-0 font-weight-bold text-primary"><i class="fas fa-tasks mr-2"></i>Master Persyaratan Pengambilan SKL</h6>
                 <small class="text-muted">Kelola daftar dokumen yang wajib maupun opsional diunggah mahasiswa untuk memperoleh Surat Keterangan Lulus.</small>
             </div>
+            <?php if ($canKelolaSkl): ?>
             <div>
                 <button type="button" class="btn btn-sm btn-primary shadow-sm" data-toggle="modal" data-target="#modalTambahPersyaratan">
                     <i class="fas fa-plus fa-sm mr-1"></i> Tambah Persyaratan SKL
                 </button>
             </div>
+            <?php endif; ?>
         </div>
         <div class="card-body">
 
@@ -103,9 +107,11 @@ $isKelola  = ($activeTab === 'kelola');
                         <input type="text" id="cariPersyaratanSkl" class="form-control" placeholder="Cari nama atau keterangan...">
                     </div>
                 </div>
+                <?php if ($canKelolaSkl): ?>
                 <div class="col-md-6 text-md-right mt-2 mt-md-0 small text-muted">
                     <i class="fas fa-info-circle mr-1 text-primary"></i> Klik tombol status untuk mengaktifkan / menonaktifkan persyaratan.
                 </div>
+                <?php endif; ?>
             </div>
 
             <div class="table-responsive">
@@ -160,14 +166,21 @@ $isKelola  = ($activeTab === 'kelola');
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-center align-middle">
+                                        <?php if (! $canKelolaSkl): ?>
+                                        <span class="badge badge-<?= $isAktif ? 'success' : 'secondary' ?> px-2 py-1"><?= $isAktif ? 'Aktif' : 'Nonaktif' ?></span>
+                                        <?php else: ?>
                                         <form method="post" action="<?= base_url('graduate/persyaratanSklToggleStatus/' . $idSyarat) ?>" class="d-inline">
                                             <?= csrf_field() ?>
                                             <button type="submit" class="btn btn-sm btn-<?= $isAktif ? 'success' : 'secondary' ?> py-1 px-2" style="font-size: 0.75rem;" data-toggle="tooltip" title="Klik untuk <?= $isAktif ? 'nonaktifkan' : 'aktifkan' ?> syarat">
                                                 <i class="fas fa-<?= $isAktif ? 'check-circle' : 'times-circle' ?> mr-1"></i><?= $isAktif ? 'Aktif' : 'Nonaktif' ?>
                                             </button>
                                         </form>
+                                        <?php endif; ?>
                                     </td>
                                     <td class="text-center align-middle text-nowrap">
+                                        <?php if (! $canKelolaSkl): ?>
+                                        <span class="text-muted">-</span>
+                                        <?php else: ?>
                                         <div class="btn-group btn-group-sm" role="group">
                                             <!-- Tombol Edit -->
                                             <button type="button" class="btn btn-warning btn-edit-syarat"
@@ -193,6 +206,7 @@ $isKelola  = ($activeTab === 'kelola');
                                                 <i class="fas fa-trash fa-fw"></i>
                                             </button>
                                         </div>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
@@ -353,7 +367,18 @@ $isKelola  = ($activeTab === 'kelola');
                                         </td>
                                         <!-- Kolom Aksi Verifikasi -->
                                         <td class="align-middle text-nowrap">
-                                            <?php if ($statusKey === 'menunggu'): ?>
+                                            <?php if (! $canKelolaSkl): ?>
+                                                <?php if ($statusKey === 'disetujui' && !empty($p['file_skl'])): ?>
+                                                    <a href="<?= base_url('graduate/skl_download_resmi/' . $pengajuanId) ?>"
+                                                       class="btn btn-outline-success btn-sm font-weight-bold shadow-sm"
+                                                       target="_blank"
+                                                       title="Lihat / download file SKL resmi yang telah dikirim">
+                                                        <i class="fas fa-file-pdf mr-1"></i> SKL
+                                                    </a>
+                                                <?php else: ?>
+                                                    <span class="text-muted">-</span>
+                                                <?php endif; ?>
+                                            <?php elseif ($statusKey === 'menunggu'): ?>
                                                 <button type="button" class="btn btn-info btn-sm shadow-sm font-weight-bold btn-proses-skl"
                                                         data-toggle="modal"
                                                         data-target="#modalProsesSkl"

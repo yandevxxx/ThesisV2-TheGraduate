@@ -927,14 +927,13 @@ class Graduate extends BaseController
      */
     public function getRegisteredWisudaNpms(?string $semester = null): array
     {
-        $registered  = [];
-        $tableExists = false;
+        $registered = [];
 
+        // BUG-07: tanpa tabel pendaftaran_wisuda hasilnya kosong, bukan NPM contoh.
         try {
             $db = \Config\Database::connect();
             if ($db->tableExists('pendaftaran_wisuda')) {
-                $tableExists = true;
-                $builder     = $db->table('pendaftaran_wisuda')->select('npm');
+                $builder = $db->table('pendaftaran_wisuda')->select('npm');
                 $builder->where('status_verifikasi !=', 'DRAFT');
                 if ($semester !== null && $semester !== '' && $semester !== 'SEMUA') {
                     $hasKodeSemester = in_array('kode_semester', $db->getFieldNames('pendaftaran_wisuda'), true);
@@ -947,11 +946,6 @@ class Graduate extends BaseController
             }
         } catch (\Throwable $e) {
             $registered = [];
-        }
-
-        // Mock fallback hanya digunakan jika tabel pendaftaran_wisuda belum ada di database
-        if (! $tableExists) {
-            $registered = ['2021010001', '2021010002', '2021010003', '2021010004', '2021010005', '2021010006'];
         }
 
         return $registered;

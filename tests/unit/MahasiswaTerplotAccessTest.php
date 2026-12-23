@@ -272,16 +272,48 @@ final class MahasiswaTerplotAccessTest extends CIUnitTestCase
         $this->assertFalse(AccessControl::canAccess('Graduate', 'skYudisiumUpdateStatus', ['kaprodi']));
     }
 
-    public function testGraduateRegisteredWisudaNpmsReturnsArray()
+    /** BUG-07: tanpa tabel pendaftaran_wisuda tidak ada NPM contoh yang dikembalikan. */
+    public function testGraduateRegisteredWisudaNpmsKosongTanpaTabelPendaftaran()
     {
-        $controller = new \App\Controllers\TheGraduateWeb\Graduate();
-        $registered = $controller->getRegisteredWisudaNpms();
+        $forge = \Config\Database::forge();
+        $forge->dropTable('pendaftaran_wisuda', true);
+        \Config\Database::connect()->resetDataCache();
 
-        $this->assertIsArray($registered);
-        $this->assertNotEmpty($registered);
-        // Memastikan minimal terdaftar sample mahasiswa pendaftaran wisuda
-        $this->assertContains('2021010001', $registered);
-        $this->assertContains('2021010006', $registered);
+        $registered = (new \App\Controllers\TheGraduateWeb\Graduate())->getRegisteredWisudaNpms();
+
+        $this->assertSame([], $registered);
+    }
+
+    /** BUG-07: hanya pendaftaran non-DRAFT dari tabel yang dihitung, sesuai filter semester. */
+    public function testGraduateRegisteredWisudaNpmsMembacaTabelPendaftaran()
+    {
+        $forge = \Config\Database::forge();
+        $forge->dropTable('pendaftaran_wisuda', true);
+        $forge->addField([
+            'id'                => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
+            'npm'               => ['type' => 'VARCHAR', 'constraint' => 20],
+            'kode_semester'     => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => true],
+            'status_verifikasi' => ['type' => 'VARCHAR', 'constraint' => 20, 'null' => true],
+        ]);
+        $forge->addKey('id', true);
+        $forge->createTable('pendaftaran_wisuda', true);
+
+        $db = \Config\Database::connect();
+        $db->resetDataCache();
+        $db->table('pendaftaran_wisuda')->insertBatch([
+            ['npm' => '2099000701', 'kode_semester' => '2026-1', 'status_verifikasi' => 'MENUNGGU'],
+            ['npm' => '2099000702', 'kode_semester' => '2026-2', 'status_verifikasi' => 'DISETUJUI'],
+            ['npm' => '2099000703', 'kode_semester' => '2026-2', 'status_verifikasi' => 'DRAFT'],
+        ]);
+
+        try {
+            $controller = new \App\Controllers\TheGraduateWeb\Graduate();
+            $this->assertSame(['2099000701', '2099000702'], $controller->getRegisteredWisudaNpms());
+            $this->assertSame(['2099000702'], $controller->getRegisteredWisudaNpms('2026-2'));
+        } finally {
+            $forge->dropTable('pendaftaran_wisuda', true);
+            $db->resetDataCache();
+        }
     }
 
     public function testUnregisteredWisudaStudentsCalculation()

@@ -24,7 +24,7 @@ class ContentSecurityPolicy extends BaseConfig
      *
      * @var bool
      */
-    public $reportOnly = true;
+    public $reportOnly = false;
 
     /**
      * Specifies a URL where a browser will send reports

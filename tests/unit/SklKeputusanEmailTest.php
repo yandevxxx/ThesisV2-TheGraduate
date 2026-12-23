@@ -236,6 +236,39 @@ final class SklKeputusanEmailTest extends CIUnitTestCase
         $this->assertSame('ditolak', $row['status']);
     }
 
+    /** BUG-10: Fakultas hanya melihat; aksi yang mengubah SKL ditolak 403 dan data tidak berubah. */
+    public function testFakultasTidakDapatMengubahPengajuanMaupunPersyaratanSkl(): void
+    {
+        $id = $this->insertPengajuan('mhs.fakultas@gmail.com');
+        $captured = $this->mockEmailService(true);
+        session()->set('user_session', ['id' => 11, 'akun_id' => 11, 'nama' => 'Fakultas', 'roles' => ['fakultas']]);
+
+        $aksi = [
+            'verifikasi'              => ['id' => $id, 'status' => 'ditolak', 'catatan' => 'Uji Fakultas'],
+            'ubahKeProses'            => ['id' => $id],
+            'kirimSkl'                => ['id' => $id],
+            'storePersyaratan'        => ['nama' => 'Syarat Uji'],
+            'updatePersyaratan'       => ['id' => 1, 'nama' => 'Syarat Uji'],
+            'deletePersyaratan'       => ['id' => 1],
+            'toggleStatusPersyaratan' => ['id' => 1],
+        ];
+        foreach ($aksi as $method => $post) {
+            $this->assertSame(403, $this->controller($post)->{$method}()->getStatusCode(), $method . ' harus ditolak untuk Fakultas');
+        }
+
+        $row = \Config\Database::connect()->table('pengajuan_skl')->where('id', $id)->get()->getRowArray();
+        $this->assertSame('menunggu', $row['status']);
+        $this->assertSame(0, $captured->sendCount);
+
+        // Aturan RBAC selaras: Fakultas tetap boleh melihat, tetapi tidak mengubah.
+        foreach (['sklverifikasi', 'sklproses', 'sklkirim', 'persyaratansklstore', 'persyaratanskldelete'] as $method) {
+            $this->assertFalse(\App\Libraries\AccessControl::canAccess('Graduate', $method, ['fakultas']), $method);
+            $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', $method, ['tendik']), $method);
+        }
+        $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'skl_mahasiswa', ['fakultas']));
+        $this->assertTrue(\App\Libraries\AccessControl::canAccess('Graduate', 'skldownloadtemplate', ['fakultas']));
+    }
+
     private function insertPengajuan(string $email): int
     {
         $db = \Config\Database::connect();

@@ -294,4 +294,26 @@ final class InputValidationAndXssTest extends CIUnitTestCase
             @unlink($tmpPath);
         }
     }
+
+    /**
+     * BUG-11: berkas sementara yang sudah tidak dapat dibaca (mis. dihapus antivirus)
+     * harus ditolak dengan pesan validasi, bukan memicu kesalahan sistem.
+     */
+    public function testValidateUploadedFileMenolakBerkasYangTidakDapatDibaca(): void
+    {
+        $hilang = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'grad_test_hilang_' . uniqid('', true) . '.tmp';
+        $this->assertFileDoesNotExist($hilang);
+
+        $file = new class($hilang, 'transkrip.pdf') extends \CodeIgniter\HTTP\Files\UploadedFile {
+            public function isValid(): bool
+            {
+                return true;
+            }
+        };
+
+        $res = GraduateInputValidator::validateUploadedFile($file, ['pdf'], 2048, 'Transkrip');
+
+        $this->assertFalse($res['valid']);
+        $this->assertSame('Transkrip tidak dapat dibaca. Pastikan berkas tidak rusak lalu unggah ulang.', $res['error']);
+    }
 }

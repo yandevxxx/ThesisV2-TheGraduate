@@ -526,7 +526,8 @@ class PendaftaranWisudaController extends BaseController
                 'nama'              => (string) ($userData['nama'] ?? 'Mahasiswa'),
                 'email'             => (string) ($userData['email'] ?? null),
                 'prodi'             => $prodiDraft,
-                'kode_semester'     => $semAktif['kode'] ?? '2026-2',
+                // Ikuti semester terplot mahasiswa (sama seperti saat biodata dikirim); semester aktif hanya cadangan.
+                'kode_semester'     => ! empty($terplot['kode_semester']) ? $terplot['kode_semester'] : ($semAktif['kode'] ?? '2026-2'),
                 'tanggal_lulus'     => $terplot['tanggal_sk_yudisium'] ?? null,
                 'status_biodata'    => 'DRAFT',
                 'status_berkas'     => 'DRAFT',

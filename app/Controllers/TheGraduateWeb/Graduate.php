@@ -223,12 +223,15 @@ class Graduate extends BaseController
         }
 
         // Akun yang tidak terhubung ke tabel dosen tidak mendapat data siapa pun.
-        $dosen = BimbinganDosen::dosenPengguna($userData);
+        $dosen  = BimbinganDosen::dosenPengguna($userData);
+        $daftar = $dosen !== null ? BimbinganDosen::daftar((string) $dosen['nama'], $peran, $selectedSemester) : [];
 
         return $this->dashboard('dosen', 'Mahasiswa Bimbingan', [
             'dosen'            => $dosen,
             'jumlah'           => $dosen !== null ? BimbinganDosen::hitung((string) $dosen['nama'], $selectedSemester) : [],
-            'daftar'           => $dosen !== null ? BimbinganDosen::daftar((string) $dosen['nama'], $peran, $selectedSemester) : [],
+            'daftar'           => $daftar,
+            // B-71/72, B-74/75: berkas mahasiswa yang diunggah Staf.
+            'petaBerkas'       => \App\Libraries\BerkasMahasiswa::peta(array_column($daftar, 'npm')),
             'peranAktif'       => $peran,
             'daftarSemester'   => $daftarSemester,
             'selectedSemester' => $selectedSemester,

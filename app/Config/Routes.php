@@ -115,7 +115,11 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('semesterDelete', 'SemesterController::delete');
 
     // Menu halaman & modul operasional The Graduate
-    $routes->get('berkas', 'Graduate::berkas');
+    // B-70 s.d. B-76: berkas mahasiswa terplot (unggah Staf; lihat/unduh Staf & Dosen).
+    $routes->get('berkas', 'BerkasMahasiswaController::index');
+    $routes->post('berkas/unggah', 'BerkasMahasiswaController::unggah');
+    $routes->get('berkas/lihat/(:segment)/(:segment)', 'BerkasMahasiswaController::lihat/$1/$2');
+    $routes->get('berkas/unduh/(:segment)/(:segment)', 'BerkasMahasiswaController::unduh/$1/$2');
     $routes->get('calon_wisudawan', 'Graduate::calon_wisudawan');
     $routes->post('calon_wisudawan/approve/(:num)', 'PendaftaranWisudaController::approveWisudawan/$1');
     $routes->post('calon_wisudawan/batal/(:num)', 'PendaftaranWisudaController::batalWisudawan/$1');

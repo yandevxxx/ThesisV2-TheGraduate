@@ -3,156 +3,110 @@
 <?= $this->section("content"); ?>
 
 <!-- Begin of Content -->
-
 <?php
+use App\Libraries\BerkasMahasiswa;
+use App\Models\SemesterGraduateModel;
+
 /*
- * Data dummy sementara (tahap front-end).
- * Sumber data dari database menyusul.
- *
- * Status per mahasiswa:
- *   berkas[...]  = true (sudah diunggah / warna) | false (belum / outline abu)
- *   Kolom Upload tidak memuat SKL (sesuai ketentuan).
+ * B-70 s.d. B-76 - Berkas mahasiswa terplot (SK Yudisium).
+ * Tombol berwarna = sudah tersedia (klik untuk melihat, ikon unduh untuk mengunduh); abu-abu = belum tersedia.
+ * SKL diambil dari SKL resmi yang dikirim lewat SKL Kelola, jadi tidak diunggah di sini.
  */
-$mahasiswaBerkas = [
-    [
-        'npm'    => '2021010001',
-        'nama'   => 'Ahmad Fauzi',
-        'berkas' => ['berita_acara' => true, 'undangan' => true, 'surat_tugas' => true, 'skl' => false, 'surat_tugas_penguji' => false],
-    ],
-    [
-        'npm'    => '2021010002',
-        'nama'   => 'Siti Rahmawati',
-        'berkas' => ['berita_acara' => true, 'undangan' => true, 'surat_tugas' => false, 'skl' => false, 'surat_tugas_penguji' => false],
-    ],
-    [
-        'npm'    => '2021010003',
-        'nama'   => 'Rizky Pratama',
-        'berkas' => ['berita_acara' => true, 'undangan' => true, 'surat_tugas' => true, 'skl' => true, 'surat_tugas_penguji' => true],
-    ],
-    [
-        'npm'    => '2021010004',
-        'nama'   => 'Dinda Permata',
-        'berkas' => ['berita_acara' => true, 'undangan' => false, 'surat_tugas' => true, 'skl' => true, 'surat_tugas_penguji' => true],
-    ],
-    [
-        'npm'    => '2021010005',
-        'nama'   => 'Bagus Setiawan',
-        'berkas' => ['berita_acara' => false, 'undangan' => false, 'surat_tugas' => false, 'skl' => false, 'surat_tugas_penguji' => false],
-    ],
-    [
-        'npm'    => '2021010006',
-        'nama'   => 'Nadia Aulia',
-        'berkas' => ['berita_acara' => true, 'undangan' => true, 'surat_tugas' => true, 'skl' => true, 'surat_tugas_penguji' => false],
-    ],
-];
-
-// Label + warna button per jenis dokumen (kolom Berkas)
-$dokumenBerkas = [
-    'berita_acara'       => ['label' => 'Berita Acara',       'color' => 'success'],
-    'undangan'           => ['label' => 'Undangan',           'color' => 'primary'],
-    'surat_tugas'        => ['label' => 'Surat Tugas',        'color' => 'info'],
-    'skl'                => ['label' => 'SKL',                'color' => 'warning'],
-    'surat_tugas_penguji' => ['label' => 'Surat Tugas Penguji', 'color' => 'danger'],
-];
-
-// Dokumen pada dropdown Upload (SKL tidak termasuk)
-$dokumenUpload = ['berita_acara', 'undangan', 'surat_tugas', 'surat_tugas_penguji'];
-
-// Pencarian mahasiswa (opsional, lewat query string)
-// Kata kunci dicocokkan dengan NPM atau nama (tidak case-sensitive)
-$kataCari = trim($_GET['cari'] ?? '');
-if ($kataCari !== '') {
-    $mahasiswaBerkas = array_values(array_filter($mahasiswaBerkas, function ($m) use ($kataCari) {
-        return stripos($m['npm'], $kataCari) !== false || stripos($m['nama'], $kataCari) !== false;
-    }));
-}
-
-$tahunAkademikAktif = $_GET['tahunAkademik'] ?? 'Ganjil 2025/2026';
-$daftarTahunAkademik = ['Ganjil 2025/2026', 'Genap 2025/2026', 'Ganjil 2024/2025', 'Genap 2024/2025'];
+$mahasiswa        = $mahasiswa ?? [];
+$petaBerkas       = $petaBerkas ?? [];
+$daftarSemester   = $daftarSemester ?? [];
+$selectedSemester = (string) ($selectedSemester ?? 'SEMUA');
+$kataCari         = (string) ($kataCari ?? '');
+$maksMb           = BerkasMahasiswa::MAKS_KB / 1024;
 ?>
 
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
-    <h1 class="h3 mb-0 text-gray-800">Berkas</h1>
+    <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-folder-open text-primary mr-2"></i>Berkas Mahasiswa</h1>
 </div>
 
 <div class="card shadow mb-4">
-    <div class="card-header py-3">
-        <h6 class="m-0 font-weight-bold text-primary">Form Berkas</h6>
+    <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between">
+        <h6 class="m-0 font-weight-bold text-primary">Berkas Mahasiswa Terplot</h6>
+        <span class="badge badge-primary px-3 py-2 mt-1 mt-sm-0">Total: <?= count($mahasiswa) ?> Mahasiswa</span>
     </div>
     <div class="card-body">
 
-        <!-- Filter: Tahun Akademik (atas) + Pencarian Mahasiswa (bawah) — di dalam Form Berkas -->
-        <div class="d-flex flex-column align-items-end mb-3">
-            <form class="form-inline flex-wrap justify-content-end mb-2" method="get" action="<?= base_url('graduate/berkas') ?>">
-                <label class="my-1 mr-2 font-weight-bold text-gray-700" for="tahunAkademik">Pilih Tahun Akademik</label>
-                <select class="custom-select custom-select-sm my-1 mr-2" id="tahunAkademik" name="tahunAkademik">
-                    <?php foreach ($daftarTahunAkademik as $ta): ?>
-                    <option value="<?= esc($ta) ?>" <?= ($tahunAkademikAktif === $ta) ? 'selected' : '' ?>><?= esc($ta) ?></option>
+        <form class="form-row align-items-end mb-3" method="get" action="<?= base_url('graduate/berkas') ?>">
+            <div class="col-md-4 col-sm-6 mb-2">
+                <label class="small font-weight-bold text-gray-700 mb-1" for="semester">Semester</label>
+                <select class="custom-select custom-select-sm" id="semester" name="semester">
+                    <option value="SEMUA" <?= $selectedSemester === 'SEMUA' ? 'selected' : '' ?>>Semua Semester</option>
+                    <?php foreach ($daftarSemester as $s): ?>
+                    <option value="<?= esc($s['kode'], 'attr') ?>" <?= $selectedSemester === $s['kode'] ? 'selected' : '' ?>>
+                        <?= esc(SemesterGraduateModel::formatNama($s['nama'] ?? null, $s['kode'])) ?><?= strtoupper((string) ($s['status'] ?? '')) === 'AKTIF' ? ' (Aktif)' : '' ?>
+                    </option>
                     <?php endforeach; ?>
                 </select>
-                <button type="submit" class="btn btn-sm btn-primary my-1">Filter</button>
-            </form>
+            </div>
+            <div class="col-md-5 col-sm-6 mb-2">
+                <label class="small font-weight-bold text-gray-700 mb-1" for="cari">Cari Mahasiswa</label>
+                <input type="text" class="form-control form-control-sm" id="cari" name="cari" placeholder="Cari NPM / nama..." value="<?= esc($kataCari, 'attr') ?>">
+            </div>
+            <div class="col-md-3 mb-2">
+                <button type="submit" class="btn btn-sm btn-primary btn-block"><i class="fas fa-filter fa-sm mr-1"></i> Terapkan</button>
+            </div>
+        </form>
 
-            <form class="form-inline flex-wrap justify-content-end mb-0" method="get" action="<?= base_url('graduate/berkas') ?>">
-                <label class="my-1 mr-2 font-weight-bold text-gray-700" for="cari">Cari Mahasiswa</label>
-                <div class="input-group input-group-sm my-1 mr-2" style="min-width: 220px; max-width: 100%;">
-                    <input type="text" class="form-control" id="cari" name="cari" placeholder="Cari NPM / nama..." value="<?= esc($kataCari) ?>">
-                    <div class="input-group-append">
-                        <span class="input-group-text"><i class="fas fa-search"></i></span>
-                    </div>
-                </div>
-                <button type="submit" class="btn btn-sm btn-primary my-1">Cari</button>
-            </form>
-        </div>
+        <p class="small text-muted mb-2">
+            <i class="fas fa-info-circle mr-1"></i>Klik tombol berwarna untuk melihat berkas, ikon <i class="fas fa-download fa-xs"></i> untuk mengunduh.
+            Berkas yang diunggah berupa PDF, maksimal <?= esc(rtrim(rtrim(number_format($maksMb, 1), '0'), '.')) ?> MB. SKL mengikuti SKL resmi yang dikirim di menu SKL Kelola.
+        </p>
 
         <div class="table-responsive">
             <table class="table table-bordered" width="100%" cellspacing="0">
-                <thead>
+                <thead class="thead-light">
                     <tr class="text-center">
-                        <th style="width: 5%;">No</th>
-                        <th style="width: 12%;">NPM</th>
-                        <th style="width: 25%;">Nama Mahasiswa</th>
-                        <th style="width: 48%;">Berkas</th>
+                        <th style="width: 4%;">No</th>
+                        <th style="width: 11%;">NPM</th>
+                        <th style="width: 20%;">Nama Mahasiswa</th>
+                        <th style="width: 55%;">Berkas</th>
                         <th style="width: 10%;">Upload</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php if (empty($mahasiswaBerkas)): ?>
+                    <?php if (empty($mahasiswa)): ?>
                     <tr class="text-center">
-                        <td colspan="5" class="text-gray-500"><?= ($kataCari !== '') ? 'Mahasiswa tidak ditemukan.' : 'Tidak ada data mahasiswa.' ?></td>
+                        <td colspan="5" class="text-gray-500 py-4"><?= $kataCari !== '' ? 'Mahasiswa tidak ditemukan.' : 'Belum ada mahasiswa terplot pada semester ini.' ?></td>
                     </tr>
                     <?php endif; ?>
 
-                    <?php $no = 1; foreach ($mahasiswaBerkas as $m): ?>
+                    <?php $no = 1; foreach ($mahasiswa as $m): $npm = (string) $m['npm']; $ada = $petaBerkas[$npm] ?? []; ?>
                     <tr class="text-center">
-                        <td><?= $no++ ?></td>
-                        <td><?= esc($m['npm']) ?></td>
-                        <td class="text-left"><?= esc($m['nama']) ?></td>
-
-                        <!-- Kolom Berkas: button per dokumen (warna = sudah diunggah) -->
-                        <td>
-                            <?php foreach ($dokumenBerkas as $key => $doc): ?>
-                                <?php if (! empty($m['berkas'][$key])): ?>
-                                <button type="button" class="btn btn-sm btn-<?= $doc['color'] ?> m-1" title="<?= esc($doc['label']) ?> sudah diunggah"><?= esc($doc['label']) ?></button>
+                        <td class="align-middle"><?= $no++ ?></td>
+                        <td class="align-middle"><?= esc($npm) ?></td>
+                        <td class="text-left align-middle">
+                            <span class="font-weight-bold text-gray-800"><?= esc($m['nama']) ?></span>
+                            <?php if (($m['prodi'] ?? '') !== ''): ?><small class="d-block text-muted"><?= esc($m['prodi']) ?></small><?php endif; ?>
+                        </td>
+                        <td class="align-middle">
+                            <?php foreach (BerkasMahasiswa::DOKUMEN as $jenis => $doc): ?>
+                                <?php if (isset($ada[$jenis])): ?>
+                                <div class="btn-group m-1" role="group">
+                                    <a class="btn btn-sm btn-<?= $doc['color'] ?>" href="<?= base_url('graduate/berkas/lihat/' . rawurlencode($npm) . '/' . $jenis) ?>" target="_blank" rel="noopener" title="Lihat <?= esc($doc['label'], 'attr') ?>"><?= esc($doc['label']) ?></a>
+                                    <a class="btn btn-sm btn-<?= $doc['color'] ?> border-left" href="<?= base_url('graduate/berkas/unduh/' . rawurlencode($npm) . '/' . $jenis) ?>" title="Unduh <?= esc($doc['label'], 'attr') ?>" aria-label="Unduh <?= esc($doc['label'], 'attr') ?>"><i class="fas fa-download fa-xs"></i></a>
+                                </div>
                                 <?php else: ?>
-                                <button type="button" class="btn btn-sm btn-outline-secondary m-1" disabled title="<?= esc($doc['label']) ?> belum diunggah"><?= esc($doc['label']) ?></button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary m-1" disabled title="<?= esc($doc['label'], 'attr') ?> belum tersedia"><?= esc($doc['label']) ?></button>
                                 <?php endif; ?>
                             <?php endforeach; ?>
                         </td>
-
-                        <!-- Kolom Upload: 1 button dropdown berisi 4 dokumen -->
-                        <td>
+                        <td class="align-middle">
                             <div class="dropdown d-inline-block">
                                 <button type="button" class="btn btn-sm btn-primary dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                     <i class="fas fa-upload fa-fw"></i> Upload
                                 </button>
-                                <div class="dropdown-menu text-left">
-                                    <?php foreach ($dokumenUpload as $key): $doc = $dokumenBerkas[$key]; ?>
-                                        <?php if (! empty($m['berkas'][$key])): ?>
-                                        <a class="dropdown-item text-muted" href="#"><i class="fas fa-check fa-fw mr-1"></i><?= esc($doc['label']) ?></a>
-                                        <?php else: ?>
-                                        <a class="dropdown-item" href="#"><i class="fas fa-upload fa-fw mr-1"></i><?= esc($doc['label']) ?></a>
-                                        <?php endif; ?>
+                                <div class="dropdown-menu dropdown-menu-right text-left">
+                                    <?php foreach (BerkasMahasiswa::JENIS_UNGGAH as $jenis): $doc = BerkasMahasiswa::DOKUMEN[$jenis]; ?>
+                                    <a class="dropdown-item btn-unggah-berkas" href="#"
+                                       data-npm="<?= esc($npm, 'attr') ?>" data-nama="<?= esc($m['nama'], 'attr') ?>"
+                                       data-jenis="<?= esc($jenis, 'attr') ?>" data-label="<?= esc($doc['label'], 'attr') ?>" data-ganti="<?= isset($ada[$jenis]) ? '1' : '0' ?>">
+                                        <i class="fas <?= isset($ada[$jenis]) ? 'fa-sync-alt text-muted' : 'fa-upload' ?> fa-fw mr-1"></i><?= esc($doc['label']) ?><?= isset($ada[$jenis]) ? ' <small class="text-muted">(ganti)</small>' : '' ?>
+                                    </a>
                                     <?php endforeach; ?>
                                 </div>
                             </div>
@@ -165,6 +119,88 @@ $daftarTahunAkademik = ['Ganjil 2025/2026', 'Genap 2025/2026', 'Ganjil 2024/2025
     </div>
 </div>
 
+<!-- Modal unggah berkas -->
+<div class="modal fade" id="modalUnggahBerkas" tabindex="-1" role="dialog" aria-labelledby="modalUnggahBerkasLabel" aria-hidden="true">
+    <div class="modal-dialog" role="document">
+        <form class="modal-content" method="post" action="<?= base_url('graduate/berkas/unggah') ?>" enctype="multipart/form-data" id="formUnggahBerkas">
+            <?= csrf_field() ?>
+            <input type="hidden" name="npm" id="unggahNpm">
+            <input type="hidden" name="jenis" id="unggahJenis">
+            <input type="hidden" name="semester" value="<?= esc($selectedSemester, 'attr') ?>">
+            <input type="hidden" name="cari" value="<?= esc($kataCari, 'attr') ?>">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title font-weight-bold" id="modalUnggahBerkasLabel"><i class="fas fa-upload mr-2"></i> Unggah <span id="unggahLabel"></span></h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p class="mb-2">Mahasiswa: <strong id="unggahNama"></strong> (<span id="unggahNpmTeks"></span>)</p>
+                <div class="alert alert-warning small py-2 d-none" id="unggahGanti">Berkas ini sudah ada. Unggahan baru akan <strong>menggantikan</strong> berkas lama.</div>
+                <div class="form-group mb-1">
+                    <label class="small font-weight-bold" for="unggahFile">Berkas PDF</label>
+                    <input type="file" class="form-control-file" id="unggahFile" name="berkas" accept="application/pdf,.pdf" required>
+                </div>
+                <small class="text-muted">Hanya PDF, maksimal <?= esc(rtrim(rtrim(number_format($maksMb, 1), '0'), '.')) ?> MB.</small>
+                <div class="text-danger small mt-2 d-none" id="unggahError"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
+                <button type="submit" class="btn btn-primary"><i class="fas fa-upload fa-sm mr-1"></i> Unggah</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- End of Content -->
 
+<?= $this->endSection(); ?>
+
+<?= $this->section("scripts"); ?>
+<?php $flashMessage = session()->getFlashdata('message'); ?>
+<script>
+$(function () {
+    <?php if (is_array($flashMessage) && ! empty($flashMessage['text'])): ?>
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            icon: <?= json_encode((string) ($flashMessage['icon'] ?? 'info')) ?>,
+            title: <?= json_encode((string) ($flashMessage['title'] ?? 'Informasi')) ?>,
+            text: <?= json_encode((string) $flashMessage['text']) ?>,
+            confirmButtonColor: '#1C476C'
+        });
+    }
+    <?php endif; ?>
+
+    var maksByte = <?= (int) BerkasMahasiswa::MAKS_KB ?> * 1024;
+
+    $(document).on('click', '.btn-unggah-berkas', function (e) {
+        e.preventDefault();
+        var d = $(this).data();
+        $('#unggahNpm').val(d.npm);
+        $('#unggahJenis').val(d.jenis);
+        $('#unggahLabel').text(d.label);
+        $('#unggahNama').text(d.nama);
+        $('#unggahNpmTeks').text(d.npm);
+        $('#unggahGanti').toggleClass('d-none', String(d.ganti) !== '1');
+        $('#unggahFile').val('');
+        $('#unggahError').addClass('d-none').text('');
+        $('#modalUnggahBerkas').modal('show');
+    });
+
+    // Pemeriksaan awal di browser; server tetap memeriksa ulang format dan ukuran.
+    $('#formUnggahBerkas').on('submit', function (e) {
+        var f = $('#unggahFile')[0].files[0];
+        var pesan = '';
+        if (!f) {
+            pesan = 'Pilih berkas PDF terlebih dahulu.';
+        } else if (!/\.pdf$/i.test(f.name)) {
+            pesan = 'Format file tidak diizinkan. Hanya PDF.';
+        } else if (f.size > maksByte) {
+            pesan = 'Ukuran berkas melebihi batas maksimal (' + (maksByte / 1048576) + ' MB).';
+        }
+        if (pesan !== '') {
+            e.preventDefault();
+            $('#unggahError').removeClass('d-none').text(pesan);
+        }
+    });
+});
+</script>
 <?= $this->endSection(); ?>

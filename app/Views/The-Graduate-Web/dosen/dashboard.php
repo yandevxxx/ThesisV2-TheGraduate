@@ -101,11 +101,12 @@ $tanggal          = static function (?string $t): string {
                         <th>Status Biodata</th>
                         <th>Status Wisuda</th>
                         <th>Tgl. Wisuda</th>
+                        <th style="min-width: 200px;">Berkas</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if ($daftar === []) : ?>
-                        <tr><td colspan="9" class="text-center text-muted py-5">Belum ada mahasiswa yang memilih Anda sebagai <?= esc(BimbinganDosen::PERAN[$peranAktif]) ?> pada filter ini.</td></tr>
+                        <tr><td colspan="10" class="text-center text-muted py-5">Belum ada mahasiswa yang memilih Anda sebagai <?= esc(BimbinganDosen::PERAN[$peranAktif]) ?> pada filter ini.</td></tr>
                     <?php endif; ?>
                     <?php foreach ($daftar as $i => $m) : ?>
                         <?php
@@ -125,6 +126,22 @@ $tanggal          = static function (?string $t): string {
                             <td class="text-center"><span class="badge badge-<?= $badgeBiodata[$stBio] ?? 'secondary' ?>"><?= esc($stBio !== '' ? ucfirst(strtolower($stBio)) : '-') ?></span></td>
                             <td class="text-center"><span class="badge badge-<?= $wWis ?>"><?= esc($labelWis) ?></span></td>
                             <td class="text-center"><?= esc($tanggal($m['tanggal_wisuda'] ?? null)) ?></td>
+                            <td>
+                                <?php $berkasAda = ($petaBerkas ?? [])[(string) $m['npm']] ?? []; ?>
+                                <?php if ($berkasAda === []) : ?>
+                                    <span class="small text-muted">Belum tersedia</span>
+                                <?php endif; ?>
+                                <?php foreach (\App\Libraries\BerkasMahasiswa::DOKUMEN as $jenis => $doc) : ?>
+                                    <?php if (isset($berkasAda[$jenis])) : ?>
+                                    <div class="d-flex align-items-center justify-content-between small mb-1">
+                                        <a href="<?= base_url('graduate/berkas/lihat/' . rawurlencode((string) $m['npm']) . '/' . $jenis) ?>" target="_blank" rel="noopener" class="text-<?= $doc['color'] ?> font-weight-bold mr-2" title="Lihat <?= esc($doc['label'], 'attr') ?>">
+                                            <i class="far fa-file-pdf mr-1"></i><?= esc($doc['label']) ?>
+                                        </a>
+                                        <a href="<?= base_url('graduate/berkas/unduh/' . rawurlencode((string) $m['npm']) . '/' . $jenis) ?>" class="btn btn-sm btn-light border py-0 px-1" title="Unduh <?= esc($doc['label'], 'attr') ?>" aria-label="Unduh <?= esc($doc['label'], 'attr') ?>"><i class="fas fa-download fa-xs"></i></a>
+                                    </div>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
@@ -136,4 +153,22 @@ $tanggal          = static function (?string $t): string {
 <?php endif; ?>
 <!-- End of Content -->
 
+<?= $this->endSection(); ?>
+
+<?= $this->section("scripts"); ?>
+<?php $flashMessage = session()->getFlashdata('message'); ?>
+<?php if (is_array($flashMessage) && ! empty($flashMessage['text'])) : ?>
+<script>
+$(function () {
+    if (typeof Swal !== 'undefined') {
+        Swal.fire({
+            icon: <?= json_encode((string) ($flashMessage['icon'] ?? 'info')) ?>,
+            title: <?= json_encode((string) ($flashMessage['title'] ?? 'Informasi')) ?>,
+            text: <?= json_encode((string) $flashMessage['text']) ?>,
+            confirmButtonColor: '#1C476C'
+        });
+    }
+});
+</script>
+<?php endif; ?>
 <?= $this->endSection(); ?>

@@ -96,7 +96,7 @@ class Rbac extends BaseConfig
             'skyudisiumstore'            => ['admin', 'tendik', 'staf'],
 
             // Shared menu pages.
-            'berkas'              => ['admin', 'tendik', 'staf', 'fakultas'],
+            'berkas'              => ['admin', 'tendik', 'staf'],
             'semester'            => ['admin', 'fakultas', 'tendik', 'staf'],
             'semesterstore'       => ['admin', 'fakultas'],
             'semesterupdate'      => ['admin', 'fakultas'],
@@ -273,6 +273,13 @@ class Rbac extends BaseConfig
             'simpan'                => ['admin', 'tendik', 'staf'],
             'eksporrekap'           => ['admin', 'tendik', 'staf', 'fakultas'],
             'simpaninfopengambilan' => ['admin', 'tendik', 'staf'],
+        ],
+        // B-70 s.d. B-76: Dosen hanya berkas mahasiswa bimbingan/ujiannya (dibatasi di controller).
+        'berkasmahasiswacontroller' => [
+            'index'  => ['admin', 'tendik', 'staf'],
+            'unggah' => ['admin', 'tendik', 'staf'],
+            'lihat'  => ['admin', 'tendik', 'staf', 'dosen', 'dospem eksternal'],
+            'unduh'  => ['admin', 'tendik', 'staf', 'dosen', 'dospem eksternal'],
         ],
         // B-62: Staf melihat semua prodi, Prodi hanya mahasiswanya sendiri (dibatasi di controller).
         'masastudicontroller' => [

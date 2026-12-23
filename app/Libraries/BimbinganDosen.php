@@ -69,6 +69,21 @@ class BimbinganDosen
         return ['Pendaftaran Wisuda', 'secondary'];
     }
 
+    /** Apakah mahasiswa ini memilih dosen tersebut di salah satu peran (untuk akses berkas mahasiswa). */
+    public static function membimbing(string $namaDosen, string $npm): bool
+    {
+        if (trim($namaDosen) === '' || trim($npm) === '') {
+            return false;
+        }
+        foreach (array_keys(self::PERAN) as $peran) {
+            if (self::builder($namaDosen, $peran, RekapKelulusan::SEMUA)->where('npm', $npm)->countAllResults() > 0) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static function builder(string $namaDosen, string $peran, string $semester)
     {
         if (! isset(self::PERAN[$peran])) {

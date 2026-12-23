@@ -714,6 +714,10 @@ class SklController extends BaseController
             return redirect()->to(base_url('graduate/skl_mahasiswa'));
         }
 
+        if (PendaftaranWisudaController::isSklTerbit($pengajuan)) {
+            return $this->tolakUbahSklTerbit();
+        }
+
         $updateData = [
             'status'            => $status,
             'catatan'           => $catatan ?: null,
@@ -768,6 +772,10 @@ class SklController extends BaseController
             return redirect()->to(base_url('graduate/skl_mahasiswa'));
         }
 
+        if (PendaftaranWisudaController::isSklTerbit($pengajuan)) {
+            return $this->tolakUbahSklTerbit();
+        }
+
         try {
             $this->pengajuanModel->update($id, [
                 'status'            => 'proses',
@@ -784,6 +792,21 @@ class SklController extends BaseController
             log_message('error', 'Gagal memproses SKL: ' . $e->getMessage());
             session()->setFlashdata('message', ['icon' => 'error', 'title' => 'Gagal Memproses', 'text' => 'Terjadi kesalahan sistem saat memproses pengajuan SKL.']);
         }
+
+        return redirect()->to(base_url('graduate/skl_mahasiswa'));
+    }
+
+    /**
+     * SKL resmi yang sudah terbit dikunci: statusnya tidak boleh diubah menjadi ditolak, menunggu,
+     * atau proses karena file SKL resmi tetap tersimpan. Ralat dilakukan lewat Kirim Ulang / Ralat SKL.
+     */
+    private function tolakUbahSklTerbit()
+    {
+        session()->setFlashdata('message', [
+            'icon'  => 'warning',
+            'title' => 'SKL Sudah Terbit',
+            'text'  => 'Status pengajuan SKL yang SKL resminya sudah terbit tidak dapat diubah. Gunakan menu Kirim Ulang / Ralat SKL untuk mengganti berkas SKL resmi.',
+        ]);
 
         return redirect()->to(base_url('graduate/skl_mahasiswa'));
     }

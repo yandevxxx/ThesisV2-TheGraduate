@@ -2520,31 +2520,16 @@ class PendaftaranWisudaController extends BaseController
             $this->pendaftaranModel->update($id, $updatePayload);
 
             // Sinkronisasi hak akses role alumni jika akun mahasiswa ada
-            $db = \Config\Database::connect();
-            $npm = (string) ($pendaftaran['npm'] ?? '');
-            if ($npm !== '' && $db->tableExists('role') && $db->tableExists('akses') && $db->tableExists('akun')) {
-                $roleWis = $db->table('role')->where('nama', 'alumni')->get()->getRowArray();
-                if ($roleWis) {
-                    $mhs = $db->tableExists('mahasiswa') ? $db->table('mahasiswa')->where('npm', $npm)->get()->getRowArray() : null;
-                    $akun = null;
-                    if ($mhs && ! empty($mhs['email'])) {
-                        $akun = $db->table('akun')->where('email', $mhs['email'])->get()->getRowArray();
-                    }
-                    if (! $akun) {
-                        $akun = $db->table('akun')->where('username', $npm)->get()->getRowArray();
-                    }
-                    if ($akun) {
-                        $hasAkses = $db->table('akses')
-                            ->where('id_akun', (int) $akun['id'])
-                            ->where('id_role', (int) $roleWis['id'])
-                            ->countAllResults();
-                        if ($hasAkses === 0) {
-                            $db->table('akses')->insert([
-                                'id_akun' => (int) $akun['id'],
-                                'id_role' => (int) $roleWis['id'],
-                            ]);
-                        }
-                    }
+            $npm     = (string) ($pendaftaran['npm'] ?? '');
+            $sasaran = $this->aksesAlumniMahasiswa($npm);
+            if ($sasaran !== null) {
+                $db       = \Config\Database::connect();
+                $hasAkses = $db->table('akses')
+                    ->where('id_akun', $sasaran['id_akun'])
+                    ->where('id_role', $sasaran['id_role'])
+                    ->countAllResults();
+                if ($hasAkses === 0) {
+                    $db->table('akses')->insert($sasaran);
                 }
             }
 
@@ -2608,6 +2593,7 @@ class PendaftaranWisudaController extends BaseController
                 'tgl_approval_wisudawan' => null,
                 'tanggal_wisuda'         => null,
             ]);
+            $this->cabutRoleAlumni((string) ($pendaftaran['npm'] ?? ''));
 
             $actor = (string) ($userData['username'] ?? $userData['email'] ?? 'tendik');
             $npm   = (string) ($pendaftaran['npm'] ?? ('pendaftaran#' . $id));
@@ -2636,6 +2622,60 @@ class PendaftaranWisudaController extends BaseController
         }
 
         return redirect()->to($this->resolveWisudawanRedirect('graduate/calon_wisudawan'));
+    }
+
+    /**
+     * Pasangan id_akun & id_role alumni untuk akun mahasiswa ber-NPM ini (dicari lewat email
+     * di tabel mahasiswa, lalu username = NPM). Null bila tabel, role, atau akun tidak ada.
+     *
+     * @return array{id_akun: int, id_role: int}|null
+     */
+    private function aksesAlumniMahasiswa(string $npm): ?array
+    {
+        $db = \Config\Database::connect();
+        if ($npm === '' || ! $db->tableExists('role') || ! $db->tableExists('akses') || ! $db->tableExists('akun')) {
+            return null;
+        }
+
+        $role = $db->table('role')->where('nama', 'alumni')->get()->getRowArray();
+        if (! $role) {
+            return null;
+        }
+
+        $akun = null;
+        $mhs  = $db->tableExists('mahasiswa') ? $db->table('mahasiswa')->where('npm', $npm)->get()->getRowArray() : null;
+        if ($mhs && ! empty($mhs['email'])) {
+            $akun = $db->table('akun')->where('email', $mhs['email'])->get()->getRowArray();
+        }
+        if (! $akun) {
+            $akun = $db->table('akun')->where('username', $npm)->get()->getRowArray();
+        }
+
+        return $akun ? ['id_akun' => (int) $akun['id'], 'id_role' => (int) $role['id']] : null;
+    }
+
+    /**
+     * BUG-01: mencabut role alumni yang ditambahkan saat penetapan wisudawan, kecuali NPM ini
+     * masih memiliki pendaftaran lain yang berstatus wisudawan DISETUJUI.
+     */
+    private function cabutRoleAlumni(string $npm): void
+    {
+        if ($npm === '') {
+            return;
+        }
+
+        $masihWisudawan = (new PendaftaranWisudaModel())
+            ->where('npm', $npm)
+            ->where('status_wisudawan', 'DISETUJUI')
+            ->countAllResults();
+        if ($masihWisudawan > 0) {
+            return;
+        }
+
+        $sasaran = $this->aksesAlumniMahasiswa($npm);
+        if ($sasaran !== null) {
+            \Config\Database::connect()->table('akses')->where($sasaran)->delete();
+        }
     }
 
     /**
@@ -2805,6 +2845,7 @@ class PendaftaranWisudaController extends BaseController
                     'tgl_approval_wisudawan' => null,
                     'tanggal_wisuda'         => null,
                 ]);
+                $this->cabutRoleAlumni((string) ($row['npm'] ?? ''));
                 $npm = (string) ($row['npm'] ?? ('pendaftaran#' . $rowId));
                 SecurityAuditLogger::logRoleChange(
                     $npm,

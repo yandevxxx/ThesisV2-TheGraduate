@@ -198,6 +198,44 @@ final class SklKeputusanEmailTest extends CIUnitTestCase
         $this->assertStringContainsString('mengalami kendala', (string) ($flash['text'] ?? ''));
     }
 
+    /** BUG-02: SKL resmi yang sudah terbit tidak dapat ditolak, dikembalikan ke menunggu, atau diproses ulang. */
+    public function testSklYangSudahTerbitTidakDapatDiubahStatusnya(): void
+    {
+        $id = $this->insertPengajuan('mhs.terbit@gmail.com');
+        $db = \Config\Database::connect();
+        $db->table('pengajuan_skl')->where('id', $id)->update([
+            'status'     => 'disetujui',
+            'file_skl'   => 'SKL_Resmi_' . self::NPM . '_budi_santoso_20261203091242.pdf',
+            'tgl_terbit' => '2026-12-03',
+        ]);
+        $captured = $this->mockEmailService(true);
+
+        foreach (['ditolak', 'menunggu'] as $status) {
+            $this->controller(['id' => $id, 'status' => $status, 'catatan' => 'Uji: berkas transkrip buram'])->verifikasi();
+            $this->assertSame('SKL Sudah Terbit', session()->getFlashdata('message')['title'] ?? null);
+        }
+        $this->controller(['id' => $id])->ubahKeProses();
+        $this->assertSame('SKL Sudah Terbit', session()->getFlashdata('message')['title'] ?? null);
+
+        $row = $db->table('pengajuan_skl')->where('id', $id)->get()->getRowArray();
+        $this->assertSame('disetujui', $row['status']);
+        $this->assertNull($row['catatan']);
+        $this->assertSame(0, $captured->sendCount, 'Tidak boleh ada email keputusan untuk SKL yang terkunci');
+    }
+
+    /** BUG-02: pengajuan disetujui yang belum punya file SKL resmi masih dapat ditolak. */
+    public function testPengajuanDisetujuiTanpaFileSklMasihDapatDitolak(): void
+    {
+        $id = $this->insertPengajuan('mhs.belum@gmail.com');
+        \Config\Database::connect()->table('pengajuan_skl')->where('id', $id)->update(['status' => 'disetujui']);
+        $this->mockEmailService(true);
+
+        $this->controller(['id' => $id, 'status' => 'ditolak', 'catatan' => 'Perlu revisi.'])->verifikasi();
+
+        $row = \Config\Database::connect()->table('pengajuan_skl')->where('id', $id)->get()->getRowArray();
+        $this->assertSame('ditolak', $row['status']);
+    }
+
     private function insertPengajuan(string $email): int
     {
         $db = \Config\Database::connect();

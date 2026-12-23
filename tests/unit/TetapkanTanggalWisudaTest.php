@@ -203,6 +203,67 @@ final class TetapkanTanggalWisudaTest extends CIUnitTestCase
         $this->assertNull($row['tgl_approval_wisudawan']);
     }
 
+    /** BUG-01: role alumni yang ditambahkan saat penetapan ikut dicabut saat dibatalkan. */
+    public function testBatalWisudawanMencabutRoleAlumni(): void
+    {
+        $this->setActor(['tendik']);
+        $this->controller(['tanggal_wisuda' => '2026-12-20'])->approveWisudawan($this->pendaftaranId);
+        $this->assertSame(1, $this->jumlahAksesAlumni());
+
+        $this->controller([])->batalWisudawan($this->pendaftaranId);
+        $this->assertSame(0, $this->jumlahAksesAlumni());
+
+        // Role lain milik akun tidak ikut terhapus.
+        $db = \Config\Database::connect();
+        $db->table('akses')->insert(['id_akun' => 50, 'id_role' => 1]);
+        $this->controller(['tanggal_wisuda' => '2026-12-20'])->approveWisudawan($this->pendaftaranId);
+        $this->controller([])->batalWisudawan($this->pendaftaranId);
+        $this->assertSame(1, $db->table('akses')->where('id_akun', 50)->where('id_role', 1)->countAllResults());
+    }
+
+    /** BUG-01: pembatalan massal juga mencabut role alumni. */
+    public function testBatalWisudawanMassalMencabutRoleAlumni(): void
+    {
+        $this->setActor(['tendik']);
+        $this->controller(['tanggal_wisuda' => '2026-12-20'])->approveWisudawan($this->pendaftaranId);
+        $this->assertSame(1, $this->jumlahAksesAlumni());
+
+        $this->controller([
+            'ids'         => [(string) $this->pendaftaranId],
+            'bulk_action' => 'batal_wisudawan',
+        ])->bulkActionWisudawan();
+
+        $row = \Config\Database::connect()->table('pendaftaran_wisuda')->where('id', $this->pendaftaranId)->get()->getRowArray();
+        $this->assertSame('MENUNGGU', $row['status_wisudawan']);
+        $this->assertSame(0, $this->jumlahAksesAlumni());
+    }
+
+    /** BUG-01: role alumni dipertahankan bila NPM masih punya pendaftaran lain berstatus wisudawan. */
+    public function testRoleAlumniTetapBilaMasihAdaPendaftaranWisudawanLain(): void
+    {
+        $db = \Config\Database::connect();
+        $db->table('pendaftaran_wisuda')->insert([
+            'npm'              => self::NPM,
+            'nama'             => 'Rina Kartika',
+            'prodi'            => 'Teknik Informatika',
+            'kode_semester'    => '2026-1',
+            'status_biodata'   => 'DISETUJUI',
+            'status_berkas'    => 'DISETUJUI',
+            'status_wisudawan' => 'DISETUJUI',
+        ]);
+
+        $this->setActor(['tendik']);
+        $this->controller(['tanggal_wisuda' => '2026-12-20'])->approveWisudawan($this->pendaftaranId);
+        $this->controller([])->batalWisudawan($this->pendaftaranId);
+
+        $this->assertSame(1, $this->jumlahAksesAlumni());
+    }
+
+    private function jumlahAksesAlumni(): int
+    {
+        return \Config\Database::connect()->table('akses')->where('id_akun', 50)->where('id_role', 9)->countAllResults();
+    }
+
     private function setActor(array $roles, string $email = ''): void
     {
         session()->set('user_session', [

@@ -192,7 +192,20 @@ $formatDate = static function (?string $date): string {
                                         </small>
                                     <?php endif; ?>
                                 </td>
-                                <td class="text-center align-middle">
+                                <td class="text-center align-middle text-nowrap">
+                                    <?php
+                                    $detail = \App\Libraries\DetailWisudawan::susun(
+                                        $m,
+                                        ($dataTambahanMap ?? [])[$npmRow] ?? null,
+                                        ($tanggalSkMap ?? [])[$npmRow] ?? null,
+                                        ($angkatanMap ?? [])[$npmRow] ?? null
+                                    );
+                                    ?>
+                                    <button type="button" class="btn btn-sm btn-outline-primary shadow-sm py-1 px-2 btn-detail-wisudawan mb-1"
+                                            data-detail="<?= esc(json_encode($detail, JSON_UNESCAPED_UNICODE), 'attr') ?>"
+                                            title="Lihat data lengkap <?= esc($m['nama'], 'attr') ?>">
+                                        <i class="fas fa-eye fa-xs mr-1"></i> Detail
+                                    </button>
                                     <?php if (! $canManageWisudawan): ?>
                                         <span class="badge badge-light border text-muted px-2 py-1">Hanya Lihat</span>
                                     <?php else: ?>
@@ -341,6 +354,27 @@ $formatDate = static function (?string $date): string {
 </div>
 <?php endif; ?>
 
+<!-- Modal B-63: Data Lengkap Wisudawan (hanya lihat) -->
+<div class="modal fade" id="modalDetailWisudawan" tabindex="-1" role="dialog" aria-labelledby="modalDetailWisudawanLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title font-weight-bold" id="modalDetailWisudawanLabel">
+                    <i class="fas fa-user-graduate mr-2"></i> <span id="detailWisudawanJudul">Data Wisudawan</span>
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Tutup">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body" id="detailWisudawanIsi"></div>
+            <div class="modal-footer">
+                <small class="text-muted mr-auto">Data dari Biodata Wisuda yang disetujui. Hanya untuk dilihat.</small>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- End of Content -->
 
 <?= $this->endSection(); ?>
@@ -349,6 +383,22 @@ $formatDate = static function (?string $date): string {
 <?php $flashMessage = session()->getFlashdata('message'); ?>
 <script>
 $(function () {
+    // B-63: isi modal detail memakai textContent agar data tidak dibaca sebagai HTML.
+    $(document).on('click', '.btn-detail-wisudawan', function () {
+        var data = $(this).data('detail') || {};
+        $('#detailWisudawanJudul').text((data.nama || '-') + ' (' + (data.npm || '-') + ')');
+        var $isi = $('#detailWisudawanIsi').empty();
+        $.each(data.bagian || {}, function (judul, baris) {
+            $('<h6 class="font-weight-bold text-primary border-bottom pb-1 mt-2"></h6>').text(judul).appendTo($isi);
+            var $dl = $('<dl class="row mb-2 small"></dl>').appendTo($isi);
+            $.each(baris, function (_, kv) {
+                $('<dt class="col-sm-4 text-gray-700"></dt>').text(kv[0]).appendTo($dl);
+                $('<dd class="col-sm-8 text-gray-900 text-break mb-1"></dd>').text(kv[1]).appendTo($dl);
+            });
+        });
+        $('#modalDetailWisudawan').modal('show');
+    });
+
     <?php if (is_array($flashMessage) && ! empty($flashMessage['text'])): ?>
     if (typeof Swal !== 'undefined') {
         Swal.fire({

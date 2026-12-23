@@ -546,7 +546,21 @@ class Graduate extends BaseController
             'kataCari'             => $q,
             'tautanTracerLanjutan' => (new \App\Models\PengaturanGraduateModel())->getTautanTracerLanjutan(),
             'tanggalSkMap'         => \App\Libraries\TracerLanjutanNotifier::mapTanggalSkYudisiumByNpm(array_column($daftarWisudawan, 'npm')),
+            'angkatanMap'          => $this->angkatanMap(array_column($daftarWisudawan, 'npm')),
         ]);
+    }
+
+    /** B-63: tahun angkatan per NPM untuk menghitung masa studi di detail wisudawan. */
+    private function angkatanMap(array $npms): array
+    {
+        $npms = array_values(array_unique(array_filter(array_map('strval', $npms))));
+        if ($npms === []) {
+            return [];
+        }
+        $rows = \Config\Database::connect()->table('mahasiswa')
+            ->select('npm, angkatan')->whereIn('npm', $npms)->get()->getResultArray();
+
+        return array_column($rows, 'angkatan', 'npm');
     }
 
     public function dosen_pembimbing()

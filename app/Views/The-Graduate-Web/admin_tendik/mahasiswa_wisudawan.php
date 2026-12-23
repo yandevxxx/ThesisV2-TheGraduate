@@ -192,7 +192,7 @@ $formatDate = static function (?string $date): string {
                                         </small>
                                     <?php endif; ?>
                                 </td>
-                                <td class="text-center align-middle text-nowrap">
+                                <td class="text-center align-middle">
                                     <?php
                                     $detail = \App\Libraries\DetailWisudawan::susun(
                                         $m,

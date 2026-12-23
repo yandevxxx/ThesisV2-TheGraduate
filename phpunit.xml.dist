@@ -26,6 +26,10 @@
 			<text outputFile="php://stdout" showUncoveredFiles="false"/>
 		</report>
 	</coverage>
+	<extensions>
+		<!-- BUG-15: setiap kelas test mulai dari database SQLite kosong agar hasil tidak bergantung urutan -->
+		<extension class="Tests\Support\IsolasiDatabasePerKelas"/>
+	</extensions>
 	<testsuites>
 		<testsuite name="App">
 			<directory>./tests</directory>

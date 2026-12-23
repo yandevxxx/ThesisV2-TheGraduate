@@ -2,7 +2,7 @@
 
 // Simpan sebagai: tests/unit/LoginRateLimitTest.php
 // Jalankan:       vendor/bin/phpunit tests/unit/LoginRateLimitTest.php
-// Syarat: MySQL (XAMPP) menyala karena Auth::signInAccount() membaca tabel akun.
+// Berjalan di database test SQLite in-memory; tidak memerlukan MySQL lokal.
 
 namespace Tests\Unit;
 
@@ -43,8 +43,27 @@ final class LoginRateLimitTest extends CIUnitTestCase
         return $previous !== null ? $previous($severity, $message, $file, $line) : false;
     });
 
-    // Pakai database lokal (MySQL) alih-alih grup 'tests' (SQLite3, kosong).
-    config('Database')->defaultGroup = 'default';
+    // BUG-15: siapkan tabel auth_logs sendiri di database test (SQLite in-memory), bukan memakai
+    // tabel buatan test lain atau database lokal, agar hasil tidak bergantung urutan test.
+    $db = \Config\Database::connect('tests');
+    if (! $db->tableExists('auth_logs')) {
+        $forge = \Config\Database::forge($db);
+        $forge->addField([
+            'id'          => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
+            'username'    => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => true],
+            'akun_id'     => ['type' => 'INT', 'constraint' => 11, 'null' => true],
+            'event'       => ['type' => 'VARCHAR', 'constraint' => 40, 'null' => false],
+            'status'      => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => false],
+            'auth_method' => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => true],
+            'roles'       => ['type' => 'TEXT', 'null' => true],
+            'reason'      => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => true],
+            'ip_address'  => ['type' => 'VARCHAR', 'constraint' => 45, 'null' => true],
+            'user_agent'  => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'created_at'  => ['type' => 'DATETIME', 'null' => true],
+        ]);
+        $forge->addKey('id', true);
+        $forge->createTable('auth_logs', true);
+    }
 
     cache()->clean(); // reset penghitung LoginThrottle (bucket akun dan IP)
 }

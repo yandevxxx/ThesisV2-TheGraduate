@@ -503,6 +503,8 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $request = new IncomingRequest(new App(), new URI('http://localhost/graduate/pengambilan_ijazah'), null, new UserAgent());
         $request->setMethod($method);
         $request->setGlobal('post', $post);
+        // Jangan mewarisi filter $_GET (status/cari) yang mungkin ditinggalkan test lain.
+        $request->setGlobal('get', []);
 
         if ($file !== null) {
             $collection = new FileCollection();

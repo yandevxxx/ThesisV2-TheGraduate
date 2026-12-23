@@ -176,8 +176,8 @@ final class BerkasWisudaUnggahTest extends CIUnitTestCase
                 'status' => ['type' => 'VARCHAR', 'constraint' => 20],
             ]);
         }
-        $db->table('semester_graduate')->insert(['kode' => '2099-2', 'nama' => 'Semester Uji BUG-08', 'status' => 'AKTIF']);
-        $idSemesterUji = (int) $db->insertID();
+        // Hanya pakai kolom yang dibaca getActiveSemester() (kode, status): tabel buatan test lain bisa berbeda skema.
+        $db->table('semester_graduate')->insert(['kode' => '2099-2', 'status' => 'AKTIF']);
 
         try {
             $this->controller('post', ['persyaratan_id' => 0])->uploadBerkas();
@@ -189,7 +189,7 @@ final class BerkasWisudaUnggahTest extends CIUnitTestCase
             if ($buatTabelSemester) {
                 \Config\Database::forge()->dropTable('semester_graduate', true);
             } else {
-                $db->table('semester_graduate')->where('id', $idSemesterUji)->delete();
+                $db->table('semester_graduate')->where('kode', '2099-2')->delete();
             }
         }
     }

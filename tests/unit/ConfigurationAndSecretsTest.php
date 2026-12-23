@@ -182,6 +182,12 @@ final class ConfigurationAndSecretsTest extends CIUnitTestCase
         $secConfig->corsAllowedOrigins = 'https://portal-fe.kampus.test';
         Factories::injectMock('config', 'Security', $secConfig);
 
+        // BUG-04: pakai config CSP yang ditetapkan test, bukan nilai dari .env / urutan test lain,
+        // agar header yang diperiksa selalu Content-Security-Policy (bukan -Report-Only).
+        $cspConfig             = new \Config\ContentSecurityPolicy();
+        $cspConfig->reportOnly = false;
+        Factories::injectMock('config', 'ContentSecurityPolicy', $cspConfig);
+
         $filter = new SecurityHeadersFilter();
 
         // 1. Request biasa pada HTTP lokal

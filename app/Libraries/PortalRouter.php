@@ -191,7 +191,12 @@ final class PortalRouter
             return 'dosen/index';
         }
 
-        return 'Mahasiswa';
+        // Dashboard Mahasiswa hanya menerima role mahasiswa; klien, tamu, dan role lain ke home.
+        if (in_array('mahasiswa', $roles, true)) {
+            return 'Mahasiswa';
+        }
+
+        return 'home';
     }
 
     /**

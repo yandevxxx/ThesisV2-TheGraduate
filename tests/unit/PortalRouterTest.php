@@ -77,7 +77,8 @@ final class PortalRouterTest extends CIUnitTestCase
         $this->assertSame('fakultas/dashboard', PortalRouter::thesisLanding(['fakultas']));
         $this->assertSame('dosen/index', PortalRouter::thesisLanding(['dosen']));
         $this->assertSame('dosen/index', PortalRouter::thesisLanding(['dospem eksternal']));
-        $this->assertSame('home', PortalRouter::thesisLanding(['mahasiswa']));
+        $this->assertSame('Mahasiswa', PortalRouter::thesisLanding(['mahasiswa']));
+        $this->assertSame('Mahasiswa', PortalRouter::thesisLanding(['alumni', 'mahasiswa']));
         $this->assertSame('home', PortalRouter::thesisLanding(['alumni']));
         $this->assertSame('home', PortalRouter::thesisLanding(['klien']));
         $this->assertSame('home', PortalRouter::thesisLanding(['tamu']));

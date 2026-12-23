@@ -26,6 +26,9 @@ final class PendaftaranWisudaTest extends CIUnitTestCase
         parent::setUp();
 
         $db = \Config\Database::connect();
+        // BUG-14: test lain dapat membuat ulang tabel yang sama; buang cache daftar kolom
+        // agar fieldExists() membaca skema terbaru dan kolom tidak ditambahkan dua kali.
+        $db->resetDataCache();
 
         // 1. Setup tabel pendaftaran_wisuda jika belum ada
         if (! $db->tableExists('pendaftaran_wisuda')) {
@@ -536,6 +539,7 @@ final class PendaftaranWisudaTest extends CIUnitTestCase
         $forge = \Config\Database::forge();
 
         // Ensure columns exist in SQLite or MySQL test DB
+        $db->resetDataCache();
         $neededCols = [
             'status_biodata'  => ['type' => 'VARCHAR', 'constraint' => 20, 'default' => 'DRAFT'],
             'catatan_biodata' => ['type' => 'TEXT', 'null' => true],

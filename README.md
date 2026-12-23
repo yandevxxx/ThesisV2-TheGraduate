@@ -279,8 +279,8 @@ Semua role melewati `/graduate/choose` terlebih dahulu.
 
 | Role | Thesis | The Graduate |
 | --- | --- | --- |
-| mahasiswa | `home` | `graduate/mahasiswa` |
-| wisudawan | `home` | `graduate/wisudawan` |
+| mahasiswa | `Mahasiswa` | `graduate/mahasiswa` |
+| alumni (+ mahasiswa) | `Mahasiswa` (tanpa role mahasiswa: `home`) | `graduate/alumni` |
 | tendik | `fakultas/dashboard` | `graduate/admin_tendik` |
 | dosen | `dosen/index` | `graduate/dosen` |
 | dospem eksternal | `dosen/index` | `graduate/dosen` |

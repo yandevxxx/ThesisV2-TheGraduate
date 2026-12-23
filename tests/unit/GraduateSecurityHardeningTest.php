@@ -82,11 +82,12 @@ final class GraduateSecurityHardeningTest extends CIUnitTestCase
 
     public function testGrad03EmailConfigHasNoHardcodedCredentials(): void
     {
-        $emailConfig = new Email();
+        // BUG-12: periksa nilai bawaan di berkas config, bukan nilai yang sudah ditimpa .env lokal.
+        $emailDefaults = (new \ReflectionClass(Email::class))->getDefaultProperties();
 
-        $this->assertSame('', $emailConfig->SMTPUser, 'SMTPUser must not be hardcoded in Config\Email.');
-        $this->assertSame('', $emailConfig->SMTPPass, 'SMTPPass must not be hardcoded in Config\Email.');
-        $this->assertSame('', $emailConfig->fromEmail, 'fromEmail must not be hardcoded in Config\Email.');
+        $this->assertSame('', $emailDefaults['SMTPUser'], 'SMTPUser must not be hardcoded in Config\Email.');
+        $this->assertSame('', $emailDefaults['SMTPPass'], 'SMTPPass must not be hardcoded in Config\Email.');
+        $this->assertSame('', $emailDefaults['fromEmail'], 'fromEmail must not be hardcoded in Config\Email.');
     }
 
     public function testGrad04RejectsMimeSpoofedPdfAndOversizedFiles(): void

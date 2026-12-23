@@ -74,7 +74,8 @@ final class ConfigurationAndSecretsTest extends CIUnitTestCase
             $this->assertStringContainsString($pattern, $gitignore);
         }
 
-        $envExample = (string) file_get_contents($envExamplePath);
+        // BUG-05: samakan akhir baris agar regex '$' juga cocok pada checkout Windows (CRLF).
+        $envExample = str_replace("\r\n", "\n", (string) file_get_contents($envExamplePath));
         $secretKeys = [
             'database.default.password',
             'authldap.bindPassword',

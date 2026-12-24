@@ -55,7 +55,7 @@ class Graduate extends BaseController
         $semesterAktif     = $semesterGradModel->getActiveSemester();
 
         // B-59: filter semester yang sama dengan statistik lain (tak dikenal = semester aktif, pilihan diingat).
-        $selectedSemester = RekapKelulusan::semesterStatistik((string) $this->request->getGet('semester'), $daftarSemester);
+        $selectedSemester = RekapKelulusan::semesterStatistik((string) $this->request->getGet('semester'), $daftarSemester, $semesterAktif);
 
         // Tabel dan kolom kode_semester dijamin oleh migrasi, sehingga tidak perlu
         // dicek ulang (SHOW TABLES / SHOW FIELDS) di setiap request dashboard.
@@ -930,20 +930,17 @@ class Graduate extends BaseController
         $registered = [];
 
         // BUG-07: tanpa tabel pendaftaran_wisuda hasilnya kosong, bukan NPM contoh.
+        // BUG-09: tabel dan kolom kode_semester dijamin oleh migrasi, jadi tidak dicek ulang
+        // (SHOW TABLES / SHOW COLUMNS) di setiap request; bila tabel tidak ada, query gagal dan
+        // ditangkap di bawah sehingga hasilnya tetap kosong.
         try {
-            $db = \Config\Database::connect();
-            if ($db->tableExists('pendaftaran_wisuda')) {
-                $builder = $db->table('pendaftaran_wisuda')->select('npm');
-                $builder->where('status_verifikasi !=', 'DRAFT');
-                if ($semester !== null && $semester !== '' && $semester !== 'SEMUA') {
-                    $hasKodeSemester = in_array('kode_semester', $db->getFieldNames('pendaftaran_wisuda'), true);
-                    if ($hasKodeSemester) {
-                        $builder->where('kode_semester', $semester);
-                    }
-                }
-                $rows       = $builder->get()->getResultArray();
-                $registered = array_map('strval', array_column($rows, 'npm'));
+            $builder = \Config\Database::connect()->table('pendaftaran_wisuda')->select('npm');
+            $builder->where('status_verifikasi !=', 'DRAFT');
+            if ($semester !== null && $semester !== '' && $semester !== 'SEMUA') {
+                $builder->where('kode_semester', $semester);
             }
+            $rows       = $builder->get()->getResultArray();
+            $registered = array_map('strval', array_column($rows, 'npm'));
         } catch (\Throwable $e) {
             $registered = [];
         }

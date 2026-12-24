@@ -147,6 +147,27 @@ final class MasaStudiTest extends CIUnitTestCase
         }
     }
 
+    /** BUG-09: semester aktif yang diteruskan pemanggil dipakai tanpa query ulang ke database. */
+    public function testPilihSemesterMemakaiSemesterAktifDariPemanggil(): void
+    {
+        $daftar = [['kode' => '2026-1'], ['kode' => '2025-2']];
+        $aktif  = ['kode' => '2025-2'];
+
+        $jumlahQuery = 0;
+        $hitung      = static function () use (&$jumlahQuery) {
+            $jumlahQuery++;
+        };
+        \CodeIgniter\Events\Events::on('DBQuery', $hitung);
+
+        try {
+            $this->assertSame('2025-2', RekapKelulusan::pilihSemester('', $daftar, $aktif));
+            $this->assertSame('2025-2', RekapKelulusan::pilihSemester('tidak-dikenal', $daftar, $aktif));
+            $this->assertSame(0, $jumlahQuery, 'Semester aktif dari pemanggil tidak boleh di-query ulang.');
+        } finally {
+            \CodeIgniter\Events\Events::removeListener('DBQuery', $hitung);
+        }
+    }
+
     public function testSemesterYangDipilihDipakaiBersamaAntarStatistik(): void
     {
         $daftar = [['kode' => '2026-1'], ['kode' => '2025-2']];

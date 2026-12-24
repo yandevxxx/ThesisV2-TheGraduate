@@ -16,14 +16,15 @@ class RekapKelulusan
     public const SEMUA = 'SEMUA';
 
     /** Semester dari URL; kosong atau tak dikenal menjadi semester aktif, lalu semester terbaru. */
-    public static function pilihSemester(string $diminta, array $daftarSemester): string
+    public static function pilihSemester(string $diminta, array $daftarSemester, ?array $semesterAktif = null): string
     {
         $diminta = trim($diminta);
         if ($diminta === self::SEMUA || in_array($diminta, array_column($daftarSemester, 'kode'), true)) {
             return $diminta;
         }
 
-        $aktif = (new SemesterGraduateModel())->getActiveSemester();
+        // BUG-09: pakai semester aktif yang sudah diambil pemanggil agar tidak di-query ulang.
+        $aktif = $semesterAktif ?? (new SemesterGraduateModel())->getActiveSemester();
 
         return (string) ($aktif['kode'] ?? $daftarSemester[0]['kode'] ?? self::SEMUA);
     }
@@ -37,14 +38,14 @@ class RekapKelulusan
      * Pilihan dari URL disimpan di sesi, jadi saat berpindah halaman statistik tanpa parameter semester
      * (misalnya lewat sidebar) semester yang sama tetap dipakai. Tanpa pilihan: semester aktif.
      */
-    public static function semesterStatistik(string $diminta, array $daftarSemester): string
+    public static function semesterStatistik(string $diminta, array $daftarSemester, ?array $semesterAktif = null): string
     {
         $diminta = trim($diminta);
         if ($diminta === '') {
             $diminta = (string) (session()->get(self::SESI_SEMESTER) ?? '');
         }
 
-        $semester = self::pilihSemester($diminta, $daftarSemester);
+        $semester = self::pilihSemester($diminta, $daftarSemester, $semesterAktif);
         session()->set(self::SESI_SEMESTER, $semester);
 
         return $semester;

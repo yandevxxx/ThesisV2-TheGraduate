@@ -52,13 +52,26 @@ final class DashboardSchemaCheckRemovalTest extends CIUnitTestCase
         $this->assertGreaterThanOrEqual(8, substr_count($body, "where('kode_semester', \$selectedSemester)"));
     }
 
-    public function testRegisteredWisudaNpmsTidakDiubahPadaPerubahanIni(): void
+    public function testRegisteredWisudaNpmsTanpaPengecekanStrukturPerRequest(): void
     {
-        // Pengecekan tabel dipertahankan: tanpa tabel pendaftaran_wisuda fungsi ini
-        // mengembalikan daftar kosong (BUG-07: fallback NPM contoh sudah dihapus).
+        // BUG-09: SHOW TABLES / SHOW COLUMNS di fungsi ini adalah query paling lambat di dasbor Staf.
+        // Tanpa tabel pendaftaran_wisuda hasilnya tetap kosong lewat try/catch (BUG-07, diuji di
+        // MahasiswaTerplotAccessTest::testGraduateRegisteredWisudaNpmsKosongTanpaTabelPendaftaran).
         $body = $this->methodSource(Graduate::class, 'getRegisteredWisudaNpms');
 
-        $this->assertStringContainsString("tableExists('pendaftaran_wisuda')", $body);
+        foreach (self::SCHEMA_CHECKS as $check) {
+            $this->assertStringNotContainsString($check, $body, "getRegisteredWisudaNpms() masih memanggil {$check}");
+        }
+        $this->assertStringContainsString('catch (\Throwable', $body);
+    }
+
+    public function testDasborStafTidakMengambilSemesterAktifDuaKali(): void
+    {
+        // BUG-09: semester aktif yang sudah diambil diteruskan ke RekapKelulusan, bukan di-query ulang.
+        $body = $this->methodSource(Graduate::class, 'admin_tendik');
+
+        $this->assertSame(1, substr_count($body, 'getActiveSemester()'));
+        $this->assertStringContainsString('$daftarSemester, $semesterAktif)', $body);
     }
 
     public function testMigrasiMenambahDanMenghapusIndexStatus(): void

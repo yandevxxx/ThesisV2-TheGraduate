@@ -162,7 +162,11 @@ if (!array_key_exists($tabAktif, $daftarTab)) {
          role="tabpanel"
          aria-labelledby="tab-dokumen-persyaratan">
 
-        <?= $this->include('mahasiswa/Partials/dokumen_persyaratan_sidang_akhir'); ?>
+        <?= view('mahasiswa/Partials/dokumen_persyaratan_sidang_akhir', [
+            'daftarPersyaratan' => $daftarPersyaratan ?? [],
+            'verifikasiBerkasFisik' => $verifikasiBerkasFisik ?? null,
+            'detailVerifikasiBerkasFisik' => $detailVerifikasiBerkasFisik ?? [],
+        ]); ?>
 
     </div>
 

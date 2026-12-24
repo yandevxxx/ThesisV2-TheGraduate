@@ -2266,7 +2266,8 @@ public function proposal()
 
 
 
-   public function skripsi()
+  
+public function skripsi()
 {
     // Ambil data mahasiswa yang sedang login
     $mahasiswa = $this->mahasiswaModel->find(
@@ -2279,13 +2280,37 @@ public function proposal()
 
     $npm = $mahasiswa['npm'];
 
-    // Ambil persyaratan berkas fisik yang masih aktif dari Tendik
+    /*
+    |--------------------------------------------------------------------------
+    | DATA VERIFIKASI BERKAS FISIK DARI TENDIK
+    |--------------------------------------------------------------------------
+    */
+
+    // Ambil persyaratan berkas fisik yang masih aktif
     $persyaratanBerkasFisikModel = new \App\Models\PersyaratanBerkasFisikModel();
 
     $daftarPersyaratan = $persyaratanBerkasFisikModel
         ->where('aktif', 1)
         ->orderBy('id', 'ASC')
         ->findAll();
+
+    // Ambil data utama verifikasi berdasarkan NPM mahasiswa
+    $verifikasiBerkasFisikModel = new \App\Models\VerifikasiBerkasFisikModel();
+
+    $verifikasiBerkasFisik = $verifikasiBerkasFisikModel
+        ->where('npm', $npm)
+        ->first();
+
+    // Ambil detail checklist hasil pemeriksaan Tendik
+    $detailVerifikasiBerkasFisik = [];
+
+    if ($verifikasiBerkasFisik) {
+        $detailVerifikasiFisikModel = new \App\Models\DetailVerifikasiBerkasFisikModel();
+
+        $detailVerifikasiBerkasFisik = $detailVerifikasiFisikModel
+            ->where('id_verifikasi', $verifikasiBerkasFisik['id'])
+            ->findAll();
+    }
 
     /*
     |--------------------------------------------------------------------------
@@ -2528,7 +2553,11 @@ public function proposal()
         'dataJadwalSeminar' => $dataJadwalSeminar,
         'dataPengajuanSidang' => $dataPengajuanSidang,
         'dataJadwalSidang' => $dataJadwalSidang,
+
+        // Data persyaratan dan hasil verifikasi fisik dari Tendik
         'daftarPersyaratan' => $daftarPersyaratan,
+        'verifikasiBerkasFisik' => $verifikasiBerkasFisik,
+        'detailVerifikasiBerkasFisik' => $detailVerifikasiBerkasFisik,
     ]);
 }
 

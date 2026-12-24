@@ -145,6 +145,45 @@
 <?php
     $prodiPenilai = strtolower(trim((string) ($inisialProdi ?? '')));
     $rolePenilai = strtolower(trim((string) ($role ?? '')));
+
+    // Menentukan rubrik berdasarkan jenis tugas akhir mahasiswa.
+    $normalisasiJenis = static function ($nama) {
+        $nama = strtolower(trim((string) $nama));
+        if (strpos($nama, 'skripsi') !== false) return 'skripsi';
+        if (strpos($nama, 'proyek') !== false) return 'proyek';
+        if (strpos($nama, 'publikasi') !== false) return 'publikasi';
+        return '';
+    };
+
+    $kategoriJenisMahasiswa = $normalisasiJenis($ss['jenis_tugas_akhir'] ?? '');
+    $idJenisRubrikMahasiswa = 0;
+    $jenisRubrikMahasiswaCocok = false;
+    $daftarRubrikUntukMahasiswa = $daftarRubrikAktif ?? [];
+
+    // Utamakan nama jenis tugas akhir yang sama persis.
+    foreach ($daftarRubrikUntukMahasiswa as $rubrikAktif) {
+        $namaJenisRubrik = trim((string) ($rubrikAktif['nama_jenis_tugas_akhir'] ?? ''));
+        $namaJenisMahasiswa = trim((string) ($ss['jenis_tugas_akhir'] ?? ''));
+
+        if ($namaJenisRubrik !== '' && $namaJenisMahasiswa !== ''
+            && strcasecmp($namaJenisRubrik, $namaJenisMahasiswa) === 0) {
+            $idJenisRubrikMahasiswa = (int) ($rubrikAktif['id_jenis_tugas_akhir'] ?? 0);
+            $jenisRubrikMahasiswaCocok = $idJenisRubrikMahasiswa > 0;
+            break;
+        }
+    }
+
+    // Jika nama berbeda, cocokkan kategori Skripsi/Proyek/Publikasi.
+    if (!$jenisRubrikMahasiswaCocok && $kategoriJenisMahasiswa !== '') {
+        foreach ($daftarRubrikUntukMahasiswa as $rubrikAktif) {
+            if ($normalisasiJenis($rubrikAktif['nama_jenis_tugas_akhir'] ?? '')
+                === $kategoriJenisMahasiswa) {
+                $idJenisRubrikMahasiswa = (int) ($rubrikAktif['id_jenis_tugas_akhir'] ?? 0);
+                $jenisRubrikMahasiswaCocok = $idJenisRubrikMahasiswa > 0;
+                break;
+            }
+        }
+    }
 ?>
 
 <?php if ($isSemesterLama): ?>
@@ -159,276 +198,39 @@
 
 <?php elseif ($prodiPenilai === 'pdsi' && $rolePenilai === 'dosen'): ?>
 
-    <!-- KHUSUS PDSI: Rubrik dinamis dari database -->
-    <button type="button"
-            class="btn btn-primary"
-            data-toggle="modal"
-            data-target="#modalPilihRubrik<?= esc($ss['id']) ?>"
-            title="Penilaian">
-        <i class="fas fa-clipboard-list"></i>
-    </button>
-
-    <div class="modal fade"
-         id="modalPilihRubrik<?= esc($ss['id']) ?>"
-         tabindex="-1"
-         role="dialog"
-         aria-hidden="true">
-
-        <div class="modal-dialog modal-dialog-centered"
-             role="document"
-             style="max-width: 470px;">
-
-            <div class="modal-content modal-rubrik">
-
-                <div class="modal-header px-3 py-3">
-                    <div>
-                        <h5 class="modal-title font-weight-bold mb-1">
-                            Pilih Jenis Rubrik Penilaian
-                        </h5>
-                        <small class="text-muted">
-                            Pilih rubrik yang sesuai dengan jalur tugas akhir mahasiswa sebelum mengisi nilai.
-                        </small>
-                    </div>
-
-                    <button type="button"
-                            class="close"
-                            data-dismiss="modal"
-                            aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-
-                <div class="identitas-mahasiswa px-3 py-2">
-                    <div class="d-flex justify-content-between align-items-center flex-wrap">
-                        <div class="mb-1 mb-sm-0">
-                            <strong style="font-size: 12px; color: #202124;">
-                                <?= esc($ss['nama_mahasiswa']) ?>
-                            </strong>
-
-                            <span class="badge badge-light ml-1"
-                                  style="border: 1px solid #dee2e6; font-weight: 500;">
-                                <?= esc($ss['npm']) ?>
-                            </span>
-                        </div>
-
-                        <span class="badge badge-info">
-                            <?= esc($peranDosen) ?>
-                        </span>
-                    </div>
-                </div>
-
-                <div class="modal-body px-3 py-3">
-                    <?php $pilihanRubrik = $daftarRubrikAktif ?? []; ?>
-
-                    <?php if (!empty($pilihanRubrik)): ?>
-
-                        <?php foreach ($pilihanRubrik as $rubrik): ?>
-                            <?php
-                                $namaJenis = strtolower(
-                                    trim($rubrik['nama_jenis_tugas_akhir'] ?? '')
-                                );
-
-                                if (strpos($namaJenis, 'skripsi') !== false) {
-                                    $ikon = 'fas fa-book-open';
-                                    $background = '#e5f2ff';
-                                    $warna = '#2878c7';
-                                } elseif (strpos($namaJenis, 'proyek') !== false) {
-                                    $ikon = 'fas fa-tools';
-                                    $background = '#e2f8e9';
-                                    $warna = '#218653';
-                                } elseif (strpos($namaJenis, 'publikasi') !== false) {
-                                    $ikon = 'fas fa-file-alt';
-                                    $background = '#fff3cd';
-                                    $warna = '#b7791f';
-                                } else {
-                                    $ikon = 'fas fa-clipboard-list';
-                                    $background = '#eef0f3';
-                                    $warna = '#495057';
-                                }
-
-                                $idJenisRubrik = (int) ($rubrik['id_jenis_tugas_akhir'] ?? 0);
-                            ?>
-
-                            <a href="<?= base_url(
-                                'dosen/pilihRubrikPenilaian/' .
-                                $ss['id'] . '/' .
-                                $idJenisRubrik
-                            ) ?>"
-                               class="pilihan-rubrik">
-
-                                <div class="d-flex align-items-center">
-                                    <div class="ikon-rubrik"
-                                         style="background: <?= $background ?>; color: <?= $warna ?>;">
-                                        <i class="<?= $ikon ?>"></i>
-                                    </div>
-
-                                    <div>
-                                        <strong class="nama-rubrik">
-                                            <?= esc($rubrik['nama_rubrik'] ?? 'Rubrik Penilaian') ?>
-                                        </strong>
-                                        <div class="text-muted jenis-rubrik">
-                                            <?= esc($rubrik['nama_jenis_tugas_akhir'] ?? '-') ?>
-                                        </div>
-                                    </div>
-                                </div>
-                                <i class="fas fa-arrow-right text-secondary"></i>
-                            </a>
-
-                        <?php endforeach; ?>
-
-                    <?php else: ?>
-
-                        <div class="text-center text-muted py-4">
-                            Belum ada rubrik penilaian yang aktif.
-                        </div>
-
-                    <?php endif; ?>
-                </div>
-
-                <div class="modal-footer px-3 py-2">
-                    <small class="text-muted">
-                        Klik salah satu jenis rubrik di atas untuk membuka formulir penilaian.
-                    </small>
-                </div>
-
-            </div>
-        </div>
-    </div>
+    <!-- PDSI: langsung membuka rubrik sesuai jenis tugas akhir mahasiswa -->
+    <?php if ($jenisRubrikMahasiswaCocok): ?>
+        <a class="btn btn-primary"
+           href="<?= base_url('dosen/pilihRubrikPenilaian/' . $ss['id'] . '/' . $idJenisRubrikMahasiswa) ?>"
+           data-toggle="tooltip"
+           title="Penilaian">
+            <i class="fas fa-clipboard-list"></i>
+        </a>
+    <?php else: ?>
+        <button type="button" class="btn btn-secondary" disabled
+                data-toggle="tooltip"
+                title="Rubrik aktif untuk jenis tugas akhir mahasiswa belum ditemukan">
+            <i class="fas fa-clipboard-list"></i>
+        </button>
+    <?php endif; ?>
 
 <?php elseif ($prodiPenilai === 'ti' && $rolePenilai === 'dosen'): ?>
 
-    <!-- KHUSUS TI: Pilihan rubrik khusus TI -->
-    <button type="button"
-            class="btn btn-primary"
-            data-toggle="modal"
-            data-target="#modalPilihRubrikTI<?= esc($ss['id']) ?>"
-            title="Penilaian">
-        <i class="fas fa-clipboard-list"></i>
-    </button>
-
-    <div class="modal fade"
-         id="modalPilihRubrikTI<?= esc($ss['id']) ?>"
-         tabindex="-1"
-         role="dialog"
-         aria-hidden="true">
-
-        <div class="modal-dialog modal-dialog-centered"
-             role="document"
-             style="max-width: 470px;">
-
-            <div class="modal-content"
-                 style="border-radius: 14px; overflow: hidden;">
-
-                <div class="modal-header">
-                    <div>
-                        <h5 class="modal-title font-weight-bold mb-1">
-                            Pilih Jenis Rubrik Penilaian
-                        </h5>
-
-                        <small class="text-muted">
-                            Pilih rubrik sesuai jalur tugas akhir mahasiswa sebelum mengisi nilai.
-                        </small>
-                    </div>
-
-                    <button type="button"
-                            class="close"
-                            data-dismiss="modal">
-                        <span>&times;</span>
-                    </button>
-                </div>
-
-                <div class="px-3 py-2"
-                     style="background:#f0faff; border-bottom:1px solid #e9ecef;">
-
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <strong style="font-size:12px;">
-                                <?= esc($ss['nama_mahasiswa']) ?>
-                            </strong>
-
-                            <span class="badge badge-light ml-1">
-                                <?= esc($ss['npm']) ?>
-                            </span>
-                        </div>
-
-                        <span class="badge badge-info">
-                            <?= esc($peranDosen) ?>
-                        </span>
-                    </div>
-                </div>
-
-                <div class="modal-body px-3 py-3">
-
-                    <?php
-                        // Daftar rubrik TI diambil dari database.
-                        $pilihanRubrikTI = $daftarRubrikAktif ?? [];
-                    ?>
-
-                    <?php if (!empty($pilihanRubrikTI)): ?>
-                        <?php foreach ($pilihanRubrikTI as $index => $rubrikTI): ?>
-                            <?php
-                                $idJenisRubrik = (int) ($rubrikTI['id_jenis_tugas_akhir'] ?? 0);
-                                $namaJenis = strtolower(trim($rubrikTI['nama_jenis_tugas_akhir'] ?? ''));
-
-                                // Ikon mengikuti jenis rubrik dari database.
-                                if (strpos($namaJenis, 'skripsi') !== false) {
-                                    $ikon = 'fas fa-book-open'; $background = '#e5f2ff'; $warna = '#2878c7';
-                                } elseif (strpos($namaJenis, 'proyek') !== false) {
-                                    $ikon = 'fas fa-tools'; $background = '#e2f8e9'; $warna = '#218653';
-                                } elseif (strpos($namaJenis, 'publikasi') !== false) {
-                                    $ikon = 'fas fa-file-alt'; $background = '#fff3cd'; $warna = '#b7791f';
-                                } else {
-                                    $ikon = 'fas fa-clipboard-list'; $background = '#eef0f3'; $warna = '#495057';
-                                }
-                            ?>
-
-                            <?php if ($idJenisRubrik > 0): ?>
-                                <a href="<?= base_url('dosen/penilaianSidangSkripsiN/' . $ss['id'] . '?rubrik=' . $idJenisRubrik) ?>"
-                                   class="pilihan-rubrik d-flex align-items-center justify-content-between mb-2 p-3"
-                                   style="border:1px solid #dee2e6; border-radius:11px; color:#212529; text-decoration:none; min-height:54px;">
-                                    <div class="d-flex align-items-center">
-                                        <div class="d-flex align-items-center justify-content-center mr-3"
-                                             style="width:42px;height:42px;flex-shrink:0;border-radius:9px;background:<?= esc($background) ?>;color:<?= esc($warna) ?>;">
-                                            <i class="<?= esc($ikon) ?>"></i>
-                                        </div>
-                                        <div>
-                                            <strong style="font-size:13px;">
-                                                <?= esc($rubrikTI['nama_rubrik'] ?? 'Rubrik Penilaian') ?>
-                                            </strong>
-                                            <div class="text-muted" style="font-size:11px;">
-                                                <?= esc($rubrikTI['nama_jenis_tugas_akhir'] ?? '-') ?>
-                                            </div>
-                                        </div>
-                                    </div>
-                                    <i class="fas fa-arrow-right text-secondary"></i>
-                                </a>
-                            <?php endif; ?>
-                        <?php endforeach; ?>
-                    <?php else: ?>
-                        <div class="text-center text-muted py-4">
-                            Belum ada rubrik penilaian aktif untuk program studi ini.
-                        </div>
-                    <?php endif; ?>
-
-                </div>
-
-                <div class="modal-footer"
-                     style="background:#fafafa;">
-
-                    <small class="text-muted mr-auto">
-                        Klik salah satu jenis rubrik untuk membuka formulir penilaian.
-                    </small>
-
-                    <button type="button"
-                            class="btn btn-light btn-sm"
-                            data-dismiss="modal">
-                        Batal
-                    </button>
-                </div>
-
-            </div>
-        </div>
-    </div>
+    <!-- TI: langsung membuka rubrik sesuai jenis tugas akhir mahasiswa -->
+    <?php if ($jenisRubrikMahasiswaCocok): ?>
+        <a class="btn btn-primary"
+           href="<?= base_url('dosen/penilaianSidangSkripsiN/' . $ss['id'] . '?rubrik=' . $idJenisRubrikMahasiswa) ?>"
+           data-toggle="tooltip"
+           title="Penilaian">
+            <i class="fas fa-clipboard-list"></i>
+        </a>
+    <?php else: ?>
+        <button type="button" class="btn btn-secondary" disabled
+                data-toggle="tooltip"
+                title="Rubrik aktif untuk jenis tugas akhir mahasiswa belum ditemukan">
+            <i class="fas fa-clipboard-list"></i>
+        </button>
+    <?php endif; ?>
 
 <?php else: ?>
 

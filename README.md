@@ -102,7 +102,7 @@ Konfigurasi ada di `app/Config/AuthSecurity.php` dan dapat di-override dari `.en
 
 ```dotenv
 authsecurity.loginMaxAttempts = 5
-authsecurity.loginDecaySeconds = 120
+authsecurity.loginDecaySeconds = 300
 authsecurity.ipMaxAttempts = 20
 authsecurity.ipDecaySeconds = 120
 authsecurity.sessionIdleTimeout = 1800

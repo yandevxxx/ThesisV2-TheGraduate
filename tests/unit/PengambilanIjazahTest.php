@@ -179,6 +179,75 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $this->assertSame(0, \Config\Database::connect()->table('pengambilan_ijazah')->countAllResults());
     }
 
+    public function testBerkasSklSalahFormatAtauMelebihi5MbDitolak(): void
+    {
+        $this->seedWisudawan();
+        $this->setMahasiswaSession(['alumni']);
+
+        $pdfValid = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n";
+        $kasus = [
+            'berkas .exe'                      => [$this->buatUpload("MZ\x90\x00\x03\x00\x00\x00" . str_repeat("\x00", 64), 'skl.exe'), 'Format file tidak diizinkan'],
+            'berkas .docx'                     => [$this->buatUpload('dokumen biasa', 'skl.docx'), 'Format file tidak diizinkan'],
+            'kode PHP disamarkan sebagai .pdf' => [$this->buatUpload("<?php echo 'x'; ?>", 'skl.pdf'), 'Isi berkas tidak sesuai dengan format pdf'],
+            'PDF 6 MB'                         => [$this->buatUpload($pdfValid . str_repeat('0', 6 * 1024 * 1024), 'skl_besar.pdf'), 'melebihi batas maksimal (5.0 MB)'],
+        ];
+
+        foreach ($kasus as $nama => [$berkas, $pesan]) {
+            $this->controller('post', [
+                'tanggal_pengambilan' => '2026-12-28',
+                'jenis_penerima'      => 'DIRI_SENDIRI',
+                'nama_penerima'       => 'Fajar Nugroho',
+            ], $berkas)->submit();
+
+            $flash = session()->getFlashdata('message');
+            $this->assertSame('Berkas Ditolak', $flash['title'] ?? null, $nama);
+            $this->assertStringContainsString($pesan, (string) ($flash['text'] ?? ''), $nama);
+            $this->assertSame(0, \Config\Database::connect()->table('pengambilan_ijazah')->countAllResults(), $nama);
+        }
+
+        // Pembanding: PDF valid di bawah 5 MB diterima.
+        $this->controller('post', [
+            'tanggal_pengambilan' => '2026-12-28',
+            'jenis_penerima'      => 'DIRI_SENDIRI',
+            'nama_penerima'       => 'Fajar Nugroho',
+        ], $this->buatUpload($pdfValid, 'skl.pdf'))->submit();
+        $this->assertSame(1, \Config\Database::connect()->table('pengambilan_ijazah')->countAllResults());
+    }
+
+    public function testFormTidakDapatDikirimUlangSaatMenungguAtauDisetujui(): void
+    {
+        $this->seedWisudawan();
+        $this->setMahasiswaSession(['alumni']);
+        $db = \Config\Database::connect();
+        $isian = [
+            'tanggal_pengambilan' => '2026-12-28',
+            'jenis_penerima'      => 'DIRI_SENDIRI',
+            'nama_penerima'       => 'Fajar Nugroho',
+        ];
+
+        $this->controller('post', $isian, $this->createDummyPdfUpload())->submit();
+        $awal = $db->table('pengambilan_ijazah')->where('npm', self::NPM)->get()->getRowArray();
+        $this->assertSame('MENUNGGU', $awal['status']);
+
+        foreach (['MENUNGGU', 'DISETUJUI'] as $status) {
+            $db->table('pengambilan_ijazah')->where('id', $awal['id'])->update(['status' => $status]);
+
+            $this->controller('post', array_merge($isian, [
+                'tanggal_pengambilan' => '2027-01-15',
+                'jenis_penerima'      => 'PERWAKILAN',
+                'nama_penerima'       => 'Ibu Siti Aminah',
+            ]), $this->createDummyPdfUpload())->submit();
+
+            $this->assertSame('Form Sudah Dikirim', session()->getFlashdata('message')['title'] ?? null, $status);
+            $rows = $db->table('pengambilan_ijazah')->where('npm', self::NPM)->get()->getResultArray();
+            $this->assertCount(1, $rows, $status);
+            $this->assertSame($status, $rows[0]['status']);
+            $this->assertSame('2026-12-28', $rows[0]['tanggal_pengambilan'], $status);
+            $this->assertSame('Fajar Nugroho', $rows[0]['nama_penerima'], $status);
+            $this->assertSame($awal['file_berkas'], $rows[0]['file_berkas'], $status);
+        }
+    }
+
     public function testSubmitFormValidMenyimpanBerkasDanStatusMenjadiMenungguVerifikasiStaf(): void
     {
         $this->seedWisudawan();
@@ -478,11 +547,17 @@ final class PengambilanIjazahTest extends CIUnitTestCase
 
     private function createDummyPdfUpload(): UploadedFile
     {
-        $tmp = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ijazah_test_' . uniqid('', true) . '.pdf';
-        file_put_contents($tmp, "%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n");
+        return $this->buatUpload("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n", 'bukti_skl.pdf');
+    }
+
+    /** Berkas unggahan uji dengan isi dan nama asli (nama klien) bebas. */
+    private function buatUpload(string $isi, string $namaAsli): UploadedFile
+    {
+        $tmp = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'ijazah_test_' . uniqid('', true) . '.tmp';
+        file_put_contents($tmp, $isi);
         $this->tempFiles[] = $tmp;
 
-        return new class($tmp, 'bukti_skl.pdf') extends UploadedFile {
+        return new class($tmp, $namaAsli) extends UploadedFile {
             public function isValid(): bool
             {
                 return true;

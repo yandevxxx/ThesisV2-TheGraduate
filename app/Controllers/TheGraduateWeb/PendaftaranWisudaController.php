@@ -2764,6 +2764,18 @@ class PendaftaranWisudaController extends BaseController
                 }
 
                 $tanggalJadwal = (string) $tglCheck['value'];
+
+                // BUG-17: tanggal jadwal yang sudah lewat ditolak, bukan dikirim langsung.
+                // Hari ini tetap diterima (sama dengan batas min di form) dan dikirim saat itu juga.
+                if ($tanggalJadwal < $today) {
+                    session()->setFlashdata('message', [
+                        'icon'  => 'warning',
+                        'title' => 'Tanggal Jadwal Tidak Valid',
+                        'text'  => 'Tanggal jadwal pengiriman tidak boleh sebelum hari ini (' . date('d/m/Y', strtotime($today)) . ').',
+                    ]);
+                    return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
+                }
+
                 if ($tanggalJadwal > $today) {
                     $dijadwalkan = 0;
                     foreach ($rows as $row) {

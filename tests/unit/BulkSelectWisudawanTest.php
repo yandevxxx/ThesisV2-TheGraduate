@@ -201,6 +201,47 @@ final class BulkSelectWisudawanTest extends CIUnitTestCase
         $this->assertSame(['DISETUJUI', 'MENUNGGU', 'DISETUJUI'], $status);
     }
 
+    public function testJadwalTracerLanjutanTanggalLewatDitolakTanpaMengirimEmail(): void
+    {
+        // BUG-17: mode jadwalkan dengan tanggal sebelum hari ini harus ditolak, bukan dikirim langsung.
+        $this->setActor(['tendik']);
+        $captured = $this->mockEmailService(true);
+
+        $this->controller([
+            'bulk_action'   => 'kirim_tracer_lanjutan',
+            'ids'           => $this->ids,
+            'mode_kirim'    => 'jadwalkan',
+            'tanggal_kirim' => date('Y-m-d', strtotime('-1 day')),
+        ])->bulkActionWisudawan();
+
+        $flash = session()->getFlashdata('message');
+        $this->assertSame('Tanggal Jadwal Tidak Valid', $flash['title'] ?? null);
+        $this->assertStringContainsString('tidak boleh sebelum hari ini', (string) ($flash['text'] ?? ''));
+        $this->assertSame([], $captured->recipients, 'Tidak boleh ada email terkirim untuk tanggal jadwal yang sudah lewat');
+
+        $rows = \Config\Database::connect()->table('pendaftaran_wisuda')->get()->getResultArray();
+        foreach ($rows as $row) {
+            $this->assertNull($row['notif_tracer_lanjutan_dikirim_pada'] ?? null);
+        }
+    }
+
+    public function testJadwalTracerLanjutanTanggalHariIniTetapDikirimSaatItu(): void
+    {
+        // Batas bawah: tanggal hari ini sama dengan batas min di form, dan dikirim saat itu juga.
+        $this->setActor(['tendik']);
+        $captured = $this->mockEmailService(true);
+
+        $this->controller([
+            'bulk_action'   => 'kirim_tracer_lanjutan',
+            'ids'           => $this->ids,
+            'mode_kirim'    => 'jadwalkan',
+            'tanggal_kirim' => date('Y-m-d'),
+        ])->bulkActionWisudawan();
+
+        $this->assertSame(['satu.terbaru@gmail.com', 'dua.biodata@gmail.com'], $captured->recipients);
+        $this->assertSame('success', session()->getFlashdata('message')['icon'] ?? null);
+    }
+
     public function testBulkActionMenolakPilihanKosongAtauAksiTidakValid(): void
     {
         $this->setActor(['tendik']);

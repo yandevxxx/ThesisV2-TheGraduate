@@ -1,3 +1,5 @@
+//*ini view penilaian ti mahasiswa
+
 <?= $this->extend('layout/template'); ?>
 
 <?= $this->section('content'); ?>
@@ -11,6 +13,7 @@ $detail = is_array($detailTugasAkhir ?? null) ? $detailTugasAkhir : (is_array($d
 $daftarPenilaiAsli = is_array($daftarPenilai ?? null) ? $daftarPenilai : [];
 $daftarAspek = is_array($daftarAspek ?? null) ? $daftarAspek : [];
 $hasilAkhir = is_array($hasilAkhir ?? null) ? $hasilAkhir : [];
+$tampilkanDetailPenilaian = (bool) ($tampilkanDetailPenilaian ?? false);
 
 $jenisTugasAkhir = trim((string) ($detail['jenis'] ?? $detail['nama_jenis_tugas_akhir'] ?? 'Tugas Akhir'));
 
@@ -151,6 +154,7 @@ $jumlahPenilaiTerisi = count(array_filter(
         </div>
     </section>
 
+    <?php if ($tampilkanDetailPenilaian) : ?>
     <section class="hp-review-grid">
         <?php if (empty($penilai)) : ?>
             <div class="hp-review-card"><p>Belum ada data penilai.</p></div>
@@ -254,6 +258,12 @@ $jumlahPenilaiTerisi = count(array_filter(
             </table>
         </div>
     </section>
+    <?php else : ?>
+        <div class="hp-table-card" style="padding:18px;text-align:center;margin-bottom:12px;">
+            <strong>Rincian penilaian belum dapat ditampilkan.</strong>
+            <p style="margin:6px 0 0;color:#687586;font-size:12px;">Rincian nilai akan ditampilkan setelah seluruh penilai memilih Show.</p>
+        </div>
+    <?php endif; ?>
 
     <div class="hp-result-note">
         <strong><?= esc($detail['mahasiswa'] ?? '-'); ?></strong> dinyatakan

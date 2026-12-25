@@ -526,17 +526,22 @@ $routes->post(
 // ROUTE DOSEN - DAFTAR PENGUJI DAN PENILAIAN SIDANG
 // Didefinisikan eksplisit agar tidak bergantung pada AutoRoute.
 $routes->get('dosen/pengujiSidangSkripsi', 'Dosen::pengujiSidangSkripsi');
-$routes->get('dosen/pilihRubrikPenilaian/(:num)/(:segment)', 'Dosen::pilihRubrikPenilaian/$1/$2');
 $routes->get('dosen/penilaianSidangSkripsiN/(:num)', 'Dosen::penilaianSidangSkripsiN/$1');
 $routes->get('dosen/penilaianSidangSkripsi/(:num)', 'Dosen::penilaianSidangSkripsi/$1');
 
-// ==========================================
-// ROUTE PENILAIAN SIDANG PDSI DINAMIS
-// ==========================================
+// Kompatibilitas URL lama dari tombol Penilaian yang masih tersimpan/cache.
+// Parameter kedua (jenis rubrik lama) tidak dipakai; controller membaca jenis TA dari database.
 $routes->get(
     'dosen/pilihRubrikPenilaian/(:num)/(:segment)',
-    'Dosen::pilihRubrikPenilaian/$1/$2'
+    'Dosen::penilaianSidangSkripsiN/$1'
 );
+
+// POST: Mengubah visibilitas hasil penilaian milik dosen/klien yang sedang login
+$routes->post(
+    'dosen/penilaianSidangSkripsi/(:num)/visibilitas',
+    'Dosen::ubahVisibilitasHasilPenilaian/$1'
+);
+
 
 /*
 |--------------------------------------------------------------------------

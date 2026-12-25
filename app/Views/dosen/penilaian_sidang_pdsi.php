@@ -1,3 +1,5 @@
+//*ini view penilaian sidang pdsi.
+
 <?= $this->extend("layout/template"); ?>
 <?= $this->section("content"); ?>
 
@@ -9,6 +11,8 @@ $konversi = $konversi ?? [];
 $tingkatRubrik = $tingkatRubrik ?? [];
 $peranPenilai = $peranPenilai ?? '';
 $jenisRubrik = $jenisRubrik ?? 'Skripsi';
+$statusVisibilitasNilai = (int) ($statusVisibilitasNilai ?? 0);
+$idSidangVisibilitas = (int) ($detailSidangSkripsi['id'] ?? $detailSidangSkripsi['id_sidang_skripsi'] ?? 0);
 
 $safe = static function ($key, $fallback = '-') use ($detail) {
     return esc($detail[$key] ?? $fallback);
@@ -31,7 +35,7 @@ foreach ($kelompokDinamis as $g) {
 .pn-page{background:var(--pn-bg);margin:-1.5rem -1.5rem 0;padding:22px 24px 30px;color:var(--pn-text);min-height:100vh;box-sizing:border-box}
 .pn-page *{box-sizing:border-box}
 .pn-top{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-bottom:18px}
-.pn-backtop{font-size:14px;color:#68788d;text-decoration:none}
+.pn-backtop{font-size:12px;color:#68788d;text-decoration:none}
 .pn-title{font-size:21px;font-weight:750;color:#17243a;margin:5px 0}
 .pn-subtitle{font-size:12px;color:#6b7788;margin:0 0 10px}
 .pn-tags{display:flex;gap:8px;flex-wrap:wrap}
@@ -39,42 +43,42 @@ foreach ($kelompokDinamis as $g) {
 .pn-tag.green{background:#e0f8ec;color:#16804f}
 .pn-card{background:#fff;border:1px solid var(--pn-border);border-radius:12px;box-shadow:0 2px 7px rgba(26,48,79,.035);margin-bottom:15px;overflow:hidden}
 .pn-card-head{padding:13px 16px;border-bottom:1px solid var(--pn-border);display:flex;align-items:center;justify-content:space-between;gap:10px}
-.pn-card-title{font-size:14px;font-weight:750;color:#263449;margin:0}
-.pn-card-sub{font-size:12px;color:#7b8796;margin-top:3px}
+.pn-card-title{font-size:13px;font-weight:750;color:#263449;margin:0}
+.pn-card-sub{font-size:10px;color:#7b8796;margin-top:3px}
 .pn-card-body{padding:15px}
 .pn-info-head{background:#fbfdff}
 .pn-info-icon{width:34px;height:34px;border-radius:50%;background:#e8f0ff;color:#2454d6;display:inline-flex;align-items:center;justify-content:center;margin-right:9px}
 .pn-info-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px}
-.pn-field label{display:block;font-size:12px;color:#59677a;margin:0 0 5px}
-.pn-field input,.pn-field textarea{width:100%;background:#f8fafc;border:1px solid #e7edf4;border-radius:7px;padding:8px 10px;color:#34445b;font-size:13px;min-height:34px}
+.pn-field label{display:block;font-size:10px;color:#59677a;margin:0 0 5px}
+.pn-field input,.pn-field textarea{width:100%;background:#f8fafc;border:1px solid #e7edf4;border-radius:7px;padding:8px 10px;color:#34445b;font-size:11px;min-height:34px}
 .pn-field textarea{height:75px;resize:vertical}
 .pn-field.full{grid-column:1/-1}
 .pn-group{margin-bottom:14px}
 .pn-group-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:13px 16px;background:#fff;border:1px solid var(--pn-border);border-bottom:0;border-radius:11px 11px 0 0}
-.pn-group-name{font-size:15px;font-weight:750;color:#263449}
-.pn-weight{font-size:12px;color:#3157b7;background:#eaf0ff;border-radius:20px;padding:5px 10px;margin-left:7px;font-weight:650}
-.pn-group-stats{font-size:12px;color:#6d7888;display:flex;gap:14px}
+.pn-group-name{font-size:12px;font-weight:750;color:#263449}
+.pn-weight{font-size:10px;color:#3157b7;background:#eaf0ff;border-radius:20px;padding:4px 8px;margin-left:7px;font-weight:650}
+.pn-group-stats{font-size:10px;color:#6d7888;display:flex;gap:14px}
 .pn-group-stats strong{color:#263449}
 .pn-criteria{background:#fff;border:1px solid var(--pn-border);border-radius:0 0 11px 11px;overflow:hidden}
 .pn-criterion{padding:12px 14px;border-bottom:1px solid #edf1f5;background:#fff}
 .pn-criterion:last-child{border-bottom:0}
 .pn-criterion-top{display:grid;grid-template-columns:34px minmax(0,1fr) 112px 78px;gap:10px;align-items:center}
-.pn-number{font-size:14px;color:#3157b7;font-weight:750}
-.pn-description{font-size:15px;color:#39485d;line-height:1.45;font-weight:650}
-.pn-rating{justify-self:end;font-size:14px;padding:4px 7px;border-radius:15px;background:#e7f8ee;color:#17804f;white-space:nowrap}
+.pn-number{font-size:10px;color:#3157b7;font-weight:750}
+.pn-description{font-size:11px;color:#39485d;line-height:1.45;font-weight:650}
+.pn-rating{justify-self:end;font-size:9px;padding:4px 7px;border-radius:15px;background:#e7f8ee;color:#17804f;white-space:nowrap}
 .pn-rating.mid{background:#eaf0ff;color:#3157b7}
-.pn-score{width:72px;border:1px solid #e1e8f0;border-radius:6px;padding:6px 4px;font-size:14px;text-align:center;color:#24344b}
+.pn-score{width:72px;border:1px solid #e1e8f0;border-radius:6px;padding:6px 4px;font-size:11px;text-align:center;color:#24344b}
 .pn-score:focus{outline:0;border-color:var(--pn-blue);box-shadow:0 0 0 2px rgba(36,84,214,.10)}
 .pn-levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:10px 0 0 44px}
-.pn-level{font-size:12px;line-height:1.4;padding:8px;border-radius:7px;background:#f6f8fb;color:#59677a;border:1px solid #edf1f5}
-.pn-level strong{display:block;font-size:12px;margin-bottom:4px}
+.pn-level{font-size:9px;line-height:1.4;padding:8px;border-radius:7px;background:#f6f8fb;color:#59677a;border:1px solid #edf1f5}
+.pn-level strong{display:block;font-size:9px;margin-bottom:4px}
 .pn-level:nth-child(1){background:#e8f7ee;border-color:#d8f0e1;color:#18784b}
 .pn-level:nth-child(2){background:#eaf0ff;border-color:#dce6ff;color:#3157b7}
 .pn-level:nth-child(3){background:#fff6df;border-color:#f6e9c2;color:#89651b}
 .pn-level:nth-child(4){background:#ffeded;border-color:#f7dede;color:#ae4d4d}
 .pn-summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:stretch}
 .pn-summary-grid>.pn-card{min-width:0}
-.pn-summary-table{width:100%;border-collapse:collapse;font-size:12px}
+.pn-summary-table{width:100%;border-collapse:collapse;font-size:10px}
 .pn-summary-table th{color:#788596;font-weight:500;text-align:left;padding:8px 5px;border-bottom:1px solid #edf1f5}
 .pn-summary-table td{padding:9px 5px;border-bottom:1px solid #edf1f5;color:#435168}
 .pn-summary-table td:last-child,.pn-summary-table th:last-child{text-align:right}
@@ -82,21 +86,33 @@ foreach ($kelompokDinamis as $g) {
 .pn-pass{color:#16804f!important;font-weight:700}
 .pn-range{margin-top:14px}
 .pn-range-items{display:flex;gap:8px;flex-wrap:wrap;padding:12px 14px}
-.pn-range-item{font-size:11px;border-radius:18px;padding:6px 9px;background:#e5f8ed;color:#16804f}
+.pn-range-item{font-size:9px;border-radius:18px;padding:6px 9px;background:#e5f8ed;color:#16804f}
 .pn-range-item.blue{background:#eaf0ff;color:#3157b7}
 .pn-range-item.gray{background:#fff6df;color:#89651b}
 .pn-range-item.red{background:#ffeded;color:#c34b4b}
 .pn-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0 0}
-.pn-actions small{font-size:12px;color:#788596}
+.pn-actions small{font-size:10px;color:#788596}
 .pn-action-buttons{display:flex;gap:8px}
-.pn-btn{border:0;border-radius:7px;padding:10px 18px;font-size:14px;font-weight:650;text-decoration:none;display:inline-flex;align-items:center;gap:7px}
+.pn-btn{border:0;border-radius:7px;padding:9px 15px;font-size:11px;font-weight:650;text-decoration:none;display:inline-flex;align-items:center;gap:7px}
 .pn-btn-light{background:#fff;color:#34445b;border:1px solid #e2e8f0}
 .pn-btn-primary{background:#2454d6;color:#fff}
-.pn-empty{font-size:12px;color:#7b8796;padding:16px;text-align:center}
+.pn-empty{font-size:11px;color:#7b8796;padding:16px;text-align:center}
+.pn-visibility{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 16px}
+.pn-visibility-info{font-size:11px;color:#59677a;line-height:1.5}
+.pn-visibility-info strong{display:block;color:#263449;font-size:12px;margin-bottom:3px}
+.pn-visibility-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pn-visibility-status{font-size:10px;font-weight:700;padding:5px 9px;border-radius:20px}
+.pn-visibility-status.show{background:#e0f8ec;color:#16804f}
+.pn-visibility-status.hide{background:#fff1df;color:#a56a12}
+.pn-visibility-btn{border:0;border-radius:7px;padding:8px 12px;font-size:10px;font-weight:650;cursor:pointer}
+.pn-visibility-btn.show{background:#2454d6;color:#fff}
+.pn-visibility-btn.hide{background:#fff;color:#34445b;border:1px solid #e2e8f0}
+@media(max-width:767px){.pn-visibility{align-items:flex-start;flex-direction:column}.pn-visibility-actions{width:100%}}
+
 .pn-document-grid{display:grid;grid-template-columns:1fr;gap:14px}
 .pn-document-item{border:1px solid var(--pn-border);border-radius:9px;overflow:hidden;background:#fff}
-.pn-document-title{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;background:#fbfdff;border-bottom:1px solid var(--pn-border);font-size:13px;color:var(--pn-text)}
-.pn-document-open{font-size:12px;color:#2454d6;text-decoration:none;white-space:nowrap}
+.pn-document-title{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;background:#fbfdff;border-bottom:1px solid var(--pn-border);font-size:11px;color:var(--pn-text)}
+.pn-document-open{font-size:10px;color:#2454d6;text-decoration:none;white-space:nowrap}
 .pn-document-item iframe{display:block;width:100%;height:480px;border:0;background:#f8fafc}
 .pn-document-empty{min-height:100px;display:flex;align-items:center;justify-content:center;gap:8px;color:#7b8796;font-size:11px;background:#f8fafc}
 @media(max-width:767px){.pn-document-title{align-items:flex-start;flex-direction:column}.pn-document-item iframe{height:360px}}
@@ -154,6 +170,29 @@ foreach ($kelompokDinamis as $g) {
             </div>
         </div>
     </div>
+
+    <?php if ($idSidangVisibilitas > 0): ?>
+        <section class="pn-card pn-visibility">
+            <div class="pn-visibility-info">
+                <strong>Visibilitas Rincian Penilaian</strong>
+                Pengaturan ini menentukan apakah rincian nilai dari penilaian Anda dapat dilihat mahasiswa.
+                <br>Rincian ditampilkan kepada mahasiswa hanya jika seluruh penilai yang diwajibkan memilih Tampilkan.
+            </div>
+            <div class="pn-visibility-actions">
+                <span class="pn-visibility-status <?= $statusVisibilitasNilai === 1 ? 'show' : 'hide' ?>">
+                    <?= $statusVisibilitasNilai === 1 ? 'Saat ini: Ditampilkan' : 'Saat ini: Disembunyikan' ?>
+                </span>
+                <form action="<?= base_url('dosen/penilaianSidangSkripsi/' . $idSidangVisibilitas . '/visibilitas') ?>" method="post">
+                    <?= csrf_field() ?>
+                    <input type="hidden" name="ditampilkan" value="<?= $statusVisibilitasNilai === 1 ? '0' : '1' ?>">
+                    <button type="submit" class="pn-visibility-btn <?= $statusVisibilitasNilai === 1 ? 'hide' : 'show' ?>">
+                        <?= $statusVisibilitasNilai === 1 ? 'Sembunyikan' : 'Tampilkan' ?> Rincian
+                    </button>
+                </form>
+            </div>
+        </section>
+    <?php endif; ?>
+
 
     <section class="pn-card">
         <div class="pn-card-head pn-info-head">
@@ -336,7 +375,7 @@ foreach ($kelompokDinamis as $g) {
                             <tr><td colspan="3"><strong>Total Nilai <?= esc($jenisRubrik) ?></strong></td><td class="pn-total" id="pn-total">0.00</td></tr>
                         </tfoot>
                     </table>
-                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:10px">
                         <span>Konversi Nilai Akhir</span><strong id="pn-grade">-</strong><span id="pn-status" class="pn-pass">-</span>
                     </div>
                 </div>

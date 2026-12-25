@@ -1,6 +1,6 @@
 <?php
 /**
- * View pengarah penilaian sidang.
+ * View pengarah penilaian sidang non proyek.
  * Tampilan TI dan PDSI dipisah agar perubahan UI tidak saling memengaruhi.
  */
 $inisialProdiPengarah = strtolower(trim((string) ($inisialProdi ?? '')));

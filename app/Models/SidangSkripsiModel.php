@@ -232,6 +232,12 @@ public function getSidangSkripsiByDosenOrKlienAndKodeSemester($idDosen, $kode_se
         s.judul,
         s.npm,
         s.kode_semester,
+        
+        m.nama AS nama_mahasiswa,
+        m.id_prodi,
+        s.judul,
+        s.npm,
+        s.kode_semester,
 
         b.nama AS nama_bidang,
         b.inisial AS inisial_bidang,

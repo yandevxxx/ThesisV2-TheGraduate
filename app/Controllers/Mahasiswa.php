@@ -5654,6 +5654,7 @@ public function skripsi()
                     'daftarAspek' => [],
                     'hasilAkhir' => [],
                     'totalBobot' => 0,
+                    'tampilkanDetailPenilaian' => false,
                 ]);
             }
     
@@ -5713,8 +5714,40 @@ public function skripsi()
                 'status' => $sidang['status'] ?? null,
             ];
             $totalBobot = 0;
+            $penilaiTersembunyi = [];
+            $penilaiWajibTampil = [];
+            // Default aman: rincian belum ditampilkan sebelum semua penilai memilih Show.
+            $tampilkanDetailPenilaian = false;
+
+            $normalisasiPeranVisibilitas = static function ($peran) {
+                $peran = trim((string) $peran);
+                $peta = [
+                    'Pembimbing Ilmu 1' => 'Pembimbing Ilmu',
+                    'Pembimbing Ilmu 2' => 'Pembimbing Ilmu',
+                    'Pembimbing Ilmu' => 'Pembimbing Ilmu',
+                    'Penguji' => 'Penguji Ilmu',
+                    'Dosen Penguji' => 'Penguji Ilmu',
+                    'Penguji Ilmu' => 'Penguji Ilmu',
+                    'Penguji Agama' => 'Penguji Agama',
+                    'Pembimbing Agama' => 'Pembimbing Agama',
+                    'Klien' => 'Klien / Mitra',
+                    'Klien/Mitra' => 'Klien / Mitra',
+                ];
+                return $peta[$peran] ?? $peran;
+            };
     
             if ($sidang) {
+                // Ambil pengaturan visibilitas masing-masing penilai untuk sidang ini.
+                // Pengaturan ini hanya memengaruhi rincian yang ditampilkan kepada mahasiswa;
+                // perhitungan nilai akhir tetap menggunakan seluruh data penilaian.
+                $visibilitasRows = $db->table('penilaian_sidang_visibilitas')
+                    ->where('id_sidang_skripsi', (int) $sidang['id'])
+                    ->get()
+                    ->getResultArray();
+
+                // Pengaturan dicocokkan nanti dengan seluruh penilai yang ditemukan
+                // pada rincian penilaian sidang, bukan hanya baris pengaturan yang sudah ada.
+
                 /*
                  * TI memakai rubrik dinamis. Data diambil dari versi rubrik yang
                  * benar-benar tersimpan pada penilaian_sidang_detail, bukan versi
@@ -5730,6 +5763,14 @@ public function skripsi()
                         ->orderBy('rk.urutan', 'ASC')
                         ->orderBy('rkr.urutan', 'ASC')
                         ->get()->getResultArray();
+
+                    foreach ($nilaiRows as $rowPenilai) {
+                        $keyWajib = $normalisasiPeranVisibilitas($rowPenilai['peran_penilai'] ?? '')
+                            . '|' . (int) ($rowPenilai['id_penilai'] ?? 0);
+                        if ((int) ($rowPenilai['id_penilai'] ?? 0) > 0) {
+                            $penilaiWajibTampil[$keyWajib] = true;
+                        }
+                    }
     
                     $versiIds = array_values(array_unique(array_filter(array_column($nilaiRows, 'id_versi'))));
                     $rubrikRows = [];
@@ -5764,6 +5805,7 @@ public function skripsi()
     
                         if (!isset($penilaiMap[$key])) {
                             $penilaiMap[$key] = [
+                                'id_penilai' => (int) $row['id_penilai'],
                                 'kategori' => $kategori,
                                 'nama' => $row['nama_penilai'] ?? '',
                                 'nilai' => null,
@@ -5978,6 +6020,14 @@ public function skripsi()
                         ->orderBy('psd.id_detail', 'ASC')
                         ->get()->getResultArray();
 
+                    foreach ($nilaiPDSI as $rowPenilai) {
+                        $keyWajib = $normalisasiPeranVisibilitas($rowPenilai['peran_penilai'] ?? '')
+                            . '|' . (int) ($rowPenilai['id_penilai'] ?? 0);
+                        if ((int) ($rowPenilai['id_penilai'] ?? 0) > 0) {
+                            $penilaiWajibTampil[$keyWajib] = true;
+                        }
+                    }
+
                     $peranPDSI = [
                         'Pembimbing Ilmu 1' => 'Pembimbing Ilmu',
                         'Pembimbing Ilmu 2' => 'Pembimbing Ilmu',
@@ -5998,6 +6048,7 @@ public function skripsi()
 
                         if (!isset($mapPenilai[$key])) {
                             $mapPenilai[$key] = [
+                                'id_penilai' => (int) $row['id_penilai'],
                                 'kategori' => $kategori,
                                 'nama' => $row['nama_penilai'] ?? '',
                                 'total_nilai' => 0.0,
@@ -6218,6 +6269,32 @@ public function skripsi()
                 }
             }
     
+            // Semua penilai yang benar-benar memiliki rincian nilai wajib memiliki
+            // pengaturan Show. Baris yang belum ada dianggap Hide.
+            if ($sidang && !empty($penilaiWajibTampil)) {
+                $statusVisibilitas = [];
+                foreach ($visibilitasRows as $visibilitas) {
+                    $keyStatus = $normalisasiPeranVisibilitas($visibilitas['peran_penilai'] ?? '')
+                        . '|' . (int) ($visibilitas['id_penilai'] ?? 0);
+                    $statusVisibilitas[$keyStatus] = (int) ($visibilitas['ditampilkan'] ?? 0);
+                }
+
+                $tampilkanDetailPenilaian = true;
+                foreach (array_keys($penilaiWajibTampil) as $keyWajib) {
+                    if (($statusVisibilitas[$keyWajib] ?? 0) !== 1) {
+                        $tampilkanDetailPenilaian = false;
+                        break;
+                    }
+                }
+            } else {
+                $tampilkanDetailPenilaian = false;
+            }
+
+            $totalBobot = array_sum(array_map(
+                static fn($item) => (float) ($item['bobot'] ?? 0),
+                $daftarPenilai
+            ));
+
             $detailData = [
                 'jenis' => $detailTugasAkhir['jenis'],
                 'judul' => $detailTugasAkhir['judul'],
@@ -6225,6 +6302,14 @@ public function skripsi()
                 'tanggal' => $detailTugasAkhir['tanggal'],
             ];
     
+            // Jika belum semua penilai memilih Show, sembunyikan seluruh rincian.
+            // Nilai akhir/predikat/status tetap dihitung dan ditampilkan seperti biasa.
+            if (!$tampilkanDetailPenilaian) {
+                $daftarPenilai = [];
+                $daftarAspek = [];
+                $totalBobot = 0;
+            }
+
             return view($viewHasil, [
                 'title' => $judulHasil,
                 'judulHasil' => $judulHasil,
@@ -6236,6 +6321,7 @@ public function skripsi()
                 'daftarAspek' => $daftarAspek,
                 'hasilAkhir' => $hasilAkhir,
                 'totalBobot' => $totalBobot,
+                'tampilkanDetailPenilaian' => $tampilkanDetailPenilaian,
             ]);
         }
 

@@ -142,106 +142,22 @@
 
                             <td>
                                 
-<?php
-    $prodiPenilai = strtolower(trim((string) ($inisialProdi ?? '')));
-    $rolePenilai = strtolower(trim((string) ($role ?? '')));
-
-    // Menentukan rubrik berdasarkan jenis tugas akhir mahasiswa.
-    $normalisasiJenis = static function ($nama) {
-        $nama = strtolower(trim((string) $nama));
-        if (strpos($nama, 'skripsi') !== false) return 'skripsi';
-        if (strpos($nama, 'proyek') !== false) return 'proyek';
-        if (strpos($nama, 'publikasi') !== false) return 'publikasi';
-        return '';
-    };
-
-    $kategoriJenisMahasiswa = $normalisasiJenis($ss['jenis_tugas_akhir'] ?? '');
-    $idJenisRubrikMahasiswa = 0;
-    $jenisRubrikMahasiswaCocok = false;
-    $daftarRubrikUntukMahasiswa = $daftarRubrikAktif ?? [];
-
-    // Utamakan nama jenis tugas akhir yang sama persis.
-    foreach ($daftarRubrikUntukMahasiswa as $rubrikAktif) {
-        $namaJenisRubrik = trim((string) ($rubrikAktif['nama_jenis_tugas_akhir'] ?? ''));
-        $namaJenisMahasiswa = trim((string) ($ss['jenis_tugas_akhir'] ?? ''));
-
-        if ($namaJenisRubrik !== '' && $namaJenisMahasiswa !== ''
-            && strcasecmp($namaJenisRubrik, $namaJenisMahasiswa) === 0) {
-            $idJenisRubrikMahasiswa = (int) ($rubrikAktif['id_jenis_tugas_akhir'] ?? 0);
-            $jenisRubrikMahasiswaCocok = $idJenisRubrikMahasiswa > 0;
-            break;
-        }
-    }
-
-    // Jika nama berbeda, cocokkan kategori Skripsi/Proyek/Publikasi.
-    if (!$jenisRubrikMahasiswaCocok && $kategoriJenisMahasiswa !== '') {
-        foreach ($daftarRubrikUntukMahasiswa as $rubrikAktif) {
-            if ($normalisasiJenis($rubrikAktif['nama_jenis_tugas_akhir'] ?? '')
-                === $kategoriJenisMahasiswa) {
-                $idJenisRubrikMahasiswa = (int) ($rubrikAktif['id_jenis_tugas_akhir'] ?? 0);
-                $jenisRubrikMahasiswaCocok = $idJenisRubrikMahasiswa > 0;
-                break;
-            }
-        }
-    }
-?>
-
 <?php if ($isSemesterLama): ?>
-
-    <!-- Penilaian semester lama -->
+    <!-- Penilaian untuk data semester lama -->
     <a class="btn btn-primary"
        href="<?= base_url('dosen/penilaianSidangSkripsi/' . $ss['id']) ?>"
        data-toggle="tooltip"
        title="Penilaian">
         <i class="fas fa-clipboard-list"></i>
     </a>
-
-<?php elseif ($prodiPenilai === 'pdsi' && $rolePenilai === 'dosen'): ?>
-
-    <!-- PDSI: langsung membuka rubrik sesuai jenis tugas akhir mahasiswa -->
-    <?php if ($jenisRubrikMahasiswaCocok): ?>
-        <a class="btn btn-primary"
-           href="<?= base_url('dosen/pilihRubrikPenilaian/' . $ss['id'] . '/' . $idJenisRubrikMahasiswa) ?>"
-           data-toggle="tooltip"
-           title="Penilaian">
-            <i class="fas fa-clipboard-list"></i>
-        </a>
-    <?php else: ?>
-        <button type="button" class="btn btn-secondary" disabled
-                data-toggle="tooltip"
-                title="Rubrik aktif untuk jenis tugas akhir mahasiswa belum ditemukan">
-            <i class="fas fa-clipboard-list"></i>
-        </button>
-    <?php endif; ?>
-
-<?php elseif ($prodiPenilai === 'ti' && $rolePenilai === 'dosen'): ?>
-
-    <!-- TI: langsung membuka rubrik sesuai jenis tugas akhir mahasiswa -->
-    <?php if ($jenisRubrikMahasiswaCocok): ?>
-        <a class="btn btn-primary"
-           href="<?= base_url('dosen/penilaianSidangSkripsiN/' . $ss['id'] . '?rubrik=' . $idJenisRubrikMahasiswa) ?>"
-           data-toggle="tooltip"
-           title="Penilaian">
-            <i class="fas fa-clipboard-list"></i>
-        </a>
-    <?php else: ?>
-        <button type="button" class="btn btn-secondary" disabled
-                data-toggle="tooltip"
-                title="Rubrik aktif untuk jenis tugas akhir mahasiswa belum ditemukan">
-            <i class="fas fa-clipboard-list"></i>
-        </button>
-    <?php endif; ?>
-
 <?php else: ?>
-
-    <!-- Prodi atau role lainnya: alur penilaian lama -->
+    <!-- Penilaian dinamis; controller menentukan rubrik aktif mahasiswa -->
     <a class="btn btn-primary"
        href="<?= base_url('dosen/penilaianSidangSkripsiN/' . $ss['id']) ?>"
        data-toggle="tooltip"
        title="Penilaian">
         <i class="fas fa-clipboard-list"></i>
     </a>
-
 <?php endif; ?>
 
                             </td>

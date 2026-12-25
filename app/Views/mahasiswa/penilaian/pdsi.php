@@ -1,3 +1,5 @@
+//*ini view penilaian pdsi mahasiswa
+
 <?= $this->extend('layout/template'); ?>
 
 <?= $this->section('content'); ?>
@@ -7,6 +9,7 @@ $detail = is_array($detailTugasAkhir ?? null) ? $detailTugasAkhir : (is_array($d
 $daftarPenilai = is_array($daftarPenilai ?? null) ? $daftarPenilai : [];
 $daftarAspek = is_array($daftarAspek ?? null) ? $daftarAspek : [];
 $hasilAkhir = is_array($hasilAkhir ?? null) ? $hasilAkhir : [];
+$tampilkanDetailPenilaian = (bool) ($tampilkanDetailPenilaian ?? false);
 
 $nilaiAkhir = $hasilAkhir['nilai'] ?? null;
 $predikat = $hasilAkhir['predikat'] ?? null;
@@ -144,6 +147,7 @@ $cariNilaiKelompok = static function (array $daftar, string $key) use ($kelompok
         </div>
     </section>
 
+    <?php if ($tampilkanDetailPenilaian) : ?>
     <section class="hpd-review-grid">
         <?php if (empty($kelompokPenilai)) : ?>
             <article class="hpd-review-card"><p>Data penilai belum tersedia.</p></article>
@@ -215,6 +219,12 @@ $cariNilaiKelompok = static function (array $daftar, string $key) use ($kelompok
             </table>
         </div>
     </section>
+    <?php else : ?>
+        <div class="hpd-table-card" style="padding:18px;text-align:center;margin-bottom:12px;">
+            <strong>Rincian penilaian belum dapat ditampilkan.</strong>
+            <p style="margin:6px 0 0;color:#687586;font-size:12px;">Rincian nilai akan ditampilkan setelah seluruh penilai memilih Show.</p>
+        </div>
+    <?php endif; ?>
 
     <div class="hpd-result-note">
         <?php if ($nilaiAkhir !== null && $nilaiAkhir !== '') : ?>

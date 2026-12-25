@@ -23,6 +23,16 @@ use App\Models\SemesterModel;
 class Graduate extends BaseController
 {
     /**
+     * Batas bawah tanggal SK Yudisium yang dianggap terisi (filter "Sudah/Belum Ada SK").
+     */
+    public const TANGGAL_SK_MINIMUM = '1000-01-01';
+
+    /**
+     * Kolom nama dosen pembimbing di pendaftaran_wisuda yang dihitung kartu Dosen Pembimbing.
+     */
+    public const KOLOM_PEMBIMBING = ['pembimbing1', 'pembimbing2', 'pembimbing_agama'];
+
+    /**
      * Pintu masuk sisi Graduate. Semua role diarahkan ke folder dashboard-nya.
      */
     public function index()
@@ -158,7 +168,23 @@ class Graduate extends BaseController
             $jumlahWisudawan = 0;
         }
 
+        // BUG-20: jumlah dosen pembimbing (ilmu 1, ilmu 2, agama) yang unik dari pendaftaran wisuda
+        // yang sudah dikirim pada semester terpilih, menggantikan angka contoh di view.
+        $jumlahDosenPembimbing = 0;
+        try {
+            $dosenQuery = \Config\Database::connect()->table('pendaftaran_wisuda')
+                ->select(implode(', ', self::KOLOM_PEMBIMBING))
+                ->where('status_verifikasi !=', 'DRAFT');
+            if ($filterSemester) {
+                $dosenQuery->where('kode_semester', $selectedSemester);
+            }
+            $jumlahDosenPembimbing = self::hitungDosenUnik($dosenQuery->get()->getResultArray());
+        } catch (\Throwable $e) {
+            $jumlahDosenPembimbing = 0;
+        }
+
         return $this->dashboard('admin_tendik', 'The Graduate', [
+            'jumlahDosenPembimbing' => $jumlahDosenPembimbing,
             'jumlahYudisium'        => $jumlahYudisium,
             'jumlahYudisiumSelesai' => $jumlahYudisiumSelesai,
             'jumlahYudisiumPending' => $jumlahYudisiumPending,
@@ -172,6 +198,27 @@ class Graduate extends BaseController
             'jumlahBelumDaftar'     => $jumlahBelumDaftar,
             'mahasiswaBelumDaftar'  => $mahasiswaBelumDaftar,
         ]);
+    }
+
+    /**
+     * Jumlah nama dosen pembimbing yang berbeda; huruf besar/kecil dan spasi ganda diabaikan,
+     * isian kosong atau "-" tidak dihitung.
+     *
+     * @param array<int, array<string, mixed>> $rows baris pendaftaran_wisuda
+     */
+    public static function hitungDosenUnik(array $rows): int
+    {
+        $nama = [];
+        foreach ($rows as $row) {
+            foreach (self::KOLOM_PEMBIMBING as $kolom) {
+                $dosen = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', (string) ($row[$kolom] ?? ''))));
+                if ($dosen !== '' && $dosen !== '-') {
+                    $nama[$dosen] = true;
+                }
+            }
+        }
+
+        return count($nama);
     }
 
     public function fakultas()
@@ -349,15 +396,15 @@ class Graduate extends BaseController
         if ($filters['status'] !== '') {
             $terplotModel->where('status', $filters['status']);
         }
+        // BUG-19: kolom DATE tidak boleh dibandingkan dengan '' atau '0000-00-00'; MySQL mode strict
+        // menolaknya (error 1525) dan daftar menjadi kosong. Pembanding tanggal valid tetap menyaring
+        // tanggal nol yang mungkin tersimpan di server tanpa mode strict.
         if ($filters['sk'] === 'ada') {
-            $terplotModel->where('tanggal_sk_yudisium IS NOT NULL')
-                ->where('tanggal_sk_yudisium !=', '')
-                ->where('tanggal_sk_yudisium !=', '0000-00-00');
+            $terplotModel->where('tanggal_sk_yudisium >', self::TANGGAL_SK_MINIMUM);
         } elseif ($filters['sk'] === 'belum') {
             $terplotModel->groupStart()
                 ->where('tanggal_sk_yudisium IS NULL')
-                ->orWhere('tanggal_sk_yudisium', '')
-                ->orWhere('tanggal_sk_yudisium', '0000-00-00')
+                ->orWhere('tanggal_sk_yudisium <', self::TANGGAL_SK_MINIMUM)
                 ->groupEnd();
         }
         if ($filters['q'] !== '') {

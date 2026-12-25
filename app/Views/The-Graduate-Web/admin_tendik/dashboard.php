@@ -33,20 +33,11 @@ $selectedSemester = (string) ($selectedSemester ?? 'SEMUA');
 $semesterParam    = ($selectedSemester && $selectedSemester !== 'SEMUA') ? '?semester=' . urlencode($selectedSemester) : '';
 // Tanpa parameter, halaman daftar memakai semester aktif; jadi "SEMUA" ikut dikirim agar jumlahnya cocok dengan kartu.
 $semesterDaftar   = '?semester=' . urlencode($selectedSemester);
-// Kartu Dosen Pembimbing masih memakai angka contoh.
-$d = ['pendaftaran' => 28, 'calon' => 20, 'wisudawan' => 15, 'dosen' => 25];
-
-$totalPendaftaran  = $jumlahPendaftaran ?? ($d['pendaftaran'] ?? 0);
-$totalPengajuanSkl = $jumlahPengajuanSkl ?? 0;
-if ($totalPengajuanSkl === 0) {
-    try {
-        if ((new \Config\Database())->connect()->tableExists('pengajuan_skl')) {
-            $totalPengajuanSkl = (new \App\Models\PengajuanSklModel())->countAllResults();
-        }
-    } catch (\Throwable $e) {
-        $totalPengajuanSkl = 0;
-    }
-}
+// BUG-18/BUG-20: semua angka kartu berasal dari controller sesuai semester terpilih.
+// Nilai 0 adalah hasil yang sah, jadi tidak boleh diganti hitungan semua semester atau angka contoh.
+$totalPendaftaran      = (int) ($jumlahPendaftaran ?? 0);
+$totalPengajuanSkl     = (int) ($jumlahPengajuanSkl ?? 0);
+$totalDosenPembimbing  = (int) ($jumlahDosenPembimbing ?? 0);
 
 $totalCalonWisudawan = $jumlahCalonWisudawan ?? null;
 if ($totalCalonWisudawan === null) {
@@ -215,7 +206,7 @@ $totalWisudawan      = (int) ($jumlahWisudawan ?? 0);
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Dosen Pembimbing</div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800"><?= $d['dosen'] ?> <span class="h6 font-weight-normal text-muted">Dosen</span></div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800"><?= $totalDosenPembimbing ?> <span class="h6 font-weight-normal text-muted">Dosen</span></div>
                             <div class="text-xs text-muted mt-1">Membimbing mahasiswa wisuda</div>
                         </div>
                         <div class="col-auto"><i class="fas fa-chalkboard-teacher fa-2x text-gray-300"></i></div>

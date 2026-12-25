@@ -46,7 +46,7 @@
             </div>
         <?php elseif (count($jadwalSeminarPrasidang) != 0 && $jadwalSeminarPrasidang[0]['status'] == 'LAYAK SIDANG') : ?>
 
-            <div class="alert alert-success" role="alert">
+            <div class="alert alert-layak-sidang" role="alert">
 
                 <small>
 
@@ -126,57 +126,57 @@
 
                 <tbody>
 
-                <?php 
+                    <?php
 
-                $counter = 1;
+                    $counter = 1;
 
-                foreach($jadwalSeminarPrasidang as $jsp): ?>
+                    foreach ($jadwalSeminarPrasidang as $jsp): ?>
 
-                    <tr>
+                        <tr>
 
-                        <td><?= $counter ?></td>
+                            <td><?= $counter ?></td>
 
-                        <td><?= $jsp['judul'] ?></td>
+                            <td><?= $jsp['judul'] ?></td>
 
-                        <td ><?= date_format(date_create($jsp['tanggal']), 'd-m-Y H:i') ?> WIB</td>
+                            <td><?= date_format(date_create($jsp['tanggal']), 'd-m-Y H:i') ?> WIB</td>
 
-                        <?php if (preg_match('#^https?://#i', $jsp['ruangan']) === 1): ?>
+                            <?php if (preg_match('#^https?://#i', $jsp['ruangan']) === 1): ?>
 
-                            <td class="ruangan"><a href="<?= $jsp['ruangan'] ?>" target="_blank">Klik disini!</a></td>
-
-                        <?php else: ?>
-
-                            <td class="ruangan"><?= $jsp['ruangan'] ?></td>
-
-                        <?php endif; ?>
-
-                        <td data-toggle="tooltip" data-placement="top" title="<?= $jsp['nama_reviewer'] ?>"><?= $jsp['inisial_reviewer'] ?></td>
-
-                        <td hidden class="komentar"><?= $jsp['komentar_reviewer'] ?></td>
-
-                        <td><?= $jsp['status'] ?></td>
-
-                        <td>
-
-                            <?php if ($jsp['status'] == 'TERTUNDA'): ?>
-
-                                <button class="btn btn-primary" disabled>Hasil</button>
+                                <td class="ruangan"><a href="<?= $jsp['ruangan'] ?>" target="_blank">Klik disini!</a></td>
 
                             <?php else: ?>
 
-                                <button class="btn btn-primary hasil-prasidang" data-toggle="modal" data-target="#hasilPrasidang">Hasil</button>
+                                <td class="ruangan"><?= $jsp['ruangan'] ?></td>
 
                             <?php endif; ?>
 
-                        </td>
+                            <td data-toggle="tooltip" data-placement="top" title="<?= $jsp['nama_reviewer'] ?>"><?= $jsp['inisial_reviewer'] ?></td>
 
-                    </tr>
+                            <td hidden class="komentar"><?= $jsp['komentar_reviewer'] ?></td>
 
-                <?php
+                            <td><?= $jsp['status'] ?></td>
 
-                $counter++; 
+                            <td>
 
-                endforeach; ?>
+                                <?php if ($jsp['status'] == 'TERTUNDA'): ?>
+
+                                    <button class="btn btn-primary" disabled>Hasil</button>
+
+                                <?php else: ?>
+
+                                    <button class="btn btn-primary hasil-prasidang" data-toggle="modal" data-target="#hasilPrasidang">Hasil</button>
+
+                                <?php endif; ?>
+
+                            </td>
+
+                        </tr>
+
+                    <?php
+
+                        $counter++;
+
+                    endforeach; ?>
 
                 </tbody>
 
@@ -200,7 +200,7 @@
 
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
 
-                <span aria-hidden="true">&times;</span>
+                    <span aria-hidden="true">&times;</span>
 
                 </button>
 

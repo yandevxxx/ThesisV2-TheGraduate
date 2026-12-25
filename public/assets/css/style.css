@@ -396,3 +396,96 @@ table.dataTable thead > tr > th.sorting_desc:after {
 .dropdown-menu {
     z-index: 1050;
 }
+
+.alert-layak-sidang{background-color:#D1FAE5!important;border:1px solid #6EE7B7!important;color:#1C476C!important;border-radius:8px;padding:16px 20px;font-size:17px;line-height:1.6}
+.alert-layak-sidang strong{color:#1C476C!important;font-size:17px}
+.alert-layak-sidang a{color:#1D4ED8!important;font-size:17px;font-weight:700;text-decoration:underline}
+
+/* ==========================================
+   NOTIFIKASI STATUS PENGAJUAN
+   Memperbesar teks notifikasi diterima
+   dan ditolak tanpa mengubah tampilannya.
+   ========================================== */
+
+/* Notifikasi berhasil, diterima, atau disetujui */
+.alert-success {
+    font-size: 17px !important;
+    line-height: 1.6;
+}
+
+/* Notifikasi ditolak */
+.alert-danger {
+    font-size: 17px !important;
+    line-height: 1.6;
+}
+
+/* Memperbesar teks tebal pada kedua notifikasi */
+.alert-success strong,
+.alert-success b,
+.alert-danger strong,
+.alert-danger b {
+    font-size: 17px !important;
+}
+
+/* Memperbesar tautan pada kedua notifikasi */
+.alert-success a,
+.alert-danger a {
+    font-size: 17px !important;
+}
+
+/* ==========================================
+   LINK PADA NOTIFIKASI PENGAJUAN MAHASISWA
+   Berlaku untuk Penulisan Skripsi, Proposal,
+   dan Jadwal Seminar Proposal.
+   ========================================== */
+
+/* Mengatur teks tautan yang bisa diklik */
+.alert-success a {
+    color: #1D4ED8 !important; /* Warna biru */
+    font-weight: 700 !important; /* Membuat teks tebal */
+    text-decoration: underline !important; /* Garis bawah */
+    font-size: 17px !important; /* Ukuran teks */
+}
+
+/* Warna tautan ketika kursor diarahkan */
+.alert-success a:hover {
+    color: #1C476C !important;
+    text-decoration: underline !important;
+}
+
+/* ==========================================
+   NOTIFIKASI JADWAL SIDANG AKHIR
+   Memperbesar teks pemberitahuan berwarna biru
+   ========================================== */
+
+/* Teks utama pemberitahuan jadwal sidang akhir */
+.alert-info {
+    font-size: 17px !important;
+    line-height: 1.6;
+}
+
+/* Teks tebal pada pemberitahuan */
+.alert-info strong,
+.alert-info b {
+    font-size: 17px !important;
+}
+
+/* ==========================================
+   LINK PADA NOTIFIKASI DITOLAK
+   Membuat teks yang bisa diklik menjadi
+   tebal, biru, dan bergaris bawah.
+   ========================================== */
+
+/* Mengatur tautan pada notifikasi ditolak */
+.alert-danger a {
+    color: #1D4ED8 !important; /* Warna biru */
+    font-weight: 700 !important; /* Teks tebal */
+    text-decoration: underline !important; /* Garis bawah */
+    font-size: 17px !important; /* Ukuran teks */
+}
+
+/* Efek ketika kursor diarahkan ke tautan */
+.alert-danger a:hover {
+    color: #1C476C !important; /* Biru tua */
+    text-decoration: underline !important;
+}

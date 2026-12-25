@@ -64,8 +64,8 @@ $infoFields = [
 .penilaian-pembimbing-agama-ti .rubric-item{padding:10px 2px 11px;border-bottom:1px solid #edf0f4}
 .penilaian-pembimbing-agama-ti .rubric-item:last-child{border-bottom:0;padding-bottom:3px}
 .penilaian-pembimbing-agama-ti .rubric-item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px}
-.penilaian-pembimbing-agama-ti .rubric-no{font-weight:700;color:#2866b2;font-size:10px}
-.penilaian-pembimbing-agama-ti .rubric-code{font-size:9px;color:#667085}
+.penilaian-pembimbing-agama-ti .rubric-no{font-weight:700;color:#2866b2;font-size:14px}
+.penilaian-pembimbing-agama-ti .rubric-code{font-size:14px;color:#667085}
 .penilaian-pembimbing-agama-ti .rubric-weight{font-size:9px;color:#2866b2;background:#edf4ff;padding:2px 6px;border-radius:10px;font-weight:600}
 .penilaian-pembimbing-agama-ti .rubric-name{font-size:11px;font-weight:600;color:#344054;margin-bottom:7px}
 .penilaian-pembimbing-agama-ti .rubric-content{display:grid;grid-template-columns:1.05fr 1.05fr .72fr;gap:7px;margin-right:145px}
@@ -75,10 +75,10 @@ $infoFields = [
 .penilaian-pembimbing-agama-ti .level-mid{background:#edf5ff;border:1px solid #dceafe;color:#315d91}
 .penilaian-pembimbing-agama-ti .level-low{background:#fff0f0;border:1px solid #f9dddd;color:#a24a4a}
 .penilaian-pembimbing-agama-ti .rubric-input{position:absolute;right:0;top:0;display:flex;align-items:center;gap:8px}
-.penilaian-pembimbing-agama-ti .rubric-input small{font-size:9px;color:#778397;white-space:nowrap}
-.penilaian-pembimbing-agama-ti .rubric-input input{width:62px;height:28px;text-align:center;font-weight:700;padding:3px}
+.penilaian-pembimbing-agama-ti .rubric-input small{font-size:14px;color:#778397;white-space:nowrap}
+.penilaian-pembimbing-agama-ti .rubric-input input{width:80px;height:28px;text-align:center;font-weight:700;padding:3px;font-size:14px}
 .penilaian-pembimbing-agama-ti .rubric-item-main{position:relative}
-.penilaian-pembimbing-agama-ti .grade-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:9px;white-space:nowrap}
+.penilaian-pembimbing-agama-ti .grade-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:14px;white-space:nowrap}
 .penilaian-pembimbing-agama-ti .grade-high{background:#e6f7ed;color:#16834b}
 .penilaian-pembimbing-agama-ti .grade-mid{background:#eaf2ff;color:#2762ae}
 .penilaian-pembimbing-agama-ti .grade-low{background:#fff0f0;color:#b54747}

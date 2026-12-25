@@ -39,64 +39,391 @@ $infoFields = [
 ?>
 
 <style>
-.klien-proyek-ti{font-size:12px;color:#344054}
-.klien-proyek-ti .page-heading{font-size:20px;font-weight:700;color:#202b3c;margin:2px 0 5px}
-.klien-proyek-ti .page-subtitle{font-size:11px;color:#778397;margin-bottom:10px}
-.klien-proyek-ti .card{border:1px solid #e7ebf1;border-radius:10px;box-shadow:0 2px 8px rgba(25,45,75,.035)}
-.klien-proyek-ti .card-header{background:#fff;border-bottom:1px solid #edf0f4;border-radius:10px 10px 0 0;font-weight:700;color:#26364d}
-.klien-proyek-ti .soft-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:600}
-.klien-proyek-ti .badge-blue{background:#eaf2ff;color:#2762ae}
-.klien-proyek-ti .badge-green{background:#e8f7ef;color:#16834b}
-.klien-proyek-ti .field-label{font-size:10px;color:#68768a;font-weight:600;margin-bottom:4px}
-.klien-proyek-ti .form-control{font-size:11px;border:1px solid #e4e9f0;border-radius:6px;color:#344054;min-height:31px;padding:6px 9px}
-.klien-proyek-ti .form-control:disabled{background:#fbfcfe;color:#475467;opacity:1}
-.klien-proyek-ti textarea.form-control{min-height:58px;resize:vertical}
-.klien-proyek-ti .info-card .card-body{padding:14px 16px 9px}
-.klien-proyek-ti .rubric-card .card-body{padding:12px 14px}
-.klien-proyek-ti .rubric-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.klien-proyek-ti .rubric-title{font-size:12px;font-weight:700;color:#26364d}
-.klien-proyek-ti .rubric-meta{font-size:10px;color:#7b8798}
-.klien-proyek-ti .rubric-item{padding:11px 2px;border-bottom:1px solid #edf0f4}
-.klien-proyek-ti .rubric-item:last-child{border-bottom:0;padding-bottom:3px}
-.klien-proyek-ti .rubric-item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px}
-.klien-proyek-ti .rubric-no{font-weight:700;color:#2866b2;font-size:10px}
-.klien-proyek-ti .rubric-name{font-size:11px;font-weight:600;color:#344054;margin-bottom:7px}
-.klien-proyek-ti .rubric-content{display:grid;grid-template-columns:1.05fr 1.05fr .72fr;gap:7px;margin-right:150px}
-.klien-proyek-ti .level-box{padding:7px 8px;border-radius:5px;min-height:49px;font-size:9px;line-height:1.35}
-.klien-proyek-ti .level-box strong{display:block;font-size:9px;margin-bottom:3px}
-.klien-proyek-ti .level-high{background:#e9f8f0;border:1px solid #d7f0e2;color:#286b4b}
-.klien-proyek-ti .level-mid{background:#edf5ff;border:1px solid #dceafe;color:#315d91}
-.klien-proyek-ti .level-low{background:#fff0f0;border:1px solid #f9dddd;color:#a24a4a}
-.klien-proyek-ti .rubric-item-main{position:relative}
-.klien-proyek-ti .rubric-input{position:absolute;right:0;top:0;display:flex;align-items:center;gap:7px}
-.klien-proyek-ti .rubric-input small{font-size:9px;color:#778397;white-space:nowrap}
-.klien-proyek-ti .rubric-input input{width:70px;height:29px;text-align:center;font-weight:700;padding:3px}
-.klien-proyek-ti .predicate-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:9px;white-space:nowrap}
-.klien-proyek-ti .predicate-high{background:#e6f7ed;color:#16834b}
-.klien-proyek-ti .predicate-mid{background:#eaf2ff;color:#2762ae}
-.klien-proyek-ti .predicate-low{background:#fff0f0;color:#b54747}
-.klien-proyek-ti .bottom-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
-.klien-proyek-ti .btn{font-size:10px;border-radius:6px;padding:7px 12px}
-.klien-proyek-ti .btn-primary{background:#244fce;border-color:#244fce}
-.klien-proyek-ti .dokumen-mahasiswa{margin-bottom:18px}
-.klien-proyek-ti .dokumen-grid{display:grid;grid-template-columns:1fr;gap:13px;padding:14px}
-.klien-proyek-ti .dokumen-item{border:1px solid #e7ebf1;border-radius:8px;overflow:hidden;background:#fff}
-.klien-proyek-ti .dokumen-item-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#fbfcfe;border-bottom:1px solid #edf0f4;font-size:11px;color:#26364d}
-.klien-proyek-ti .dokumen-item-head a{font-size:10px;color:#244fce;text-decoration:none;white-space:nowrap}
-.klien-proyek-ti .dokumen-item iframe{display:block;width:100%;height:430px;border:0;background:#f8fafc}
-.klien-proyek-ti .dokumen-kosong{min-height:95px;display:flex;align-items:center;justify-content:center;gap:8px;color:#778397;font-size:11px;background:#f8fafc}
-@media(max-width:767px){.klien-proyek-ti .dokumen-item-head{align-items:flex-start;flex-direction:column}.klien-proyek-ti .dokumen-item iframe{height:340px}}
-@media(max-width:767px){
- .klien-proyek-ti .rubric-content{grid-template-columns:1fr;margin-right:0}
- .klien-proyek-ti .rubric-input{position:static;justify-content:flex-end;margin-top:8px}
- .klien-proyek-ti .bottom-actions{width:100%}
- .klien-proyek-ti .bottom-actions .btn{flex:1}
-}
+    .klien-proyek-ti {
+        font-size: 12px;
+        color: #344054
+    }
+
+    .klien-proyek-ti .page-heading {
+        font-size: 20px;
+        font-weight: 700;
+        color: #202b3c;
+        margin: 2px 0 5px
+    }
+
+    .klien-proyek-ti .page-subtitle {
+        font-size: 11px;
+        color: #778397;
+        margin-bottom: 10px
+    }
+
+    .klien-proyek-ti .card {
+        border: 1px solid #e7ebf1;
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(25, 45, 75, .035)
+    }
+
+    .klien-proyek-ti .card-header {
+        background: #fff;
+        border-bottom: 1px solid #edf0f4;
+        border-radius: 10px 10px 0 0;
+        font-weight: 700;
+        color: #26364d
+    }
+
+    .klien-proyek-ti .soft-badge {
+        display: inline-block;
+        padding: 4px 8px;
+        border-radius: 20px;
+        font-size: 9px;
+        font-weight: 600
+    }
+
+    .klien-proyek-ti .badge-blue {
+        background: #eaf2ff;
+        color: #2762ae
+    }
+
+    .klien-proyek-ti .badge-green {
+        background: #e8f7ef;
+        color: #16834b
+    }
+
+    .klien-proyek-ti .field-label {
+        font-size: 10px;
+        color: #68768a;
+        font-weight: 600;
+        margin-bottom: 4px
+    }
+
+    .klien-proyek-ti .form-control {
+        font-size: 11px;
+        border: 1px solid #e4e9f0;
+        border-radius: 6px;
+        color: #344054;
+        min-height: 31px;
+        padding: 6px 9px
+    }
+
+    .klien-proyek-ti .form-control:disabled {
+        background: #fbfcfe;
+        color: #475467;
+        opacity: 1
+    }
+
+    .klien-proyek-ti textarea.form-control {
+        min-height: 58px;
+        resize: vertical
+    }
+
+    .klien-proyek-ti .info-card .card-body {
+        padding: 14px 16px 9px
+    }
+
+    .klien-proyek-ti .rubric-card .card-body {
+        padding: 12px 14px
+    }
+
+    .klien-proyek-ti .rubric-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap
+    }
+
+    .klien-proyek-ti .rubric-title {
+        font-size: 15px;
+        font-weight: 700;
+        color: #26364d
+    }
+
+    .klien-proyek-ti .rubric-meta {
+        font-size: 12px;
+        color: #7b8798
+    }
+
+    .klien-proyek-ti .rubric-card .soft-badge {
+        font-size: 12px;
+        padding: 5px 10px
+    }
+
+    .klien-proyek-ti .rubric-item {
+        padding: 11px 2px;
+        border-bottom: 1px solid #edf0f4
+    }
+
+    .klien-proyek-ti .rubric-item:last-child {
+        border-bottom: 0;
+        padding-bottom: 3px
+    }
+
+    .klien-proyek-ti .rubric-item-head {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        flex-wrap: wrap;
+        margin-bottom: 4px
+    }
+
+    .klien-proyek-ti .rubric-no {
+        font-weight: 700;
+        color: #2866b2;
+        font-size: 14px
+    }
+
+    .klien-proyek-ti .rubric-name {
+        font-size: 13px;
+        font-weight: 600;
+        color: #344054;
+        margin-bottom: 7px
+    }
+
+    .klien-proyek-ti .rubric-content {
+        display: grid;
+        grid-template-columns: 1.05fr 1.05fr .72fr;
+        gap: 7px;
+        margin-right: 150px
+    }
+
+    .klien-proyek-ti .level-box {
+        padding: 7px 8px;
+        border-radius: 5px;
+        min-height: 49px;
+        font-size: 12px;
+        line-height: 1.4
+    }
+
+    .klien-proyek-ti .level-box strong {
+        display: block;
+        font-size: 12px;
+        margin-bottom: 3px
+    }
+
+    .klien-proyek-ti .level-high {
+        background: #e9f8f0;
+        border: 1px solid #d7f0e2;
+        color: #286b4b
+    }
+
+    .klien-proyek-ti .level-mid {
+        background: #edf5ff;
+        border: 1px solid #dceafe;
+        color: #315d91
+    }
+
+    .klien-proyek-ti .level-low {
+        background: #fff0f0;
+        border: 1px solid #f9dddd;
+        color: #a24a4a
+    }
+
+    .klien-proyek-ti .rubric-item-main {
+        position: relative
+    }
+
+    .klien-proyek-ti .rubric-input {
+        position: absolute;
+        right: 0;
+        top: 0;
+        display: flex;
+        align-items: center;
+        gap: 7px
+    }
+
+    .klien-proyek-ti .rubric-input small {
+        font-size: 14px;
+        color: #778397;
+        white-space: nowrap
+    }
+
+    .klien-proyek-ti .rubric-input input {
+        width: 80px;
+        height: 29px;
+        text-align: center;
+        font-weight: 700;
+        padding: 3px;
+        font-size: 14px
+    }
+
+    .klien-proyek-ti .predicate-pill {
+        display: inline-block;
+        padding: 3px 7px;
+        border-radius: 20px;
+        font-size: 14px;
+        white-space: nowrap
+    }
+
+    .klien-proyek-ti .predicate-high {
+        background: #e6f7ed;
+        color: #16834b
+    }
+
+    .klien-proyek-ti .predicate-mid {
+        background: #eaf2ff;
+        color: #2762ae
+    }
+
+    .klien-proyek-ti .predicate-low {
+        background: #fff0f0;
+        color: #b54747
+    }
+
+    .klien-proyek-ti .bottom-actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 9px;
+        flex-wrap: wrap
+    }
+
+    .klien-proyek-ti .btn {
+        font-size: 13px;
+        border-radius: 6px;
+        padding: 10px 16px
+    }
+
+    .klien-proyek-ti .btn-primary {
+        background: #244fce;
+        border-color: #244fce
+    }
+
+    .klien-proyek-ti .dokumen-mahasiswa {
+        margin-bottom: 18px
+    }
+
+    .klien-proyek-ti .dokumen-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 13px;
+        padding: 14px
+    }
+
+    .klien-proyek-ti .dokumen-item {
+        border: 1px solid #e7ebf1;
+        border-radius: 8px;
+        overflow: hidden;
+        background: #fff
+    }
+
+    .klien-proyek-ti .dokumen-item-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 12px;
+        background: #fbfcfe;
+        border-bottom: 1px solid #edf0f4;
+        font-size: 11px;
+        color: #26364d
+    }
+
+    .klien-proyek-ti .dokumen-item-head a {
+        font-size: 10px;
+        color: #244fce;
+        text-decoration: none;
+        white-space: nowrap
+    }
+
+    .klien-proyek-ti .dokumen-item iframe {
+        display: block;
+        width: 100%;
+        height: 430px;
+        border: 0;
+        background: #f8fafc
+    }
+
+    .klien-proyek-ti .dokumen-kosong {
+        min-height: 95px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        color: #778397;
+        font-size: 11px;
+        background: #f8fafc
+    }
+
+    @media(max-width:767px) {
+        .klien-proyek-ti .dokumen-item-head {
+            align-items: flex-start;
+            flex-direction: column
+        }
+
+        .klien-proyek-ti .dokumen-item iframe {
+            height: 340px
+        }
+    }
+
+    @media(max-width:767px) {
+        .klien-proyek-ti .rubric-content {
+            grid-template-columns: 1fr;
+            margin-right: 0
+        }
+
+        .klien-proyek-ti .rubric-input {
+            position: static;
+            justify-content: flex-end;
+            margin-top: 8px
+        }
+
+        .klien-proyek-ti .bottom-actions {
+            width: 100%
+        }
+
+        .klien-proyek-ti .bottom-actions .btn {
+            flex: 1
+        }
+    }
+
+    .info-card .field-label {
+        font-size: 12px
+    }
+
+    .info-card .form-control {
+        font-size: 13px
+    }
+
+    .info-card .card-header .text-muted {
+        font-size: 12px !important
+    }
+
+    .card:not(.rubric-card)>.card-header {
+        font-size: 14px
+    }
+
+    .dokumen-mahasiswa>.card-header .text-muted {
+        font-size: 12px !important
+    }
+
+    .dokumen-mahasiswa .dokumen-item-head {
+        font-size: 13px
+    }
+
+    .dokumen-mahasiswa .dokumen-item-head a {
+        font-size: 12px
+    }
+
+    .dokumen-mahasiswa .dokumen-kosong {
+        font-size: 12px
+    }
+
+    .rubric-card .rubric-title {
+        font-size: 15px
+    }
+
+    .rubric-card .rubric-meta {
+        font-size: 12px
+    }
+
+    .rubric-card .soft-badge {
+        font-size: 12px;
+        padding: 5px 10px
+    }
 </style>
 
 <div class="klien-proyek-ti">
     <div class="mb-3">
-        <a href="<?= base_url('dosen/pengujiSidangSkripsi') ?>" class="text-muted d-inline-block mb-2" style="font-size:10px">
+        <a href="<?= base_url('dosen/pengujiSidangSkripsi') ?>" class="text-muted d-inline-block mb-2" style="font-size:14px">
             <i class="fas fa-arrow-left mr-1"></i> Kembali ke Jadwal Sidang
         </a>
         <h1 class="page-heading">Form Penilaian Proyek — Klien</h1>
@@ -173,7 +500,7 @@ $infoFields = [
                                 <div class="rubric-item-main">
                                     <div class="rubric-item-head">
                                         <span class="rubric-no"><?= esc($kriteria['kode_kriteria'] ?? (($index + 1) . '.' . ($i + 1))) ?></span>
-                                        <span class="text-muted" style="font-size:9px"><?= esc(trim(($kriteria['cpl'] ?? '') . ' ' . ($kriteria['ranah_cpl'] ?? ''))) ?></span>
+                                        <span class="text-muted" style="font-size:14px"><?= esc(trim(($kriteria['cpl'] ?? '') . ' ' . ($kriteria['ranah_cpl'] ?? ''))) ?></span>
                                     </div>
                                     <div class="rubric-name"><?= esc($kriteria['nama_kriteria'] ?? ('Kriteria ' . ($i + 1))) ?></div>
 
@@ -231,23 +558,23 @@ $infoFields = [
                     <div class="text-muted mt-1" style="font-size:10px;font-weight:400">Dokumen yang diunggah mahasiswa untuk diperiksa klien.</div>
                 </div>
                 <?php
-                    $dokumenMahasiswa = [
-                        [
-                            'label' => 'Draft Final Skripsi',
-                            'file' => $detail['file_draft_final'] ?? '',
-                            'folder' => 'folderDraftFinal',
-                        ],
-                        [
-                            'label' => 'Form Bimbingan Skripsi',
-                            'file' => $detail['file_form_bimbingan'] ?? '',
-                            'folder' => 'folderFormBimbingan',
-                        ],
-                        [
-                            'label' => 'Persyaratan Sidang',
-                            'file' => $detail['file_persyaratan_sidang'] ?? '',
-                            'folder' => 'folderPersyaratanSidang',
-                        ],
-                    ];
+                $dokumenMahasiswa = [
+                    [
+                        'label' => 'Draft Final Skripsi',
+                        'file' => $detail['file_draft_final'] ?? '',
+                        'folder' => 'folderDraftFinal',
+                    ],
+                    [
+                        'label' => 'Form Bimbingan Skripsi',
+                        'file' => $detail['file_form_bimbingan'] ?? '',
+                        'folder' => 'folderFormBimbingan',
+                    ],
+                    [
+                        'label' => 'Persyaratan Sidang',
+                        'file' => $detail['file_persyaratan_sidang'] ?? '',
+                        'folder' => 'folderPersyaratanSidang',
+                    ],
+                ];
                 ?>
                 <div class="dokumen-grid">
                     <?php foreach ($dokumenMahasiswa as $dokumen): ?>
@@ -286,80 +613,94 @@ $infoFields = [
 </div>
 
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const form = document.getElementById('formPenilaianTiKlien');
-    if (!form) return;
+    document.addEventListener('DOMContentLoaded', function() {
+        const form = document.getElementById('formPenilaianTiKlien');
+        if (!form) return;
 
-    const inputs = Array.from(form.querySelectorAll('.nilai-klien'));
+        const inputs = Array.from(form.querySelectorAll('.nilai-klien'));
 
-    function numberOrNull(value) {
-        if (value === '' || value === null || value === undefined) return null;
-        const parsed = Number(value);
-        return Number.isFinite(parsed) ? parsed : null;
-    }
-
-    function getPredicate(input, value) {
-        const ranges = [
-            {name: 'Tinggi', min: numberOrNull(input.dataset.highMin), max: numberOrNull(input.dataset.highMax), cls: 'predicate-high'},
-            {name: 'Sedang', min: numberOrNull(input.dataset.midMin), max: numberOrNull(input.dataset.midMax), cls: 'predicate-mid'},
-            {name: 'Rendah', min: numberOrNull(input.dataset.lowMin), max: numberOrNull(input.dataset.lowMax), cls: 'predicate-low'}
-        ];
-        return ranges.find(range => range.min !== null && range.max !== null && value >= range.min && value <= range.max) || null;
-    }
-
-    function refreshGroupCounts() {
-        form.querySelectorAll('.rubric-card').forEach((card, index) => {
-            const groupInputs = Array.from(card.querySelectorAll('.nilai-klien'));
-            const filled = groupInputs.filter(input => input.value !== '').length;
-            const target = document.getElementById('jumlahDinilai' + index);
-            if (target) target.textContent = filled + '/' + groupInputs.length + ' kriteria dinilai';
-        });
-    }
-
-    function refreshInput(input) {
-        const value = numberOrNull(input.value);
-        const target = document.getElementById('predikatKlien' + input.id.replace('nilaiKlien', ''));
-        if (!target) return;
-
-        target.className = 'predikat-klien';
-        if (value === null) {
-            target.textContent = 'Belum dinilai';
-            return;
+        function numberOrNull(value) {
+            if (value === '' || value === null || value === undefined) return null;
+            const parsed = Number(value);
+            return Number.isFinite(parsed) ? parsed : null;
         }
 
-        const predicate = getPredicate(input, value);
-        if (!predicate) {
-            target.textContent = 'Di luar rentang';
-            return;
+        function getPredicate(input, value) {
+            const ranges = [{
+                    name: 'Tinggi',
+                    min: numberOrNull(input.dataset.highMin),
+                    max: numberOrNull(input.dataset.highMax),
+                    cls: 'predicate-high'
+                },
+                {
+                    name: 'Sedang',
+                    min: numberOrNull(input.dataset.midMin),
+                    max: numberOrNull(input.dataset.midMax),
+                    cls: 'predicate-mid'
+                },
+                {
+                    name: 'Rendah',
+                    min: numberOrNull(input.dataset.lowMin),
+                    max: numberOrNull(input.dataset.lowMax),
+                    cls: 'predicate-low'
+                }
+            ];
+            return ranges.find(range => range.min !== null && range.max !== null && value >= range.min && value <= range.max) || null;
         }
 
-        target.textContent = predicate.name;
-        target.classList.add('predicate-pill', predicate.cls);
-    }
+        function refreshGroupCounts() {
+            form.querySelectorAll('.rubric-card').forEach((card, index) => {
+                const groupInputs = Array.from(card.querySelectorAll('.nilai-klien'));
+                const filled = groupInputs.filter(input => input.value !== '').length;
+                const target = document.getElementById('jumlahDinilai' + index);
+                if (target) target.textContent = filled + '/' + groupInputs.length + ' kriteria dinilai';
+            });
+        }
 
-    inputs.forEach(input => {
-        input.addEventListener('input', function () {
-            refreshInput(input);
-            refreshGroupCounts();
-        });
-        refreshInput(input);
-    });
-    refreshGroupCounts();
-
-    form.addEventListener('submit', function (event) {
-        for (const input of inputs) {
+        function refreshInput(input) {
             const value = numberOrNull(input.value);
-            const min = Number(input.min);
-            const max = Number(input.max);
-            if (value === null || value < min || value > max || !getPredicate(input, value)) {
-                event.preventDefault();
-                input.focus();
-                alert('Periksa kembali nilai. Nilai harus berada pada rentang predikat Tinggi, Sedang, atau Rendah.');
+            const target = document.getElementById('predikatKlien' + input.id.replace('nilaiKlien', ''));
+            if (!target) return;
+
+            target.className = 'predikat-klien';
+            if (value === null) {
+                target.textContent = 'Belum dinilai';
                 return;
             }
+
+            const predicate = getPredicate(input, value);
+            if (!predicate) {
+                target.textContent = 'Di luar rentang';
+                return;
+            }
+
+            target.textContent = predicate.name;
+            target.classList.add('predicate-pill', predicate.cls);
         }
+
+        inputs.forEach(input => {
+            input.addEventListener('input', function() {
+                refreshInput(input);
+                refreshGroupCounts();
+            });
+            refreshInput(input);
+        });
+        refreshGroupCounts();
+
+        form.addEventListener('submit', function(event) {
+            for (const input of inputs) {
+                const value = numberOrNull(input.value);
+                const min = Number(input.min);
+                const max = Number(input.max);
+                if (value === null || value < min || value > max || !getPredicate(input, value)) {
+                    event.preventDefault();
+                    input.focus();
+                    alert('Periksa kembali nilai. Nilai harus berada pada rentang predikat Tinggi, Sedang, atau Rendah.');
+                    return;
+                }
+            }
+        });
     });
-});
 </script>
 
 <?= $this->endSection(); ?>

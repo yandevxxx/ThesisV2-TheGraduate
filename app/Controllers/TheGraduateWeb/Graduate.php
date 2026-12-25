@@ -5,6 +5,7 @@ namespace App\Controllers\TheGraduateWeb;
 use App\Controllers\BaseController;
 use App\Libraries\AccessControl;
 use App\Libraries\BimbinganDosen;
+use App\Libraries\DasborWisudawan;
 use App\Libraries\PortalRouter;
 use App\Libraries\RekapKelulusan;
 use App\Libraries\TracerStudyGate;
@@ -248,7 +249,12 @@ class Graduate extends BaseController
 
     public function alumni()
     {
-        return $this->dashboard('alumni', 'The Graduate');
+        $userData = session()->get('user_session');
+
+        return $this->dashboard('alumni', 'The Graduate', [
+            // BUG-25: status dasbor dibaca dari data wisudawan, bukan data contoh.
+            'ringkasan' => is_array($userData) ? DasborWisudawan::ringkasan(TracerStudyGate::resolveNpm($userData)) : null,
+        ]);
     }
 
     /**

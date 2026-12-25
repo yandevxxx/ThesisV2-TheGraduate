@@ -185,6 +185,35 @@ final class WisudawanAksesTerbatasTest extends CIUnitTestCase
         $this->assertStringContainsString('%PDF-uji', (string) $resSaya->getBody());
     }
 
+    /**
+     * BUG-26 (uji di browser TC-25 jalur 25.2b): Prodi/Kaprodi tidak memiliki halaman verifikasi
+     * pengambilan ijazah, sehingga tidak boleh membuka berkas pengambilan ijazah mahasiswa.
+     */
+    public function testProdiDanKaprodiTidakDapatMembukaBerkasPengambilanIjazah(): void
+    {
+        require_once APPPATH . 'Database/Migrations/2026-12-03-180000_CreatePengambilanIjazahTable.php';
+        \Config\Database::forge()->dropTable('pengambilan_ijazah', true);
+        \Config\Database::connect()->resetDataCache();
+        (new CreatePengambilanIjazahTable(\Config\Database::forge()))->up();
+        \Config\Database::connect()->resetDataCache();
+
+        $berkas = $this->buatBerkasIjazah(self::NPM_LAIN);
+
+        foreach ([['kaprodi'], ['prodi']] as $roles) {
+            $this->setActor($roles, '');
+            $res = $this->ijazahController()->previewBerkas($berkas);
+            $this->assertSame(403, $res->getStatusCode(), implode(',', $roles));
+            $this->assertStringNotContainsString('%PDF-uji', (string) $res->getBody());
+        }
+
+        foreach ([['tendik'], ['staf'], ['admin'], ['fakultas']] as $roles) {
+            $this->setActor($roles, '');
+            $res = $this->ijazahController()->previewBerkas($berkas);
+            $this->assertSame(200, $res->getStatusCode(), implode(',', $roles));
+            $this->assertStringContainsString('%PDF-uji', (string) $res->getBody());
+        }
+    }
+
     public function testSidebarAlumniHanyaMenampilkanMenuMiliknya(): void
     {
         $sidebar = (string) file_get_contents(APPPATH . 'Views/The-Graduate-Web/alumni/sidebar.php');

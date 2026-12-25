@@ -538,8 +538,11 @@ class PengambilanIjazahController extends BaseController
             return $this->response->setStatusCode(404)->setBody('Berkas tidak ditemukan.');
         }
 
-        $roles   = PortalRouter::normalizeRoles($userData);
-        $isStaff = AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'fakultas', 'prodi', 'kaprodi']);
+        $roles = PortalRouter::normalizeRoles($userData);
+        // BUG-26: hanya peran yang memverifikasi pengambilan ijazah (Staf) yang boleh membuka berkas
+        // siapa pun. Prodi/Kaprodi tidak memiliki halaman verifikasi, sehingga diperlakukan seperti
+        // pengguna lain: hanya pemilik form yang boleh membuka berkasnya.
+        $isStaff = AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'fakultas']);
 
         if (! $isStaff) {
             $npm = TracerStudyGate::resolveNpm($userData);

@@ -156,6 +156,15 @@ class PengambilanIjazahController extends BaseController
         }
         $tanggalPengambilan = (string) $tglCheck['value'];
 
+        // BUG-23: tanggal pengambilan yang sudah lewat ditolak (hari ini tetap diterima).
+        $hariIni = date('Y-m-d');
+        if ($tanggalPengambilan < $hariIni) {
+            return $this->rejectInput(
+                'Tanggal Pengambilan Tidak Valid',
+                'Tanggal pengambilan tidak boleh sebelum hari ini (' . date('d/m/Y', strtotime($hariIni)) . ').'
+            );
+        }
+
         // Validasi jenis penerima (DIRI_SENDIRI | PERWAKILAN) & nama penerima (wajib)
         $jenisPenerima = strtoupper(trim((string) ($this->request->getPost('jenis_penerima') ?? '')));
         if (! in_array($jenisPenerima, self::ALLOWED_JENIS_PENERIMA, true)) {
@@ -440,6 +449,19 @@ class PengambilanIjazahController extends BaseController
                 'icon'  => 'error',
                 'title' => 'Pengajuan Tidak Ditemukan',
                 'text'  => 'Data form pengambilan ijazah tidak ditemukan.',
+            ]);
+            return redirect()->to(base_url('graduate/pengambilan_ijazah_verifikasi'));
+        }
+
+        // BUG-24: hanya form berstatus Menunggu Verifikasi yang boleh diputuskan.
+        // Form Ditolak harus dikirim ulang wisudawan dulu; keputusan Disetujui bersifat final.
+        $statusSaatIni = strtoupper(trim((string) ($row['status'] ?? '')));
+        if ($statusSaatIni !== 'MENUNGGU') {
+            $labelStatus = $statusSaatIni === 'DISETUJUI' ? 'disetujui' : ($statusSaatIni === 'DITOLAK' ? 'ditolak' : 'tidak menunggu verifikasi');
+            session()->setFlashdata('message', [
+                'icon'  => 'info',
+                'title' => 'Form Sudah Diverifikasi',
+                'text'  => 'Form pengambilan ijazah ini sudah ' . $labelStatus . '. Verifikasi hanya dapat dilakukan pada form yang berstatus Menunggu Verifikasi.',
             ]);
             return redirect()->to(base_url('graduate/pengambilan_ijazah_verifikasi'));
         }

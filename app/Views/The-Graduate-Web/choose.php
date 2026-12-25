@@ -224,6 +224,14 @@
                         </p>
                     </div>
 
+                    <?php $pesanFlashError = session()->getFlashdata('error'); ?>
+                    <?php if (is_string($pesanFlashError) && $pesanFlashError !== '') : ?>
+                        <div class="alert alert-warning small text-center" role="alert" id="pesanFlashPilihSistem">
+                            <i class="fas fa-exclamation-triangle fa-fw"></i>
+                            <?= esc($pesanFlashError) ?>
+                        </div>
+                    <?php endif; ?>
+
                     <?php if (empty($canUseGraduate)) : ?>
                         <div class="alert alert-info small text-center" role="alert">
                             <i class="fas fa-info-circle fa-fw"></i>

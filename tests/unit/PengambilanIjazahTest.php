@@ -161,7 +161,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         // 2. Perwakilan tanpa nama penerima -> ditolak
         $this->controller('post', [
             'jenis_berkas'        => 'SKL',
-            'tanggal_pengambilan' => '2026-12-28',
+            'tanggal_pengambilan' => $this->tanggalDepan(3),
             'jenis_penerima'      => 'PERWAKILAN',
             'nama_penerima'       => '   ',
         ])->submit();
@@ -171,7 +171,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         // 3. Tanpa unggahan berkas -> ditolak
         $this->controller('post', [
             'jenis_berkas'        => 'SKL',
-            'tanggal_pengambilan' => '2026-12-28',
+            'tanggal_pengambilan' => $this->tanggalDepan(3),
             'jenis_penerima'      => 'DIRI_SENDIRI',
             'nama_penerima'       => 'Fajar Nugroho',
         ])->submit();
@@ -194,7 +194,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
 
         foreach ($kasus as $nama => [$berkas, $pesan]) {
             $this->controller('post', [
-                'tanggal_pengambilan' => '2026-12-28',
+                'tanggal_pengambilan' => $this->tanggalDepan(3),
                 'jenis_penerima'      => 'DIRI_SENDIRI',
                 'nama_penerima'       => 'Fajar Nugroho',
             ], $berkas)->submit();
@@ -207,7 +207,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
 
         // Pembanding: PDF valid di bawah 5 MB diterima.
         $this->controller('post', [
-            'tanggal_pengambilan' => '2026-12-28',
+            'tanggal_pengambilan' => $this->tanggalDepan(3),
             'jenis_penerima'      => 'DIRI_SENDIRI',
             'nama_penerima'       => 'Fajar Nugroho',
         ], $this->buatUpload($pdfValid, 'skl.pdf'))->submit();
@@ -220,7 +220,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $this->setMahasiswaSession(['alumni']);
         $db = \Config\Database::connect();
         $isian = [
-            'tanggal_pengambilan' => '2026-12-28',
+            'tanggal_pengambilan' => $this->tanggalDepan(3),
             'jenis_penerima'      => 'DIRI_SENDIRI',
             'nama_penerima'       => 'Fajar Nugroho',
         ];
@@ -233,7 +233,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
             $db->table('pengambilan_ijazah')->where('id', $awal['id'])->update(['status' => $status]);
 
             $this->controller('post', array_merge($isian, [
-                'tanggal_pengambilan' => '2027-01-15',
+                'tanggal_pengambilan' => $this->tanggalDepan(21),
                 'jenis_penerima'      => 'PERWAKILAN',
                 'nama_penerima'       => 'Ibu Siti Aminah',
             ]), $this->createDummyPdfUpload())->submit();
@@ -242,7 +242,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
             $rows = $db->table('pengambilan_ijazah')->where('npm', self::NPM)->get()->getResultArray();
             $this->assertCount(1, $rows, $status);
             $this->assertSame($status, $rows[0]['status']);
-            $this->assertSame('2026-12-28', $rows[0]['tanggal_pengambilan'], $status);
+            $this->assertSame($this->tanggalDepan(3), $rows[0]['tanggal_pengambilan'], $status);
             $this->assertSame('Fajar Nugroho', $rows[0]['nama_penerima'], $status);
             $this->assertSame($awal['file_berkas'], $rows[0]['file_berkas'], $status);
         }
@@ -257,7 +257,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
 
         $this->controller('post', [
             'jenis_berkas'        => 'SKL',
-            'tanggal_pengambilan' => '2026-12-28',
+            'tanggal_pengambilan' => $this->tanggalDepan(3),
             'jenis_penerima'      => 'PERWAKILAN',
             'nama_penerima'       => 'Bapak Budi Santoso',
             'hubungan_penerima'   => 'Orang Tua',
@@ -267,7 +267,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $this->assertIsArray($row);
         $this->assertSame('MENUNGGU', $row['status']);
         $this->assertSame('SKL', $row['jenis_berkas']);
-        $this->assertSame('2026-12-28', $row['tanggal_pengambilan']);
+        $this->assertSame($this->tanggalDepan(3), $row['tanggal_pengambilan']);
         $this->assertSame('PERWAKILAN', $row['jenis_penerima']);
         $this->assertSame('Bapak Budi Santoso', $row['nama_penerima']);
         $this->assertSame('Orang Tua', $row['hubungan_penerima']);
@@ -298,7 +298,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $this->setMahasiswaSession(['mahasiswa']);
         $uploadedFile = $this->createDummyPdfUpload();
         $this->controller('post', [
-            'tanggal_pengambilan' => '2026-12-28',
+            'tanggal_pengambilan' => $this->tanggalDepan(3),
             'jenis_penerima'      => 'PERWAKILAN',
             'nama_penerima'       => 'Ibu Siti Aminah',
             'hubungan_penerima'   => 'Ibu Kandung',
@@ -364,7 +364,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         // AC B-46c: Mahasiswa memperbaiki form & mengirim ulang -> status kembali MENUNGGU & muncul di antrean Staf
         $reuploadFile = $this->createDummyPdfUpload();
         $this->controller('post', [
-            'tanggal_pengambilan' => '2026-12-30',
+            'tanggal_pengambilan' => $this->tanggalDepan(5),
             'jenis_penerima'      => 'DIRI_SENDIRI',
             'nama_penerima'       => 'Fajar Nugroho',
         ], $reuploadFile)->submit();
@@ -374,7 +374,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $this->assertNull($resubmitted['catatan_staf']);
         $this->assertNull($resubmitted['diverifikasi_oleh']);
         $this->assertNull($resubmitted['diverifikasi_pada']);
-        $this->assertSame('2026-12-30', $resubmitted['tanggal_pengambilan']);
+        $this->assertSame($this->tanggalDepan(5), $resubmitted['tanggal_pengambilan']);
         $this->assertSame('DIRI_SENDIRI', $resubmitted['jenis_penerima']);
 
         // Di sisi mahasiswa tampil kembali "Menunggu Verifikasi Staf"
@@ -392,7 +392,7 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $htmlStaffAgain = $this->controller('get', [])->indexVerifikasi();
         $this->assertIsString($htmlStaffAgain);
         $this->assertStringContainsString('Fajar Nugroho', $htmlStaffAgain);
-        $this->assertStringContainsString('30/12/2026', $htmlStaffAgain);
+        $this->assertStringContainsString(date('d/m/Y', strtotime($this->tanggalDepan(5))), $htmlStaffAgain);
 
         $this->controller('post', [
             'id'           => $id,
@@ -479,12 +479,89 @@ final class PengambilanIjazahTest extends CIUnitTestCase
         $this->assertSame('DITOLAK', \Config\Database::connect()->table('pengambilan_ijazah')->where('id', $id)->get()->getRowArray()['status']);
     }
 
+    /** BUG-23: tanggal pengambilan yang sudah lewat ditolak server; hari ini tetap diterima. */
+    public function testTanggalPengambilanYangSudahLewatDitolak(): void
+    {
+        $this->seedWisudawan();
+        $this->setMahasiswaSession(['mahasiswa']);
+
+        $htmlForm = $this->controller('get', [])->index();
+        $this->assertIsString($htmlForm);
+        $this->assertStringContainsString('min="' . date('Y-m-d') . '"', $htmlForm);
+
+        $this->controller('post', [
+            'tanggal_pengambilan' => date('Y-m-d', strtotime('-1 day')),
+            'jenis_penerima'      => 'DIRI_SENDIRI',
+            'nama_penerima'       => 'Fajar Nugroho',
+        ], $this->createDummyPdfUpload())->submit();
+
+        $flash = session()->getFlashdata('message');
+        $this->assertSame('Tanggal Pengambilan Tidak Valid', $flash['title'] ?? null);
+        $this->assertStringContainsString('tidak boleh sebelum hari ini', $flash['text'] ?? '');
+        $this->assertSame(0, \Config\Database::connect()->table('pengambilan_ijazah')->where('npm', self::NPM)->countAllResults());
+
+        $this->controller('post', [
+            'tanggal_pengambilan' => date('Y-m-d'),
+            'jenis_penerima'      => 'DIRI_SENDIRI',
+            'nama_penerima'       => 'Fajar Nugroho',
+        ], $this->createDummyPdfUpload())->submit();
+
+        $row = \Config\Database::connect()->table('pengambilan_ijazah')->where('npm', self::NPM)->get()->getRowArray();
+        $this->assertIsArray($row);
+        $this->assertSame(date('Y-m-d'), $row['tanggal_pengambilan']);
+        $this->assertSame('MENUNGGU', $row['status']);
+    }
+
+    /** BUG-24: hanya form Menunggu Verifikasi yang dapat disetujui atau ditolak. */
+    public function testFormYangSudahDiverifikasiTidakDapatDiputuskanUlang(): void
+    {
+        $email = $this->pasangEmailUji();
+        $this->seedWisudawan();
+        $db = \Config\Database::connect();
+
+        $id = $this->tolakFormBaru('Scan SKL buram.');
+        $this->assertSame('DITOLAK', $db->table('pengambilan_ijazah')->where('id', $id)->get()->getRowArray()['status']);
+        $jumlahEmailAwal = count($email->terkirim);
+
+        // Form Ditolak tidak boleh langsung disetujui tanpa dikirim ulang wisudawan.
+        $this->controller('post', ['id' => $id, 'aksi' => 'DISETUJUI'])->verifikasi();
+        $flash = session()->getFlashdata('message');
+        $this->assertSame('Form Sudah Diverifikasi', $flash['title'] ?? null);
+        $tetapDitolak = $db->table('pengambilan_ijazah')->where('id', $id)->get()->getRowArray();
+        $this->assertSame('DITOLAK', $tetapDitolak['status']);
+        $this->assertSame('Scan SKL buram.', $tetapDitolak['catatan_staf']);
+
+        // Form Disetujui tidak boleh ditolak lagi.
+        $db->table('pengambilan_ijazah')->where('id', $id)->update(['status' => 'DISETUJUI', 'catatan_staf' => null]);
+        $this->controller('post', ['id' => $id, 'aksi' => 'DITOLAK', 'catatan_staf' => 'Coba tolak ulang.'])->verifikasi();
+        $flash = session()->getFlashdata('message');
+        $this->assertSame('Form Sudah Diverifikasi', $flash['title'] ?? null);
+        $this->assertStringContainsString('sudah disetujui', $flash['text'] ?? '');
+        $tetapDisetujui = $db->table('pengambilan_ijazah')->where('id', $id)->get()->getRowArray();
+        $this->assertSame('DISETUJUI', $tetapDisetujui['status']);
+        $this->assertNull($tetapDisetujui['catatan_staf']);
+
+        // Tidak ada email keputusan tambahan yang terkirim.
+        $this->assertCount($jumlahEmailAwal, $email->terkirim);
+
+        // Modal verifikasi menyembunyikan tombol keputusan untuk form yang sudah diverifikasi.
+        $html = $this->controller('get', [])->indexVerifikasi();
+        $this->assertIsString($html);
+        $this->assertStringContainsString('id="infoSudahDiverifikasi"', $html);
+    }
+
+    /** Tanggal relatif ke hari ini, agar test tidak kedaluwarsa. */
+    private function tanggalDepan(int $hari): string
+    {
+        return date('Y-m-d', strtotime('+' . $hari . ' days'));
+    }
+
     private function tolakFormBaru(string $alasan): int
     {
         $db = \Config\Database::connect();
         $db->table('pengambilan_ijazah')->insert([
             'npm' => self::NPM, 'nama' => 'Fajar Nugroho', 'prodi' => 'Teknik Informatika', 'jenis_berkas' => 'SKL',
-            'file_berkas' => '', 'tanggal_pengambilan' => '2026-12-28', 'jenis_penerima' => 'DIRI_SENDIRI',
+            'file_berkas' => '', 'tanggal_pengambilan' => $this->tanggalDepan(3), 'jenis_penerima' => 'DIRI_SENDIRI',
             'nama_penerima' => 'Fajar Nugroho', 'status' => 'MENUNGGU',
         ]);
         $id = (int) $db->insertID();

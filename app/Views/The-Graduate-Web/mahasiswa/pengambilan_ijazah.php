@@ -174,7 +174,7 @@ $valHubungan       = old('hubungan_penerima', $pengajuan['hubungan_penerima'] ??
                 <!-- Tanggal Pengambilan -->
                 <div class="form-group col-md-5">
                     <label for="tanggalPengambilan" class="font-weight-bold">Tanggal Pengambilan Ijazah <span class="text-danger">*</span></label>
-                    <input type="date" class="form-control" id="tanggalPengambilan" name="tanggal_pengambilan" value="<?= esc($valTglPengambilan) ?>" required>
+                    <input type="date" class="form-control" id="tanggalPengambilan" name="tanggal_pengambilan" value="<?= esc($valTglPengambilan) ?>" min="<?= esc(date('Y-m-d'), 'attr') ?>" required>
                 </div>
 
                 <!-- Jenis Penerima (Diri Sendiri / Perwakilan) -->

@@ -1,17 +1,24 @@
 #!/usr/bin/env bash
 #
-# Deploy The Graduate lewat git. Dijalankan di server oleh pengguna "deploy".
+# Deploy The Graduate lewat git. Dijalankan di Terminal cPanel atau SSH.
 #
-#   bash deploy/deploy.sh staging main            # uji branch main
-#   bash deploy/deploy.sh staging v1.0.0-rc.1     # uji rilis kandidat
-#   bash deploy/deploy.sh production v1.0.0       # rilis final (hanya tag vX.Y.Z di main)
+#   bash deploy/deploy.sh staging sprint-5-Attainable-staging   # uji branch staging
+#   bash deploy/deploy.sh staging v1.0.0-rc.1                   # uji rilis kandidat
+#   bash deploy/deploy.sh production v1.0.0                     # rilis final (hanya tag vX.Y.Z di main)
 #
 # Panduan lengkap: docs/Panduan_Deploy_Git.md
 
 set -Eeuo pipefail
 
-DEPLOY_ROOT="${DEPLOY_ROOT:-/srv/thegraduate}"
-WEB_USER="${WEB_USER:-www-data}"
+DEPLOY_ROOT="${DEPLOY_ROOT:-$HOME/thegraduate}"
+PHP_BIN="${PHP_BIN:-/opt/cpanel/ea-php84/root/usr/bin/php}"
+COMPOSER_PHAR="${COMPOSER_PHAR:-$HOME/bin/composer.phar}"
+
+# cPanel (MultiPHP) menulis blok pengaturan PHP sendiri ke .htaccess yang dilacak git.
+HTACCESS=public/.htaccess
+AWAL_BLOK='^# (php -- )?BEGIN cPanel-generated'
+AKHIR_BLOK='^# (php -- )?END cPanel-generated'
+BLOK_CPANEL=""
 
 gagal() { echo "GAGAL: $*" >&2; exit 1; }
 info()  { echo "==> $*"; }
@@ -22,7 +29,18 @@ baca_env() {
 }
 
 pasang_library() {
-    composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+    "$PHP_BIN" -d memory_limit=-1 "$COMPOSER_PHAR" install --no-dev --no-interaction --prefer-dist --optimize-autoloader
+}
+
+# Ganti kode ke satu commit, lalu pasang lagi blok milik cPanel di .htaccess.
+pasang_kode() {
+    git checkout --quiet -- "$HTACCESS" && git checkout --quiet --detach "$1" || return 1
+    [[ -z "$BLOK_CPANEL" ]] || printf '\n%s\n' "$BLOK_CPANEL" >> "$HTACCESS"
+}
+
+# Berhasil bila .htaccess hanya berbeda pada blok milik cPanel.
+htaccess_bersih() {
+    diff -qB <(git show "HEAD:$HTACCESS") <(sed -E "/$AWAL_BLOK/,/$AKHIR_BLOK/d" "$HTACCESS") >/dev/null
 }
 
 # Seluruh proses ada di dalam fungsi agar bash sudah membaca semuanya
@@ -34,6 +52,8 @@ utama() {
     [[ "$ref" != -* ]] || gagal "Nama versi tidak valid."
 
     local app="$DEPLOY_ROOT/$target" cadangan="$DEPLOY_ROOT/backup/$target" cnf="$HOME/.my-$target.cnf"
+    [[ -x "$PHP_BIN" ]] || gagal "PHP tidak ditemukan di $PHP_BIN. Atur lewat PHP_BIN."
+    [[ -f "$COMPOSER_PHAR" ]] || gagal "Composer belum ada di $COMPOSER_PHAR."
     cd "$app" || gagal "Folder $app belum ada."
 
     exec 9>"$DEPLOY_ROOT/$target.lock"
@@ -49,10 +69,12 @@ utama() {
     [[ -n "$db" && -n "$url" ]] || gagal "Nama database atau app.baseURL di .env masih kosong."
 
     # 2. Kode di server tidak boleh diedit langsung.
-    [[ -z "$(git status --porcelain --untracked-files=no)" ]] || {
+    [[ -z "$(git status --porcelain --untracked-files=no -- . ":!$HTACCESS")" ]] && htaccess_bersih || {
         git status --short --untracked-files=no
         gagal "Ada file yang diubah langsung di server. Ubah lewat git, bukan di server."
     }
+
+    BLOK_CPANEL="$(sed -nE "/$AWAL_BLOK/,/$AKHIR_BLOK/p" "$HTACCESS")"
 
     # 3. Tentukan commit yang akan dipasang.
     info "Mengambil kode dari git"
@@ -86,13 +108,13 @@ utama() {
     # 6. Pasang kode. Bila langkah berikutnya gagal, kode dikembalikan ke versi lama.
     trap 'trap - ERR; kembalikan "$lama" "$file"' ERR
     info "Memasang $ref (${baru:0:8}), sebelumnya ${lama:0:8}"
-    git checkout --quiet --detach "$baru"
+    pasang_kode "$baru"
     pasang_library
 
     # 7. "spark migrate" CI 4.1.9 tetap keluar dengan kode 0 saat gagal, jadi outputnya diperiksa.
     info "Menjalankan migrasi database"
     local hasil
-    hasil="$(sudo -u "$WEB_USER" php spark migrate 2>&1)" || true
+    hasil="$("$PHP_BIN" spark migrate 2>&1)" || true
     echo "$hasil"
     grep -q 'Done migrations' <<< "$hasil"
     ! grep -q 'Migration failed' <<< "$hasil" || false
@@ -111,7 +133,7 @@ utama() {
 
 kembalikan() {
     echo "GAGAL: deploy dihentikan, kode dikembalikan ke ${1:0:8}." >&2
-    git checkout --quiet --detach "$1" && pasang_library \
+    pasang_kode "$1" && pasang_library \
         || echo "Pengembalian kode juga gagal. Periksa folder $PWD." >&2
     echo "Database TIDAK dikembalikan otomatis. Cadangan sebelum deploy: $2" >&2
     exit 1

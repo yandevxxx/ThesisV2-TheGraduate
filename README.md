@@ -35,6 +35,20 @@ melengkapi profil. Perubahan profil setelah login disinkronkan lewat antrean bac
 
 - PHP 7.3 atau lebih baru (kode baru dijaga kompatibel PHP 7.3; pengembangan diuji pada PHP 8.4)
 - Ekstensi: `intl`, `mbstring`, `json`, `xml`, `mysqlnd`, dan `ldap` (untuk login kampus)
+- Batas unggah PHP di `php.ini` (development, staging, dan produksi):
+
+  ```ini
+  upload_max_filesize = 12M
+  post_max_size = 16M
+  ```
+
+  `upload_max_filesize` harus lebih besar dari batas unggah terbesar di aplikasi:
+  berkas mahasiswa terplot dan SKL 5 MB, serta File Skripsi 10 MB (kolom
+  `persyaratan_wisuda.max_size_kb`, dapat diubah Staf). `post_max_size` harus lebih
+  besar lagi karena juga memuat isian form. Kalau batas PHP lebih kecil, berkas sah
+  ditolak dengan pesan "melebihi batas upload maksimal server PHP" (BUG-16). Nilai
+  bawaan PHP adalah `upload_max_filesize = 2M`. Jalankan ulang server setelah
+  mengubah `php.ini`, lalu periksa dengan `php -r "echo ini_get('upload_max_filesize');"`.
 - MySQL/MariaDB
 - Composer
 
@@ -102,7 +116,7 @@ Konfigurasi ada di `app/Config/AuthSecurity.php` dan dapat di-override dari `.en
 
 ```dotenv
 authsecurity.loginMaxAttempts = 5
-authsecurity.loginDecaySeconds = 120
+authsecurity.loginDecaySeconds = 300
 authsecurity.ipMaxAttempts = 20
 authsecurity.ipDecaySeconds = 120
 authsecurity.sessionIdleTimeout = 1800
@@ -279,8 +293,8 @@ Semua role melewati `/graduate/choose` terlebih dahulu.
 
 | Role | Thesis | The Graduate |
 | --- | --- | --- |
-| mahasiswa | `home` | `graduate/mahasiswa` |
-| wisudawan | `home` | `graduate/wisudawan` |
+| mahasiswa | `Mahasiswa` | `graduate/mahasiswa` |
+| alumni (+ mahasiswa) | `Mahasiswa` (tanpa role mahasiswa: `home`) | `graduate/alumni` |
 | tendik | `fakultas/dashboard` | `graduate/admin_tendik` |
 | dosen | `dosen/index` | `graduate/dosen` |
 | dospem eksternal | `dosen/index` | `graduate/dosen` |

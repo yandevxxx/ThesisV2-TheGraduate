@@ -6,6 +6,7 @@ use App\Controllers\BaseController;
 use App\Libraries\AccessControl;
 use App\Libraries\GraduateInputValidator;
 use App\Libraries\PortalRouter;
+use App\Libraries\RekapKelulusan;
 use App\Libraries\SecurityAuditLogger;
 use App\Libraries\SecurityExceptions;
 use App\Libraries\TracerStudyGate;
@@ -525,7 +526,8 @@ class PendaftaranWisudaController extends BaseController
                 'nama'              => (string) ($userData['nama'] ?? 'Mahasiswa'),
                 'email'             => (string) ($userData['email'] ?? null),
                 'prodi'             => $prodiDraft,
-                'kode_semester'     => $semAktif['kode'] ?? '2026-2',
+                // Ikuti semester terplot mahasiswa (sama seperti saat biodata dikirim); semester aktif hanya cadangan.
+                'kode_semester'     => ! empty($terplot['kode_semester']) ? $terplot['kode_semester'] : ($semAktif['kode'] ?? '2026-2'),
                 'tanggal_lulus'     => $terplot['tanggal_sk_yudisium'] ?? null,
                 'status_biodata'    => 'DRAFT',
                 'status_berkas'     => 'DRAFT',
@@ -1545,6 +1547,12 @@ class PendaftaranWisudaController extends BaseController
                 'type'    => 'date',
                 'default' => true,
             ],
+            'tanggal_wisuda' => [
+                'label'   => 'Tanggal Wisuda',
+                'group'   => 'Data Akademik',
+                'type'    => 'date',
+                'default' => false,
+            ],
             'jenis_tugas_akhir' => [
                 'label'   => 'Jenis Tugas Akhir',
                 'group'   => 'Data Akademik',
@@ -1695,6 +1703,84 @@ class PendaftaranWisudaController extends BaseController
             ->setHeader('Content-Disposition', 'attachment;filename="' . $filename . '"')
             ->setHeader('Cache-Control', 'max-age=0')
             ->setBody($binary);
+    }
+
+    /** B-68/69: kolom Excel data wisudawan untuk rektorat (urutan = urutan kolom). */
+    public const KOLOM_EKSPOR_WISUDAWAN = [
+        'npm', 'nama', 'nik', 'tempat_lahir', 'tanggal_lahir', 'jenis_kelamin', 'no_hp', 'email', 'alamat',
+        'prodi', 'total_sks', 'ipk', 'kode_semester', 'tanggal_lulus', 'tanggal_wisuda', 'jenis_tugas_akhir', 'judul_skripsi',
+    ];
+
+    /**
+     * B-68/69 - Staf mengekspor data wisudawan ke Excel sesuai filter halaman Mahasiswa Wisudawan:
+     * periode semester (termasuk semester lalu atau semua), pencarian, dan bila ada, hanya baris yang dicentang.
+     */
+    public function eksporWisudawan()
+    {
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $roles = PortalRouter::normalizeRoles($userData);
+        if (! AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin'])) {
+            return AccessControl::forbiddenResponse($this->request, 'Hanya Staf yang dapat mengekspor data wisudawan.', $roles);
+        }
+
+        $daftarSemester = (new SemesterGraduateModel())->orderBy('kode', 'DESC')->findAll();
+        $semester       = RekapKelulusan::pilihSemester((string) $this->request->getGet('semester'), $daftarSemester);
+        $q              = trim((string) $this->request->getGet('q'));
+        $rawIds         = $this->request->getGet('ids');
+        $ids            = is_array($rawIds) ? array_values(array_unique(array_filter(array_map('intval', $rawIds), static fn (int $id): bool => $id > 0))) : [];
+
+        $rows = self::dataEksporWisudawan($semester, $q, $ids, RekapKelulusan::syaratProdi($userData));
+        if ($rows === []) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Tidak Ada Data',
+                'text'  => 'Tidak ada wisudawan yang sesuai dengan periode dan pilihan Anda.',
+            ]);
+
+            return redirect()->to(base_url('graduate/mahasiswa_wisudawan?' . http_build_query(['semester' => $semester, 'q' => $q])));
+        }
+
+        $spreadsheet = $this->buildBiodataSpreadsheet($rows, self::KOLOM_EKSPOR_WISUDAWAN);
+        $spreadsheet->getActiveSheet()->setTitle('Data Wisudawan');
+
+        $slug     = $semester === RekapKelulusan::SEMUA ? 'SemuaSemester' : preg_replace('/[^A-Za-z0-9_-]/', '', $semester);
+        $filename = 'Data_Wisudawan_' . $slug . ($ids !== [] ? '_Terpilih' : '') . '_' . date('Ymd_His') . '.xlsx';
+
+        ob_start();
+        try {
+            (new Xlsx($spreadsheet))->save('php://output');
+            $binary = (string) ob_get_clean();
+        } catch (\Throwable $e) {
+            if (ob_get_level() > 0) {
+                ob_end_clean();
+            }
+            throw $e;
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->setHeader('Content-Disposition', 'attachment;filename="' . $filename . '"')
+            ->setHeader('Cache-Control', 'max-age=0')
+            ->setBody($binary);
+    }
+
+    /**
+     * Baris wisudawan untuk ekspor, urut nama. $ids kosong = semua yang sesuai filter.
+     *
+     * @param int[] $ids
+     */
+    public static function dataEksporWisudawan(string $semester, string $q, array $ids, ?string $syaratProdi): array
+    {
+        $builder = (new PendaftaranWisudaModel())->builderWisudawan($semester, $q, $syaratProdi);
+        if ($ids !== []) {
+            $builder->whereIn('id', $ids);
+        }
+
+        return $builder->orderBy('nama', 'ASC')->get()->getResultArray();
     }
 
     /**
@@ -2320,7 +2406,12 @@ class PendaftaranWisudaController extends BaseController
         $roles = PortalRouter::normalizeRoles($userData);
         $isStaff = AccessControl::hasAnyRole($roles, ['tendik', 'staf', 'admin', 'fakultas']);
 
-        if (! $isStaff) {
+        // Prodi/Kaprodi hanya boleh membuka pas foto mahasiswanya sendiri, bukan berkas lain.
+        $fotoProdiSendiri = ! $isStaff
+            && AccessControl::hasAnyRole($roles, ['prodi', 'kaprodi'])
+            && $this->isPasFotoDalamProdi($userData, $fileName);
+
+        if (! $isStaff && ! $fotoProdiSendiri) {
             if (! in_array('mahasiswa', $roles, true)) {
                 return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
             }
@@ -2383,7 +2474,7 @@ class PendaftaranWisudaController extends BaseController
             return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
         }
 
-        $pendaftaran = $this->pendaftaranModel->find($id);
+        $pendaftaran = $this->pendaftaranDalamProdi($userData)->find($id);
         if (! $pendaftaran) {
             session()->setFlashdata('message', [
                 'icon'  => 'error',
@@ -2430,31 +2521,16 @@ class PendaftaranWisudaController extends BaseController
             $this->pendaftaranModel->update($id, $updatePayload);
 
             // Sinkronisasi hak akses role alumni jika akun mahasiswa ada
-            $db = \Config\Database::connect();
-            $npm = (string) ($pendaftaran['npm'] ?? '');
-            if ($npm !== '' && $db->tableExists('role') && $db->tableExists('akses') && $db->tableExists('akun')) {
-                $roleWis = $db->table('role')->where('nama', 'alumni')->get()->getRowArray();
-                if ($roleWis) {
-                    $mhs = $db->tableExists('mahasiswa') ? $db->table('mahasiswa')->where('npm', $npm)->get()->getRowArray() : null;
-                    $akun = null;
-                    if ($mhs && ! empty($mhs['email'])) {
-                        $akun = $db->table('akun')->where('email', $mhs['email'])->get()->getRowArray();
-                    }
-                    if (! $akun) {
-                        $akun = $db->table('akun')->where('username', $npm)->get()->getRowArray();
-                    }
-                    if ($akun) {
-                        $hasAkses = $db->table('akses')
-                            ->where('id_akun', (int) $akun['id'])
-                            ->where('id_role', (int) $roleWis['id'])
-                            ->countAllResults();
-                        if ($hasAkses === 0) {
-                            $db->table('akses')->insert([
-                                'id_akun' => (int) $akun['id'],
-                                'id_role' => (int) $roleWis['id'],
-                            ]);
-                        }
-                    }
+            $npm     = (string) ($pendaftaran['npm'] ?? '');
+            $sasaran = $this->aksesAlumniMahasiswa($npm);
+            if ($sasaran !== null) {
+                $db       = \Config\Database::connect();
+                $hasAkses = $db->table('akses')
+                    ->where('id_akun', $sasaran['id_akun'])
+                    ->where('id_role', $sasaran['id_role'])
+                    ->countAllResults();
+                if ($hasAkses === 0) {
+                    $db->table('akses')->insert($sasaran);
                 }
             }
 
@@ -2502,7 +2578,7 @@ class PendaftaranWisudaController extends BaseController
             return AccessControl::forbiddenResponse($this->request, 'Akses ditolak', $roles);
         }
 
-        $pendaftaran = $this->pendaftaranModel->find($id);
+        $pendaftaran = $this->pendaftaranDalamProdi($userData)->find($id);
         if (! $pendaftaran) {
             session()->setFlashdata('message', [
                 'icon'  => 'error',
@@ -2518,6 +2594,7 @@ class PendaftaranWisudaController extends BaseController
                 'tgl_approval_wisudawan' => null,
                 'tanggal_wisuda'         => null,
             ]);
+            $this->cabutRoleAlumni((string) ($pendaftaran['npm'] ?? ''));
 
             $actor = (string) ($userData['username'] ?? $userData['email'] ?? 'tendik');
             $npm   = (string) ($pendaftaran['npm'] ?? ('pendaftaran#' . $id));
@@ -2546,6 +2623,60 @@ class PendaftaranWisudaController extends BaseController
         }
 
         return redirect()->to($this->resolveWisudawanRedirect('graduate/calon_wisudawan'));
+    }
+
+    /**
+     * Pasangan id_akun & id_role alumni untuk akun mahasiswa ber-NPM ini (dicari lewat email
+     * di tabel mahasiswa, lalu username = NPM). Null bila tabel, role, atau akun tidak ada.
+     *
+     * @return array{id_akun: int, id_role: int}|null
+     */
+    private function aksesAlumniMahasiswa(string $npm): ?array
+    {
+        $db = \Config\Database::connect();
+        if ($npm === '' || ! $db->tableExists('role') || ! $db->tableExists('akses') || ! $db->tableExists('akun')) {
+            return null;
+        }
+
+        $role = $db->table('role')->where('nama', 'alumni')->get()->getRowArray();
+        if (! $role) {
+            return null;
+        }
+
+        $akun = null;
+        $mhs  = $db->tableExists('mahasiswa') ? $db->table('mahasiswa')->where('npm', $npm)->get()->getRowArray() : null;
+        if ($mhs && ! empty($mhs['email'])) {
+            $akun = $db->table('akun')->where('email', $mhs['email'])->get()->getRowArray();
+        }
+        if (! $akun) {
+            $akun = $db->table('akun')->where('username', $npm)->get()->getRowArray();
+        }
+
+        return $akun ? ['id_akun' => (int) $akun['id'], 'id_role' => (int) $role['id']] : null;
+    }
+
+    /**
+     * BUG-01: mencabut role alumni yang ditambahkan saat penetapan wisudawan, kecuali NPM ini
+     * masih memiliki pendaftaran lain yang berstatus wisudawan DISETUJUI.
+     */
+    private function cabutRoleAlumni(string $npm): void
+    {
+        if ($npm === '') {
+            return;
+        }
+
+        $masihWisudawan = (new PendaftaranWisudaModel())
+            ->where('npm', $npm)
+            ->where('status_wisudawan', 'DISETUJUI')
+            ->countAllResults();
+        if ($masihWisudawan > 0) {
+            return;
+        }
+
+        $sasaran = $this->aksesAlumniMahasiswa($npm);
+        if ($sasaran !== null) {
+            \Config\Database::connect()->table('akses')->where($sasaran)->delete();
+        }
     }
 
     /**
@@ -2596,7 +2727,7 @@ class PendaftaranWisudaController extends BaseController
             return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
         }
 
-        $rows = $this->pendaftaranModel
+        $rows = $this->pendaftaranDalamProdi($userData)
             ->whereIn('id', $ids)
             ->where('status_wisudawan', 'DISETUJUI')
             ->findAll();
@@ -2633,6 +2764,18 @@ class PendaftaranWisudaController extends BaseController
                 }
 
                 $tanggalJadwal = (string) $tglCheck['value'];
+
+                // BUG-17: tanggal jadwal yang sudah lewat ditolak, bukan dikirim langsung.
+                // Hari ini tetap diterima (sama dengan batas min di form) dan dikirim saat itu juga.
+                if ($tanggalJadwal < $today) {
+                    session()->setFlashdata('message', [
+                        'icon'  => 'warning',
+                        'title' => 'Tanggal Jadwal Tidak Valid',
+                        'text'  => 'Tanggal jadwal pengiriman tidak boleh sebelum hari ini (' . date('d/m/Y', strtotime($today)) . ').',
+                    ]);
+                    return redirect()->to($this->resolveWisudawanRedirect('graduate/mahasiswa_wisudawan'));
+                }
+
                 if ($tanggalJadwal > $today) {
                     $dijadwalkan = 0;
                     foreach ($rows as $row) {
@@ -2715,6 +2858,7 @@ class PendaftaranWisudaController extends BaseController
                     'tgl_approval_wisudawan' => null,
                     'tanggal_wisuda'         => null,
                 ]);
+                $this->cabutRoleAlumni((string) ($row['npm'] ?? ''));
                 $npm = (string) ($row['npm'] ?? ('pendaftaran#' . $rowId));
                 SecurityAuditLogger::logRoleChange(
                     $npm,
@@ -2886,6 +3030,28 @@ class PendaftaranWisudaController extends BaseController
         }
 
         return null;
+    }
+
+    private function isPasFotoDalamProdi(array $userData, string $fileName): bool
+    {
+        $rows = $this->pendaftaranDalamProdi($userData)
+            ->select('pas_foto')
+            ->like('pas_foto', $fileName, 'before')
+            ->findAll();
+
+        // pas_foto bisa berisi path lengkap, jadi nama berkasnya dicocokkan persis di sini.
+        return in_array($fileName, array_map('basename', array_column($rows, 'pas_foto')), true);
+    }
+
+    /** Model pendaftaran yang, untuk Prodi/Kaprodi, hanya memuat mahasiswa program studinya sendiri. */
+    private function pendaftaranDalamProdi(array $userData): PendaftaranWisudaModel
+    {
+        $syarat = RekapKelulusan::syaratProdi($userData);
+        if ($syarat !== null) {
+            $this->pendaftaranModel->where($syarat, null, false);
+        }
+
+        return $this->pendaftaranModel;
     }
 
     /**

@@ -4,7 +4,10 @@ namespace App\Controllers\TheGraduateWeb;
 
 use App\Controllers\BaseController;
 use App\Libraries\AccessControl;
+use App\Libraries\BimbinganDosen;
+use App\Libraries\DasborWisudawan;
 use App\Libraries\PortalRouter;
+use App\Libraries\RekapKelulusan;
 use App\Libraries\TracerStudyGate;
 use App\Models\MahasiswaTerplotModel;
 use App\Models\SemesterModel;
@@ -20,6 +23,16 @@ use App\Models\SemesterModel;
  */
 class Graduate extends BaseController
 {
+    /**
+     * Batas bawah tanggal SK Yudisium yang dianggap terisi (filter "Sudah/Belum Ada SK").
+     */
+    public const TANGGAL_SK_MINIMUM = '1000-01-01';
+
+    /**
+     * Kolom nama dosen pembimbing di pendaftaran_wisuda yang dihitung kartu Dosen Pembimbing.
+     */
+    public const KOLOM_PEMBIMBING = ['pembimbing1', 'pembimbing2', 'pembimbing_agama'];
+
     /**
      * Pintu masuk sisi Graduate. Semua role diarahkan ke folder dashboard-nya.
      */
@@ -52,10 +65,8 @@ class Graduate extends BaseController
         $daftarSemester    = $semesterGradModel->orderBy('kode', 'DESC')->findAll();
         $semesterAktif     = $semesterGradModel->getActiveSemester();
 
-        $selectedSemester = trim((string) $this->request->getGet('semester'));
-        if ($selectedSemester === '') {
-            $selectedSemester = $semesterAktif['kode'] ?? ($daftarSemester[0]['kode'] ?? 'Ganjil 2025/2026');
-        }
+        // B-59: filter semester yang sama dengan statistik lain (tak dikenal = semester aktif, pilihan diingat).
+        $selectedSemester = RekapKelulusan::semesterStatistik((string) $this->request->getGet('semester'), $daftarSemester, $semesterAktif);
 
         // Tabel dan kolom kode_semester dijamin oleh migrasi, sehingga tidak perlu
         // dicek ulang (SHOW TABLES / SHOW FIELDS) di setiap request dashboard.
@@ -158,7 +169,23 @@ class Graduate extends BaseController
             $jumlahWisudawan = 0;
         }
 
+        // BUG-20: jumlah dosen pembimbing (ilmu 1, ilmu 2, agama) yang unik dari pendaftaran wisuda
+        // yang sudah dikirim pada semester terpilih, menggantikan angka contoh di view.
+        $jumlahDosenPembimbing = 0;
+        try {
+            $dosenQuery = \Config\Database::connect()->table('pendaftaran_wisuda')
+                ->select(implode(', ', self::KOLOM_PEMBIMBING))
+                ->where('status_verifikasi !=', 'DRAFT');
+            if ($filterSemester) {
+                $dosenQuery->where('kode_semester', $selectedSemester);
+            }
+            $jumlahDosenPembimbing = self::hitungDosenUnik($dosenQuery->get()->getResultArray());
+        } catch (\Throwable $e) {
+            $jumlahDosenPembimbing = 0;
+        }
+
         return $this->dashboard('admin_tendik', 'The Graduate', [
+            'jumlahDosenPembimbing' => $jumlahDosenPembimbing,
             'jumlahYudisium'        => $jumlahYudisium,
             'jumlahYudisiumSelesai' => $jumlahYudisiumSelesai,
             'jumlahYudisiumPending' => $jumlahYudisiumPending,
@@ -174,6 +201,27 @@ class Graduate extends BaseController
         ]);
     }
 
+    /**
+     * Jumlah nama dosen pembimbing yang berbeda; huruf besar/kecil dan spasi ganda diabaikan,
+     * isian kosong atau "-" tidak dihitung.
+     *
+     * @param array<int, array<string, mixed>> $rows baris pendaftaran_wisuda
+     */
+    public static function hitungDosenUnik(array $rows): int
+    {
+        $nama = [];
+        foreach ($rows as $row) {
+            foreach (self::KOLOM_PEMBIMBING as $kolom) {
+                $dosen = mb_strtolower(trim((string) preg_replace('/\s+/u', ' ', (string) ($row[$kolom] ?? ''))));
+                if ($dosen !== '' && $dosen !== '-') {
+                    $nama[$dosen] = true;
+                }
+            }
+        }
+
+        return count($nama);
+    }
+
     public function fakultas()
     {
         return $this->dashboard('fakultas', 'The Graduate');
@@ -181,17 +229,66 @@ class Graduate extends BaseController
 
     public function prodi()
     {
-        return $this->dashboard('prodi', 'The Graduate');
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        // B-60: jumlah lulus dan calon wisuda program studi ini, sesuai filter semester.
+        $daftarSemester   = (new \App\Models\SemesterGraduateModel())->orderBy('kode', 'DESC')->findAll();
+        $selectedSemester = RekapKelulusan::semesterStatistik((string) $this->request->getGet('semester'), $daftarSemester);
+        $prodi            = RekapKelulusan::prodiPengguna($userData);
+
+        return $this->dashboard('prodi', 'The Graduate', [
+            'daftarSemester'   => $daftarSemester,
+            'selectedSemester' => $selectedSemester,
+            'namaProdi'        => $prodi['nama'] ?? '',
+            'rekap'            => $prodi !== null ? (new RekapKelulusan())->hitung((int) $prodi['id'], $selectedSemester) : null,
+        ]);
     }
 
     public function alumni()
     {
-        return $this->dashboard('alumni', 'The Graduate');
+        $userData = session()->get('user_session');
+
+        return $this->dashboard('alumni', 'The Graduate', [
+            // BUG-25: status dasbor dibaca dari data wisudawan, bukan data contoh.
+            'ringkasan' => is_array($userData) ? DasborWisudawan::ringkasan(TracerStudyGate::resolveNpm($userData)) : null,
+        ]);
     }
 
+    /**
+     * Dosen melihat mahasiswa yang memilihnya di Biodata Wisuda sebagai Pembimbing Ilmu 1/2,
+     * Pembimbing Agama, atau Dosen Penguji Sidang (hanya baca).
+     */
     public function dosen()
     {
-        return $this->dashboard('dosen', 'The Graduate');
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $daftarSemester   = (new \App\Models\SemesterGraduateModel())->orderBy('kode', 'DESC')->findAll();
+        $selectedSemester = RekapKelulusan::semesterStatistik((string) $this->request->getGet('semester'), $daftarSemester);
+        $peran            = (string) $this->request->getGet('peran');
+        if (! isset(BimbinganDosen::PERAN[$peran])) {
+            $peran = 'pembimbing1';
+        }
+
+        // Akun yang tidak terhubung ke tabel dosen tidak mendapat data siapa pun.
+        $dosen  = BimbinganDosen::dosenPengguna($userData);
+        $daftar = $dosen !== null ? BimbinganDosen::daftar((string) $dosen['nama'], $peran, $selectedSemester) : [];
+
+        return $this->dashboard('dosen', 'Mahasiswa Bimbingan', [
+            'dosen'            => $dosen,
+            'jumlah'           => $dosen !== null ? BimbinganDosen::hitung((string) $dosen['nama'], $selectedSemester) : [],
+            'daftar'           => $daftar,
+            // B-71/72, B-74/75: berkas mahasiswa yang diunggah Staf.
+            'petaBerkas'       => \App\Libraries\BerkasMahasiswa::peta(array_column($daftar, 'npm')),
+            'peranAktif'       => $peran,
+            'daftarSemester'   => $daftarSemester,
+            'selectedSemester' => $selectedSemester,
+        ]);
     }
 
     public function mahasiswa()
@@ -305,15 +402,15 @@ class Graduate extends BaseController
         if ($filters['status'] !== '') {
             $terplotModel->where('status', $filters['status']);
         }
+        // BUG-19: kolom DATE tidak boleh dibandingkan dengan '' atau '0000-00-00'; MySQL mode strict
+        // menolaknya (error 1525) dan daftar menjadi kosong. Pembanding tanggal valid tetap menyaring
+        // tanggal nol yang mungkin tersimpan di server tanpa mode strict.
         if ($filters['sk'] === 'ada') {
-            $terplotModel->where('tanggal_sk_yudisium IS NOT NULL')
-                ->where('tanggal_sk_yudisium !=', '')
-                ->where('tanggal_sk_yudisium !=', '0000-00-00');
+            $terplotModel->where('tanggal_sk_yudisium >', self::TANGGAL_SK_MINIMUM);
         } elseif ($filters['sk'] === 'belum') {
             $terplotModel->groupStart()
                 ->where('tanggal_sk_yudisium IS NULL')
-                ->orWhere('tanggal_sk_yudisium', '')
-                ->orWhere('tanggal_sk_yudisium', '0000-00-00')
+                ->orWhere('tanggal_sk_yudisium <', self::TANGGAL_SK_MINIMUM)
                 ->groupEnd();
         }
         if ($filters['q'] !== '') {
@@ -405,8 +502,14 @@ class Graduate extends BaseController
 
         $q = trim((string) ($this->request->getGet('cari') ?? $this->request->getGet('q') ?? ''));
 
+        // Prodi/Kaprodi hanya melihat mahasiswa program studinya sendiri.
+        $syaratProdi = RekapKelulusan::syaratProdi($userData);
+
         $pendaftaranModel = new \App\Models\PendaftaranWisudaModel();
         $builder = $pendaftaranModel->builder();
+        if ($syaratProdi !== null) {
+            $builder->where($syaratProdi, null, false);
+        }
         $builder->groupStart()
             ->where('status_verifikasi', 'DISETUJUI')
             ->orGroupStart()
@@ -476,30 +579,12 @@ class Graduate extends BaseController
 
         $q = trim((string) ($this->request->getGet('q') ?? ''));
 
-        $pendaftaranModel = new \App\Models\PendaftaranWisudaModel();
-        $builder = $pendaftaranModel->builder();
-        $builder->groupStart()
-            ->groupStart()
-                ->where('status_biodata', 'DISETUJUI')
-                ->where('status_berkas', 'DISETUJUI')
-            ->groupEnd()
-            ->orWhere('status_verifikasi', 'DISETUJUI')
-        ->groupEnd()
-        ->where('status_wisudawan', 'DISETUJUI');
+        // Prodi/Kaprodi hanya melihat mahasiswa program studinya sendiri.
+        $syaratProdi = RekapKelulusan::syaratProdi($userData);
 
-        if ($selectedSemester !== 'SEMUA') {
-            $builder->where('kode_semester', $selectedSemester);
-        }
-
-        if ($q !== '') {
-            $builder->groupStart()
-                ->like('npm', $q)
-                ->orLike('nama', $q)
-                ->orLike('prodi', $q)
-                ->groupEnd();
-        }
-
-        $daftarWisudawan = $builder->orderBy('id', 'DESC')->get()->getResultArray();
+        $daftarWisudawan = (new \App\Models\PendaftaranWisudaModel())
+            ->builderWisudawan($selectedSemester, $q, $syaratProdi)
+            ->orderBy('id', 'DESC')->get()->getResultArray();
 
         $folder = PortalRouter::graduateFolder($roles) ?? 'admin_tendik';
         if ($folder !== 'admin_tendik' && $folder !== 'fakultas') {
@@ -517,7 +602,21 @@ class Graduate extends BaseController
             'kataCari'             => $q,
             'tautanTracerLanjutan' => (new \App\Models\PengaturanGraduateModel())->getTautanTracerLanjutan(),
             'tanggalSkMap'         => \App\Libraries\TracerLanjutanNotifier::mapTanggalSkYudisiumByNpm(array_column($daftarWisudawan, 'npm')),
+            'angkatanMap'          => $this->angkatanMap(array_column($daftarWisudawan, 'npm')),
         ]);
+    }
+
+    /** B-63: tahun angkatan per NPM untuk menghitung masa studi di detail wisudawan. */
+    private function angkatanMap(array $npms): array
+    {
+        $npms = array_values(array_unique(array_filter(array_map('strval', $npms))));
+        if ($npms === []) {
+            return [];
+        }
+        $rows = \Config\Database::connect()->table('mahasiswa')
+            ->select('npm, angkatan')->whereIn('npm', $npms)->get()->getResultArray();
+
+        return array_column($rows, 'angkatan', 'npm');
     }
 
     public function dosen_pembimbing()
@@ -881,31 +980,22 @@ class Graduate extends BaseController
      */
     public function getRegisteredWisudaNpms(?string $semester = null): array
     {
-        $registered  = [];
-        $tableExists = false;
+        $registered = [];
 
+        // BUG-07: tanpa tabel pendaftaran_wisuda hasilnya kosong, bukan NPM contoh.
+        // BUG-09: tabel dan kolom kode_semester dijamin oleh migrasi, jadi tidak dicek ulang
+        // (SHOW TABLES / SHOW COLUMNS) di setiap request; bila tabel tidak ada, query gagal dan
+        // ditangkap di bawah sehingga hasilnya tetap kosong.
         try {
-            $db = \Config\Database::connect();
-            if ($db->tableExists('pendaftaran_wisuda')) {
-                $tableExists = true;
-                $builder     = $db->table('pendaftaran_wisuda')->select('npm');
-                $builder->where('status_verifikasi !=', 'DRAFT');
-                if ($semester !== null && $semester !== '' && $semester !== 'SEMUA') {
-                    $hasKodeSemester = in_array('kode_semester', $db->getFieldNames('pendaftaran_wisuda'), true);
-                    if ($hasKodeSemester) {
-                        $builder->where('kode_semester', $semester);
-                    }
-                }
-                $rows       = $builder->get()->getResultArray();
-                $registered = array_map('strval', array_column($rows, 'npm'));
+            $builder = \Config\Database::connect()->table('pendaftaran_wisuda')->select('npm');
+            $builder->where('status_verifikasi !=', 'DRAFT');
+            if ($semester !== null && $semester !== '' && $semester !== 'SEMUA') {
+                $builder->where('kode_semester', $semester);
             }
+            $rows       = $builder->get()->getResultArray();
+            $registered = array_map('strval', array_column($rows, 'npm'));
         } catch (\Throwable $e) {
             $registered = [];
-        }
-
-        // Mock fallback hanya digunakan jika tabel pendaftaran_wisuda belum ada di database
-        if (! $tableExists) {
-            $registered = ['2021010001', '2021010002', '2021010003', '2021010004', '2021010005', '2021010006'];
         }
 
         return $registered;

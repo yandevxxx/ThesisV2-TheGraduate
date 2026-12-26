@@ -74,7 +74,8 @@ final class ConfigurationAndSecretsTest extends CIUnitTestCase
             $this->assertStringContainsString($pattern, $gitignore);
         }
 
-        $envExample = (string) file_get_contents($envExamplePath);
+        // BUG-05: samakan akhir baris agar regex '$' juga cocok pada checkout Windows (CRLF).
+        $envExample = str_replace("\r\n", "\n", (string) file_get_contents($envExamplePath));
         $secretKeys = [
             'database.default.password',
             'authldap.bindPassword',
@@ -180,6 +181,12 @@ final class ConfigurationAndSecretsTest extends CIUnitTestCase
         $secConfig                     = new Security();
         $secConfig->corsAllowedOrigins = 'https://portal-fe.kampus.test';
         Factories::injectMock('config', 'Security', $secConfig);
+
+        // BUG-04: pakai config CSP yang ditetapkan test, bukan nilai dari .env / urutan test lain,
+        // agar header yang diperiksa selalu Content-Security-Policy (bukan -Report-Only).
+        $cspConfig             = new \Config\ContentSecurityPolicy();
+        $cspConfig->reportOnly = false;
+        Factories::injectMock('config', 'ContentSecurityPolicy', $cspConfig);
 
         $filter = new SecurityHeadersFilter();
 

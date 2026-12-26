@@ -43,7 +43,7 @@ $namaProdi   = trim((string) ($namaProdi ?? ''));
                 <div class="font-weight-bold text-gray-800">
                     <?= esc(ucfirst(strtolower((string) ($terplot['status'] ?? '-')))) ?>
                     <?php if (! empty($terplot['kode_semester'])) : ?>
-                        (<?= esc((string) $terplot['kode_semester']) ?>)
+                        (<?= esc(\App\Models\SemesterGraduateModel::formatNama(null, (string) $terplot['kode_semester'])) ?>)
                     <?php endif; ?>
                 </div>
             </div>

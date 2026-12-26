@@ -10,6 +10,7 @@ $daftarCalon      = $daftarCalon ?? [];
 $daftarSemester   = $daftarSemester ?? [];
 $selectedSemester   = $selectedSemester ?? 'SEMUA';
 $kataCari           = $kataCari ?? ($_GET['cari'] ?? '');
+$urlDasbor = \App\Libraries\PortalRouter::graduateFolder($role ?? []) === 'prodi' ? 'graduate/prodi' : 'graduate/admin_tendik';
 $canManageWisudawan = \App\Libraries\AccessControl::hasAnyRole($role ?? [], ['tendik', 'staf', 'admin', 'prodi', 'kaprodi']);
 
 $formatDate = static function (?string $date): string {
@@ -23,7 +24,7 @@ $formatDate = static function (?string $date): string {
 
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800"><i class="fas fa-user-graduate text-primary mr-2"></i>Daftar Calon Wisudawan</h1>
-    <a href="<?= base_url('graduate/admin_tendik') ?>" class="btn btn-sm btn-outline-secondary shadow-sm">
+    <a href="<?= base_url($urlDasbor) ?>" class="btn btn-sm btn-outline-secondary shadow-sm">
         <i class="fas fa-arrow-left fa-sm mr-1"></i> Kembali ke Dasbor
     </a>
 </div>
@@ -124,7 +125,7 @@ $formatDate = static function (?string $date): string {
                                 </td>
                                 <td class="align-middle"><?= esc($m['prodi'] ?? '-') ?></td>
                                 <td class="text-center align-middle">
-                                    <span class="badge badge-light border text-dark px-2 py-1"><?= esc($m['kode_semester'] ?? '-') ?></span>
+                                    <span class="badge badge-light border text-dark px-2 py-1 text-wrap"><?= esc(SemesterGraduateModel::formatNama(null, ($m['kode_semester'] ?? '') ?: '-')) ?></span>
                                 </td>
                                 <td class="text-center align-middle">
                                     <span class="badge badge-success px-2 py-1 shadow-sm" data-toggle="tooltip" title="Biodata & Berkas Disetujui">

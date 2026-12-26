@@ -17,7 +17,7 @@ if (isset($jumlahBelumDaftar)) {
         $pendaftaranModel = new \App\Models\PendaftaranWisudaModel();
         $registeredNpms   = $pendaftaranModel->getRegisteredNpms();
     } catch (\Throwable $e) {
-        $registeredNpms = ['2021010001', '2021010002', '2021010003', '2021010004', '2021010005', '2021010006'];
+        $registeredNpms = [];
     }
     $semuaTerplot   = $terplotModel->orderBy('nama', 'ASC')->findAll();
     $daftarBelumDaftar = [];
@@ -29,27 +29,15 @@ if (isset($jumlahBelumDaftar)) {
     $totalBelumDaftar = count($daftarBelumDaftar);
 }
 
-$selectedSemester = $_GET['semester'] ?? ($selectedSemester ?? ($semesterAktif['kode'] ?? 'Ganjil 2025/2026'));
+$selectedSemester = (string) ($selectedSemester ?? 'SEMUA');
 $semesterParam    = ($selectedSemester && $selectedSemester !== 'SEMUA') ? '?semester=' . urlencode($selectedSemester) : '';
-$data = [
-    'Ganjil 2025/2026' => ['pendaftaran' => 28, 'calon' => 20, 'wisudawan' => 15, 'dosen' => 25],
-    'Genap 2025/2026'  => ['pendaftaran' => 18, 'calon' => 12, 'wisudawan' => 9,  'dosen' => 22],
-    'Ganjil 2024/2025' => ['pendaftaran' => 35, 'calon' => 30, 'wisudawan' => 28, 'dosen' => 24],
-    'Genap 2024/2025'  => ['pendaftaran' => 16, 'calon' => 11, 'wisudawan' => 10, 'dosen' => 21],
-];
-$d = $data[$selectedSemester] ?? ['pendaftaran' => 28, 'calon' => 20, 'wisudawan' => 15, 'dosen' => 25];
-
-$totalPendaftaran  = $jumlahPendaftaran ?? ($d['pendaftaran'] ?? 0);
-$totalPengajuanSkl = $jumlahPengajuanSkl ?? 0;
-if ($totalPengajuanSkl === 0) {
-    try {
-        if ((new \Config\Database())->connect()->tableExists('pengajuan_skl')) {
-            $totalPengajuanSkl = (new \App\Models\PengajuanSklModel())->countAllResults();
-        }
-    } catch (\Throwable $e) {
-        $totalPengajuanSkl = 0;
-    }
-}
+// Tanpa parameter, halaman daftar memakai semester aktif; jadi "SEMUA" ikut dikirim agar jumlahnya cocok dengan kartu.
+$semesterDaftar   = '?semester=' . urlencode($selectedSemester);
+// BUG-18/BUG-20: semua angka kartu berasal dari controller sesuai semester terpilih.
+// Nilai 0 adalah hasil yang sah, jadi tidak boleh diganti hitungan semua semester atau angka contoh.
+$totalPendaftaran      = (int) ($jumlahPendaftaran ?? 0);
+$totalPengajuanSkl     = (int) ($jumlahPengajuanSkl ?? 0);
+$totalDosenPembimbing  = (int) ($jumlahDosenPembimbing ?? 0);
 
 $totalCalonWisudawan = $jumlahCalonWisudawan ?? null;
 if ($totalCalonWisudawan === null) {
@@ -84,18 +72,11 @@ $totalWisudawan      = (int) ($jumlahWisudawan ?? 0);
         <label class="my-1 mr-2 font-weight-bold text-gray-700" for="semester">Pilih Semester</label>
         <select class="custom-select custom-select-sm my-1 mr-2" id="semester" name="semester">
             <option value="SEMUA" <?= ($selectedSemester === 'SEMUA') ? 'selected' : '' ?>>Semua Semester</option>
-            <?php if (! empty($daftarSemester)): ?>
-                <?php foreach ($daftarSemester as $sem): ?>
-                    <option value="<?= esc($sem['kode']) ?>" <?= ($selectedSemester === $sem['kode'] || ($sem['status'] === 'AKTIF' && empty($_GET['semester']))) ? 'selected' : '' ?>>
-                        <?= esc(\App\Models\SemesterGraduateModel::formatNama($sem['nama'], $sem['kode'])) ?><?= ($sem['status'] === 'AKTIF') ? ' (Aktif)' : '' ?>
-                    </option>
-                <?php endforeach; ?>
-            <?php else: ?>
-                <option value="Ganjil 2025/2026" <?= ($selectedSemester === 'Ganjil 2025/2026') ? 'selected' : '' ?>>Ganjil 2025/2026</option>
-                <option value="Genap 2025/2026" <?= ($selectedSemester === 'Genap 2025/2026') ? 'selected' : '' ?>>Genap 2025/2026</option>
-                <option value="Ganjil 2024/2025" <?= ($selectedSemester === 'Ganjil 2024/2025') ? 'selected' : '' ?>>Ganjil 2024/2025</option>
-                <option value="Genap 2024/2025" <?= ($selectedSemester === 'Genap 2024/2025') ? 'selected' : '' ?>>Genap 2024/2025</option>
-            <?php endif; ?>
+            <?php foreach ($daftarSemester ?? [] as $sem): ?>
+                <option value="<?= esc($sem['kode'], 'attr') ?>" <?= $selectedSemester === (string) $sem['kode'] ? 'selected' : '' ?>>
+                    <?= esc(\App\Models\SemesterGraduateModel::formatNama($sem['nama'] ?? null, $sem['kode'])) ?><?= ($sem['status'] ?? '') === 'AKTIF' ? ' (Aktif)' : '' ?>
+                </option>
+            <?php endforeach; ?>
         </select>
         <button type="submit" class="btn btn-sm btn-primary my-1"><i class="fas fa-filter fa-sm mr-1"></i> Filter</button>
     </form>
@@ -105,13 +86,13 @@ $totalWisudawan      = (int) ($jumlahWisudawan ?? 0);
 <div class="row">
     <!-- Card 1: Mahasiswa Yudisium -->
     <div class="col-xl-4 col-md-6 mb-4">
-        <a href="<?= base_url('graduate/sk_yudisium') ?>" class="text-decoration-none">
+        <a href="<?= base_url('graduate/sk_yudisium' . $semesterDaftar) ?>" class="text-decoration-none">
             <div class="card shadow h-100 py-2" style="border-left: 0.25rem solid #6f42c1 !important;">
                 <div class="card-body">
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-uppercase mb-1" style="color: #6f42c1;">
-                                Mahasiswa Yudisium
+                                Mahasiswa Lulus (Yudisium)
                             </div>
                             <div class="h5 mb-0 font-weight-bold text-gray-800">
                                 <?= (int) $totalYudisium ?> <span class="h6 font-weight-normal text-muted">Mahasiswa</span>
@@ -183,7 +164,7 @@ $totalWisudawan      = (int) ($jumlahWisudawan ?? 0);
 
     <!-- Card 5: Calon Wisudawan -->
     <div class="col-xl-4 col-md-6 mb-4">
-        <a href="<?= base_url('graduate/calon_wisudawan' . $semesterParam) ?>" class="text-decoration-none">
+        <a href="<?= base_url('graduate/calon_wisudawan' . $semesterDaftar) ?>" class="text-decoration-none">
             <div class="card border-left-info shadow h-100 py-2">
                 <div class="card-body">
                     <div class="row no-gutters align-items-center">
@@ -201,7 +182,7 @@ $totalWisudawan      = (int) ($jumlahWisudawan ?? 0);
 
     <!-- Card 6: Wisudawan -->
     <div class="col-xl-4 col-md-6 mb-4">
-        <a href="<?= base_url('graduate/mahasiswa_wisudawan' . $semesterParam) ?>" class="text-decoration-none">
+        <a href="<?= base_url('graduate/mahasiswa_wisudawan' . $semesterDaftar) ?>" class="text-decoration-none">
             <div class="card shadow h-100 py-2" style="border-left: 0.25rem solid #20c997 !important;">
                 <div class="card-body">
                     <div class="row no-gutters align-items-center">
@@ -225,7 +206,7 @@ $totalWisudawan      = (int) ($jumlahWisudawan ?? 0);
                     <div class="row no-gutters align-items-center">
                         <div class="col mr-2">
                             <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Dosen Pembimbing</div>
-                            <div class="h5 mb-0 font-weight-bold text-gray-800"><?= $d['dosen'] ?> <span class="h6 font-weight-normal text-muted">Dosen</span></div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800"><?= $totalDosenPembimbing ?> <span class="h6 font-weight-normal text-muted">Dosen</span></div>
                             <div class="text-xs text-muted mt-1">Membimbing mahasiswa wisuda</div>
                         </div>
                         <div class="col-auto"><i class="fas fa-chalkboard-teacher fa-2x text-gray-300"></i></div>

@@ -41,6 +41,28 @@ final class LoginThrottleTest extends CIUnitTestCase
         $this->assertSame(0, $throttle->availableIn($key));
     }
 
+    /** Acceptance criteria B-02: setelah 5 kali gagal, akun ditolak sementara selama 5 menit. */
+    public function testAkunDitolakLimaMenitSetelahLimaKaliGagal()
+    {
+        // Nilai dari .env terbaca sebagai string, jadi dibandingkan sebagai integer.
+        $this->assertSame(300, (int) config('AuthSecurity')->loginDecaySeconds, 'Kunci akun harus 5 menit');
+
+        $throttle = new LoginThrottle();
+        $key      = LoginThrottle::accountKey('uji.kunci.lima.menit', '127.0.0.1');
+        $throttle->clear($key);
+
+        for ($i = 1; $i <= 5; $i++) {
+            $throttle->hit($key);
+        }
+
+        $sisa = $throttle->availableIn($key);
+        $this->assertTrue($throttle->tooManyAttempts($key));
+        $this->assertGreaterThan(290, $sisa, 'Kunci harus berlaku sekitar 5 menit sejak kegagalan terakhir');
+        $this->assertLessThanOrEqual(300, $sisa);
+
+        $throttle->clear($key);
+    }
+
     public function testIpBucketHasSeparateLimit()
     {
         $throttle = new LoginThrottle();

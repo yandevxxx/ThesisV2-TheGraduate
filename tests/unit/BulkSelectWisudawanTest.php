@@ -23,6 +23,9 @@ use Config\Services;
 final class BulkSelectWisudawanTest extends CIUnitTestCase
 {
     private const TABLES = [
+        'mahasiswa',
+        'program_studi',
+        'mahasiswa_terplot_sk_yudisium',
         'pendaftaran_wisuda',
         'data_tambahan_mahasiswa',
         'pengajuan_skl',
@@ -60,6 +63,9 @@ final class BulkSelectWisudawanTest extends CIUnitTestCase
         \Config\Database::connect()->resetDataCache();
         (new AddTanggalWisudaToPendaftaranWisuda(\Config\Database::forge()))->up();
         (new CreateDataTambahanMahasiswaTable(\Config\Database::forge()))->up();
+        $this->buatTabel('program_studi', ['id' => $id, 'nama' => $vc(), 'inisial' => $vc(20), 'email' => $vc()]);
+        $this->buatTabel('mahasiswa_terplot_sk_yudisium', ['id' => $id, 'npm' => $vc(20), 'id_prodi' => ['type' => 'INT', 'null' => true]]);
+        $this->buatTabel('mahasiswa', ['id' => $id, 'npm' => $vc(20), 'nama' => $vc(), 'email' => $vc(), 'id_prodi' => ['type' => 'INT', 'null' => true]]);
         $this->buatTabel('pengajuan_skl', [
             'id' => $id, 'npm' => $vc(20), 'email' => $vc(150),
         ]);
@@ -67,6 +73,11 @@ final class BulkSelectWisudawanTest extends CIUnitTestCase
 
         $db = \Config\Database::connect();
         $this->ids = [];
+
+        $db->table('program_studi')->insertBatch([
+            ['nama' => 'Teknik Informatika', 'inisial' => 'TI', 'email' => 'ti@example.test'],
+            ['nama' => 'Perpustakaan dan Sains Informasi', 'inisial' => 'PdSI', 'email' => 'pdsi@example.test'],
+        ]);
 
         $seed = [
             ['npm' => '2099000371', 'nama' => 'Alumni Satu', 'email' => 'satu.biodata@gmail.com'],
@@ -88,6 +99,7 @@ final class BulkSelectWisudawanTest extends CIUnitTestCase
                 'tgl_approval_wisudawan' => '2026-12-03 10:00:00',
             ]);
             $this->ids[] = (int) $db->insertID();
+            $db->table('mahasiswa_terplot_sk_yudisium')->insert(['npm' => $item['npm'], 'id_prodi' => 1]);
         }
 
         // Data tambahan B-32 untuk Alumni Satu (harus diprioritaskan atas email biodata)
@@ -152,7 +164,7 @@ final class BulkSelectWisudawanTest extends CIUnitTestCase
 
     public function testBulkBatalWisudawanHanyaMengubahBarisYangDipilih(): void
     {
-        $this->setActor(['prodi']);
+        $this->setActor(['prodi'], 'ti@example.test');
 
         $this->controller([
             'bulk_action' => 'batal_wisudawan',
@@ -172,6 +184,62 @@ final class BulkSelectWisudawanTest extends CIUnitTestCase
         // Baris ke-3 tidak dipilih sehingga tetap DISETUJUI
         $this->assertSame('DISETUJUI', $row3['status_wisudawan']);
         $this->assertSame('2026-12-20', $row3['tanggal_wisuda']);
+    }
+
+    public function testBulkActionProdiMengabaikanMahasiswaProdiLain(): void
+    {
+        $db = \Config\Database::connect();
+        $db->table('mahasiswa_terplot_sk_yudisium')->where('npm', '2099000372')->update(['id_prodi' => 2]);
+        $captured = $this->mockEmailService(true);
+
+        $this->setActor(['kaprodi'], 'pdsi@example.test');
+        $this->controller(['bulk_action' => 'kirim_tracer_lanjutan', 'ids' => $this->ids])->bulkActionWisudawan();
+        $this->assertSame(['dua.biodata@gmail.com'], $captured->recipients);
+
+        $this->controller(['bulk_action' => 'batal_wisudawan', 'ids' => $this->ids])->bulkActionWisudawan();
+        $status = array_column($db->table('pendaftaran_wisuda')->orderBy('id')->get()->getResultArray(), 'status_wisudawan');
+        $this->assertSame(['DISETUJUI', 'MENUNGGU', 'DISETUJUI'], $status);
+    }
+
+    public function testJadwalTracerLanjutanTanggalLewatDitolakTanpaMengirimEmail(): void
+    {
+        // BUG-17: mode jadwalkan dengan tanggal sebelum hari ini harus ditolak, bukan dikirim langsung.
+        $this->setActor(['tendik']);
+        $captured = $this->mockEmailService(true);
+
+        $this->controller([
+            'bulk_action'   => 'kirim_tracer_lanjutan',
+            'ids'           => $this->ids,
+            'mode_kirim'    => 'jadwalkan',
+            'tanggal_kirim' => date('Y-m-d', strtotime('-1 day')),
+        ])->bulkActionWisudawan();
+
+        $flash = session()->getFlashdata('message');
+        $this->assertSame('Tanggal Jadwal Tidak Valid', $flash['title'] ?? null);
+        $this->assertStringContainsString('tidak boleh sebelum hari ini', (string) ($flash['text'] ?? ''));
+        $this->assertSame([], $captured->recipients, 'Tidak boleh ada email terkirim untuk tanggal jadwal yang sudah lewat');
+
+        $rows = \Config\Database::connect()->table('pendaftaran_wisuda')->get()->getResultArray();
+        foreach ($rows as $row) {
+            $this->assertNull($row['notif_tracer_lanjutan_dikirim_pada'] ?? null);
+        }
+    }
+
+    public function testJadwalTracerLanjutanTanggalHariIniTetapDikirimSaatItu(): void
+    {
+        // Batas bawah: tanggal hari ini sama dengan batas min di form, dan dikirim saat itu juga.
+        $this->setActor(['tendik']);
+        $captured = $this->mockEmailService(true);
+
+        $this->controller([
+            'bulk_action'   => 'kirim_tracer_lanjutan',
+            'ids'           => $this->ids,
+            'mode_kirim'    => 'jadwalkan',
+            'tanggal_kirim' => date('Y-m-d'),
+        ])->bulkActionWisudawan();
+
+        $this->assertSame(['satu.terbaru@gmail.com', 'dua.biodata@gmail.com'], $captured->recipients);
+        $this->assertSame('success', session()->getFlashdata('message')['icon'] ?? null);
     }
 
     public function testBulkActionMenolakPilihanKosongAtauAksiTidakValid(): void
@@ -194,10 +262,11 @@ final class BulkSelectWisudawanTest extends CIUnitTestCase
         $this->assertStringContainsString('graduate/mahasiswa_wisudawan/bulk_action', $viewSrc);
     }
 
-    private function setActor(array $roles): void
+    private function setActor(array $roles, string $email = ''): void
     {
         session()->set('user_session', [
             'id'       => 10,
+            'email'    => $email,
             'akun_id'  => 10,
             'username' => 'penguji',
             'nama'     => 'Penguji',

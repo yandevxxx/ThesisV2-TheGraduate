@@ -172,9 +172,12 @@ class App extends BaseConfig
      * The number of SECONDS you want the session to last.
      * Setting to 0 (zero) means expire when the browser is closed.
      *
+     * 30 menit, sama dengan AuthSecurity::$sessionIdleTimeout (acceptance criteria B-02).
+     * Sesi yang aktif tetap hidup karena cookie diperbarui setiap $sessionTimeToUpdate.
+     *
      * @var int
      */
-    public $sessionExpiration = 28800;
+    public $sessionExpiration = 1800;
 
     /**
      * --------------------------------------------------------------------------
@@ -460,5 +463,5 @@ class App extends BaseConfig
      *
      * @var bool
      */
-    public $CSPEnabled = false;
+    public $CSPEnabled = true;
 }

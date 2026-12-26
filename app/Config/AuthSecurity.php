@@ -15,8 +15,8 @@ class AuthSecurity extends BaseConfig
     /** Maximum failed login attempts for one account + IP. */
     public $loginMaxAttempts = 5;
 
-    /** Rolling window, in seconds, for $loginMaxAttempts (2 menit). */
-    public $loginDecaySeconds = 120;
+    /** Lama akun (username + IP) ditolak setelah $loginMaxAttempts kali gagal, dihitung dari kegagalan terakhir (5 menit; acceptance criteria B-02). */
+    public $loginDecaySeconds = 300;
 
     /** Broad per-IP failed-login limit. */
     public $ipMaxAttempts = 20;

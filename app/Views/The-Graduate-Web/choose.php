@@ -224,6 +224,14 @@
                         </p>
                     </div>
 
+                    <?php $pesanFlashError = session()->getFlashdata('error'); ?>
+                    <?php if (is_string($pesanFlashError) && $pesanFlashError !== '') : ?>
+                        <div class="alert alert-warning small text-center" role="alert" id="pesanFlashPilihSistem">
+                            <i class="fas fa-exclamation-triangle fa-fw"></i>
+                            <?= esc($pesanFlashError) ?>
+                        </div>
+                    <?php endif; ?>
+
                     <?php if (empty($canUseGraduate)) : ?>
                         <div class="alert alert-info small text-center" role="alert">
                             <i class="fas fa-info-circle fa-fw"></i>
@@ -273,17 +281,17 @@
                     </div>
 
                     
-                    <!-- Footer -->
+                    <!-- Footer: tombol milik #formLogout di bawah, karena form tidak boleh bersarang di dalam form ini -->
                     <div class="text-center mt-2">
-                    <form action="<?= base_url('auth/logout') ?>" method="post">
+                        <button type="submit" form="formLogout" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2">
+                            <i class="fas fa-sign-out-alt fa-fw"></i> Keluar (Logout)
+                        </button>
+                    </div>
+
+                </form>
+
+                <form id="formLogout" action="<?= base_url('auth/logout') ?>" method="post" class="d-none">
                     <?= csrf_field() ?>
-                    <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2">
-                    <i class="fas fa-sign-out-alt fa-fw"></i> Keluar (Logout)
-                    </button>
-                    </form>
-                </div>
-
-
                 </form>
 
             </div>

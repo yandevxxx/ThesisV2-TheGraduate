@@ -158,6 +158,42 @@ final class BerkasWisudaUnggahTest extends CIUnitTestCase
         $this->assertStringContainsString('tidak valid atau tidak dipilih', $json['message']);
     }
 
+    /**
+     * BUG-08: draft pendaftaran yang dibuat saat unggah berkas pertama mengikuti
+     * semester terplot mahasiswa, bukan semester aktif.
+     */
+    public function testDraftDariUnggahBerkasMengikutiSemesterTerplot(): void
+    {
+        $db = \Config\Database::connect();
+        $db->table('pendaftaran_wisuda')->where('npm', self::NPM)->delete();
+
+        $buatTabelSemester = ! $db->tableExists('semester_graduate');
+        if ($buatTabelSemester) {
+            $this->buatTabel('semester_graduate', [
+                'id'     => ['type' => 'INTEGER', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
+                'kode'   => ['type' => 'VARCHAR', 'constraint' => 20],
+                'nama'   => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => true],
+                'status' => ['type' => 'VARCHAR', 'constraint' => 20],
+            ]);
+        }
+        // Hanya pakai kolom yang dibaca getActiveSemester() (kode, status): tabel buatan test lain bisa berbeda skema.
+        $db->table('semester_graduate')->insert(['kode' => '2099-2', 'status' => 'AKTIF']);
+
+        try {
+            $this->controller('post', ['persyaratan_id' => 0])->uploadBerkas();
+
+            $draft = $db->table('pendaftaran_wisuda')->where('npm', self::NPM)->get()->getRowArray();
+            $this->assertIsArray($draft, 'Draft pendaftaran harus dibuat saat unggah berkas pertama.');
+            $this->assertSame('2026-1', $draft['kode_semester'], 'Draft harus memakai semester terplot, bukan semester aktif.');
+        } finally {
+            if ($buatTabelSemester) {
+                \Config\Database::forge()->dropTable('semester_graduate', true);
+            } else {
+                $db->table('semester_graduate')->where('kode', '2099-2')->delete();
+            }
+        }
+    }
+
     public function testNamaDokumenTidakLagiDiambilDariBrowser(): void
     {
         $source = (string) file_get_contents(APPPATH . 'Controllers/TheGraduateWeb/PendaftaranWisudaController.php');

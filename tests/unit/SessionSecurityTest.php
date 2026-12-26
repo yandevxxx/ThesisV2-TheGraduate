@@ -386,6 +386,37 @@ final class SessionSecurityTest extends CIUnitTestCase
         $this->assertIsBool($cookieConfig->secure);
     }
 
+    /** Acceptance criteria B-02: sesi berakhir setelah 30 menit tidak aktif. */
+    public function testSesiBerakhirSetelahTigaPuluhMenitTidakAktif(): void
+    {
+        $this->assertSame(1800, (int) config('AuthSecurity')->sessionIdleTimeout, 'Batas tidak aktif harus 30 menit');
+        $this->assertSame(1800, (int) config('App')->sessionExpiration, 'Masa hidup sesi harus 30 menit');
+
+        $filter = new SessionTimeoutFilter();
+        $now    = time();
+
+        // 29 menit tidak aktif: sesi masih berlaku.
+        $this->sessionStore->set('user_session', [
+            'id'            => '1402021999',
+            'roles'         => ['mahasiswa'],
+            'login_at'      => $now - 1740,
+            'last_activity' => $now - 1740,
+        ]);
+        $this->assertNull($filter->before($this->makeHttpIncomingRequest('get')));
+        $this->assertNotNull($this->sessionStore->get('user_session'));
+
+        // 31 menit tidak aktif: sesi diakhiri dan diarahkan ke login.
+        $this->sessionStore->set('user_session', [
+            'id'            => '1402021999',
+            'roles'         => ['mahasiswa'],
+            'login_at'      => $now - 1860,
+            'last_activity' => $now - 1860,
+        ]);
+        $res = $filter->before($this->makeHttpIncomingRequest('get'));
+        $this->assertInstanceOf(RedirectResponse::class, $res);
+        $this->assertNull($this->sessionStore->get('user_session'));
+    }
+
     public function testIdleAndAbsoluteTimeoutExpireSessions(): void
     {
         $security = config('AuthSecurity');

@@ -96,15 +96,15 @@ class Rbac extends BaseConfig
             'skyudisiumstore'            => ['admin', 'tendik', 'staf'],
 
             // Shared menu pages.
-            'berkas'              => ['admin', 'tendik', 'staf', 'fakultas'],
+            'berkas'              => ['admin', 'tendik', 'staf'],
             'semester'            => ['admin', 'fakultas', 'tendik', 'staf'],
             'semesterstore'       => ['admin', 'fakultas'],
             'semesterupdate'      => ['admin', 'fakultas'],
             'semesteractivate'    => ['admin', 'fakultas'],
             'semesternonactivate' => ['admin', 'fakultas'],
             'semesterdelete'      => ['admin', 'fakultas'],
-            'calon_wisudawan'     => ['admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi'],
-            'mahasiswa_wisudawan' => ['admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi'],
+            'calon_wisudawan'     => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
+            'mahasiswa_wisudawan' => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
             'dosen_pembimbing'    => ['admin', 'tendik', 'staf', 'fakultas'],
             'persyaratan'              => ['admin', 'tendik', 'staf'],
             'persyaratanstore'         => ['admin', 'tendik', 'staf'],
@@ -120,17 +120,17 @@ class Rbac extends BaseConfig
             'skluploadberkas'           => ['mahasiswa'],
             'sklhapusberkas'            => ['mahasiswa'],
             'sklsubmit'                 => ['mahasiswa'],
-            'sklverifikasi'             => ['admin', 'tendik', 'staf', 'fakultas'],
-            'sklproses'                 => ['admin', 'tendik', 'staf', 'fakultas'],
+            'sklverifikasi'             => ['admin', 'tendik', 'staf'],
+            'sklproses'                 => ['admin', 'tendik', 'staf'],
             'skldownloadtemplate'       => ['admin', 'tendik', 'staf', 'fakultas'],
             'skl_download_template'     => ['admin', 'tendik', 'staf', 'fakultas'],
-            'sklkirim'                  => ['admin', 'tendik', 'staf', 'fakultas'],
+            'sklkirim'                  => ['admin', 'tendik', 'staf'],
             'skldownloadresmi'          => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'skl_download_resmi'        => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
-            'persyaratansklstore'       => ['admin', 'tendik', 'staf', 'fakultas'],
-            'persyaratansklupdate'      => ['admin', 'tendik', 'staf', 'fakultas'],
-            'persyaratanskldelete'      => ['admin', 'tendik', 'staf', 'fakultas'],
-            'persyaratanskltogglestatus' => ['admin', 'tendik', 'staf', 'fakultas'],
+            'persyaratansklstore'       => ['admin', 'tendik', 'staf'],
+            'persyaratansklupdate'      => ['admin', 'tendik', 'staf'],
+            'persyaratanskldelete'      => ['admin', 'tendik', 'staf'],
+            'persyaratanskltogglestatus' => ['admin', 'tendik', 'staf'],
             'pendaftaran_wisuda'            => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'pendaftaranwisudasubmit'       => ['mahasiswa'],
             'pendaftaranwisudauploadberkas' => ['mahasiswa'],
@@ -267,10 +267,23 @@ class Rbac extends BaseConfig
             'pengambilanijazahverifikasi' => ['admin', 'tendik', 'staf'],
             'previewberkas'               => ['mahasiswa', 'alumni', 'admin', 'tendik', 'staf', 'fakultas', 'prodi', 'kaprodi'],
         ],
-        // B-47: status ijazah per lulusan; hanya Staf yang dapat mengubah.
+        // B-47 & B-57: status ijazah per lulusan & pengaturan info pengambilan per periode; hanya Staf yang dapat mengubah.
         'statusijazahcontroller' => [
-            'index'  => ['admin', 'tendik', 'staf', 'fakultas'],
-            'simpan' => ['admin', 'tendik', 'staf'],
+            'index'                 => ['admin', 'tendik', 'staf', 'fakultas'],
+            'simpan'                => ['admin', 'tendik', 'staf'],
+            'eksporrekap'           => ['admin', 'tendik', 'staf', 'fakultas'],
+            'simpaninfopengambilan' => ['admin', 'tendik', 'staf'],
+        ],
+        // B-70 s.d. B-76: Dosen hanya berkas mahasiswa bimbingan/ujiannya (dibatasi di controller).
+        'berkasmahasiswacontroller' => [
+            'index'  => ['admin', 'tendik', 'staf'],
+            'unggah' => ['admin', 'tendik', 'staf'],
+            'lihat'  => ['admin', 'tendik', 'staf', 'dosen', 'dospem eksternal'],
+            'unduh'  => ['admin', 'tendik', 'staf', 'dosen', 'dospem eksternal'],
+        ],
+        // B-62: Staf melihat semua prodi, Prodi hanya mahasiswanya sendiri (dibatasi di controller).
+        'masastudicontroller' => [
+            'index' => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
         ],
         'pendaftaranwisudacontroller' => [
             '*'                           => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
@@ -304,7 +317,8 @@ class Rbac extends BaseConfig
             'approvewisudawan'            => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
             'batalwisudawan'              => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
             'bulkactionwisudawan'         => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
-            'previewberkas'               => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
+            'eksporwisudawan'             => ['admin', 'tendik', 'staf'], // B-68/69
+            'previewberkas'               => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa', 'prodi', 'kaprodi'], // prodi: hanya pas foto mahasiswanya (dicek di controller)
             'previewfoto'                 => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
         ],
 
@@ -422,5 +436,6 @@ class Rbac extends BaseConfig
         'tracer_studi_pantau'          => ['admin', 'tendik', 'staf', 'fakultas', 'kaprodi', 'prodi'],
         'tracer_studi_lanjutan'        => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
         'status_ijazah'                => ['admin', 'tendik', 'staf', 'fakultas'],
+        'masa_studi'                   => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
     ];
 }

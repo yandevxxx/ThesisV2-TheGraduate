@@ -6,71 +6,53 @@
 
 <?php
 /*
- * Data dummy sementara (tahap front-end).
- * Sumber data dari database menyusul pada modul wisuda.
+ * BUG-25: seluruh nilai berasal dari Graduate::alumni() (DasborWisudawan::ringkasan),
+ * yaitu pendaftaran wisuda, pengajuan SKL, berkas persyaratan, dan form pengambilan ijazah.
  */
-$statusPendaftaran = 'belum';
-$statusSkl = 'belum';
-$berkas = [
-    ['nama' => 'Ijazah SMA', 'status' => true],
-    ['nama' => 'Akte Kelahiran', 'status' => true],
-    ['nama' => 'Kartu Keluarga', 'status' => true],
-    ['nama' => 'Pas Foto', 'status' => false],
-    ['nama' => 'File Skripsi', 'status' => false],
+$ringkasan = is_array($ringkasan ?? null) ? $ringkasan : \App\Libraries\DasborWisudawan::ringkasan('');
+$kartu = [
+    ['judul' => 'Pendaftaran Wisuda', 'data' => $ringkasan['pendaftaran'], 'warna' => 'primary', 'ikon' => 'fa-user-graduate'],
+    ['judul' => 'Surat Keterangan Lulus (SKL)', 'data' => $ringkasan['skl'], 'warna' => 'success', 'ikon' => 'fa-certificate'],
+    ['judul' => 'Pengambilan Ijazah', 'data' => $ringkasan['pengambilan'], 'warna' => 'info', 'ikon' => 'fa-scroll'],
 ];
-$berkasSelesai = count(array_filter($berkas, function ($item) {
-    return $item['status'];
-}));
 ?>
 
 <div class="d-sm-flex align-items-center justify-content-between mb-4">
     <h1 class="h3 mb-0 text-gray-800">Dasbor Alumni</h1>
-</div>
-
-<div class="alert alert-info shadow-sm" role="alert">
-    <i class="fas fa-info-circle fa-fw"></i>
-    Modul pendaftaran wisuda, SKL, dan pengambilan ijazah sedang dalam pengembangan.
-    Dasbor ini akan menampilkan status kelulusan Anda.
+    <a href="<?= base_url('graduate/pengambilan_ijazah') ?>" class="btn btn-sm btn-primary shadow-sm mt-2 mt-sm-0">
+        <i class="fas fa-scroll fa-sm text-white-50"></i> Pengambilan Ijazah
+    </a>
 </div>
 
 <div class="row">
-    <div class="col-xl-4 col-md-6 mb-4">
-        <div class="card border-left-primary shadow h-100 py-2">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-primary text-uppercase mb-1">Pendaftaran Wisuda</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800"><?= $statusPendaftaran === 'sudah' ? 'Sudah Mendaftar' : 'Belum Mendaftar' ?></div>
+    <?php foreach ($kartu as $k) : ?>
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-left-<?= $k['warna'] ?> shadow h-100 py-2">
+                <div class="card-body">
+                    <div class="row no-gutters align-items-center">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-<?= $k['warna'] ?> text-uppercase mb-1"><?= esc($k['judul']) ?></div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800"><?= esc($k['data']['label']) ?></div>
+                            <?php if ($k['data']['keterangan'] !== '') : ?>
+                                <div class="small text-muted mt-1"><?= esc($k['data']['keterangan']) ?></div>
+                            <?php endif; ?>
+                        </div>
+                        <div class="col-auto"><i class="fas <?= $k['ikon'] ?> fa-2x text-gray-300"></i></div>
                     </div>
-                    <div class="col-auto"><i class="fas fa-user-plus fa-2x text-gray-300"></i></div>
                 </div>
             </div>
         </div>
-    </div>
+    <?php endforeach; ?>
 
-    <div class="col-xl-4 col-md-6 mb-4">
-        <div class="card border-left-success shadow h-100 py-2">
-            <div class="card-body">
-                <div class="row no-gutters align-items-center">
-                    <div class="col mr-2">
-                        <div class="text-xs font-weight-bold text-success text-uppercase mb-1">Surat Keterangan Lulus (SKL)</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800"><?= $statusSkl === 'sudah' ? 'Sudah Terbit' : 'Belum Terbit' ?></div>
-                    </div>
-                    <div class="col-auto"><i class="fas fa-certificate fa-2x text-gray-300"></i></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <div class="col-xl-4 col-md-6 mb-4">
+    <div class="col-xl-3 col-md-6 mb-4">
         <div class="card border-left-warning shadow h-100 py-2">
             <div class="card-body">
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
                         <div class="text-xs font-weight-bold text-warning text-uppercase mb-1">Kelengkapan Berkas</div>
-                        <div class="h5 mb-0 font-weight-bold text-gray-800"><?= $berkasSelesai ?> / <?= count($berkas) ?> Berkas</div>
+                        <div class="h5 mb-0 font-weight-bold text-gray-800"><?= (int) $ringkasan['terpenuhi'] ?> / <?= (int) $ringkasan['total'] ?> Berkas</div>
                         <div class="progress progress-sm mt-2">
-                            <div class="progress-bar bg-warning" role="progressbar" style="width: <?= (int) round(($berkasSelesai / count($berkas)) * 100) ?>%"></div>
+                            <div class="progress-bar bg-warning" role="progressbar" style="width: <?= (int) $ringkasan['persen'] ?>%" aria-valuenow="<?= (int) $ringkasan['persen'] ?>" aria-valuemin="0" aria-valuemax="100"></div>
                         </div>
                     </div>
                     <div class="col-auto"><i class="fas fa-folder-open fa-2x text-gray-300"></i></div>
@@ -82,21 +64,28 @@ $berkasSelesai = count(array_filter($berkas, function ($item) {
 
 <div class="card shadow mb-4">
     <div class="card-header py-3">
-        <h6 class="m-0 font-weight-bold text-primary">Berkas Persyaratan</h6>
+        <h6 class="m-0 font-weight-bold text-primary">Berkas Persyaratan Wisuda</h6>
     </div>
     <div class="card-body">
-        <ul class="list-group list-group-flush">
-            <?php foreach ($berkas as $item) : ?>
-                <li class="list-group-item d-flex justify-content-between align-items-center px-0">
-                    <span><?= esc($item['nama']) ?></span>
-                    <?php if ($item['status']) : ?>
-                        <span class="badge badge-success">Sudah Diunggah</span>
-                    <?php else : ?>
-                        <span class="badge badge-secondary">Belum Diunggah</span>
-                    <?php endif; ?>
-                </li>
-            <?php endforeach; ?>
-        </ul>
+        <?php if ($ringkasan['berkas'] === []) : ?>
+            <p class="text-muted mb-0">Belum ada persyaratan wisuda yang aktif.</p>
+        <?php else : ?>
+            <ul class="list-group list-group-flush">
+                <?php foreach ($ringkasan['berkas'] as $item) : ?>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span>
+                            <?= esc($item['nama']) ?>
+                            <span class="small text-muted">(<?= $item['is_wajib'] ? 'Wajib' : 'Opsional' ?>)</span>
+                        </span>
+                        <?php if ($item['status']) : ?>
+                            <span class="badge badge-success">Sudah Diunggah</span>
+                        <?php else : ?>
+                            <span class="badge badge-secondary">Belum Diunggah</span>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
     </div>
 </div>
 

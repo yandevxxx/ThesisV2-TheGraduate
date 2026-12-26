@@ -2,7 +2,7 @@
 
 // Simpan sebagai: tests/unit/LoginRateLimitTest.php
 // Jalankan:       vendor/bin/phpunit tests/unit/LoginRateLimitTest.php
-// Syarat: MySQL (XAMPP) menyala karena Auth::signInAccount() membaca tabel akun.
+// Berjalan di database test SQLite in-memory; tidak memerlukan MySQL lokal.
 
 namespace Tests\Unit;
 
@@ -23,18 +23,54 @@ final class LoginRateLimitTest extends CIUnitTestCase
     private const TEST_USER     = 'uji_login_palsu';
     private const TEST_PASSWORD = 'PasswordUji!9x7Qz';
 
+    /**
+     * BUG-06: DOMParser bawaan CodeIgniter 4.1.9 memanggil mb_convert_encoding(..., 'HTML-ENTITIES')
+     * yang deprecated sejak PHP 8.2, sehingga setiap respons HTML pada feature test berubah menjadi
+     * ErrorException. Hanya deprecation dari berkas vendor itu yang diabaikan; error lain tetap
+     * diteruskan ke handler sebelumnya. Hapus bila framework sudah diperbarui.
+     */
     protected function setUp(): void
 {
     parent::setUp();
 
-    // Pakai database lokal (MySQL) alih-alih grup 'tests' (SQLite3, kosong).
-    config('Database')->defaultGroup = 'default';
+    $previous = null;
+    $previous = set_error_handler(static function (int $severity, string $message, string $file = '', int $line = 0) use (&$previous) {
+        $path = str_replace('\\', '/', $file);
+        if ($severity === E_DEPRECATED && substr($path, -strlen('system/Test/DOMParser.php')) === 'system/Test/DOMParser.php') {
+            return true;
+        }
+
+        return $previous !== null ? $previous($severity, $message, $file, $line) : false;
+    });
+
+    // BUG-15: siapkan tabel auth_logs sendiri di database test (SQLite in-memory), bukan memakai
+    // tabel buatan test lain atau database lokal, agar hasil tidak bergantung urutan test.
+    $db = \Config\Database::connect('tests');
+    if (! $db->tableExists('auth_logs')) {
+        $forge = \Config\Database::forge($db);
+        $forge->addField([
+            'id'          => ['type' => 'INT', 'constraint' => 11, 'unsigned' => true, 'auto_increment' => true],
+            'username'    => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => true],
+            'akun_id'     => ['type' => 'INT', 'constraint' => 11, 'null' => true],
+            'event'       => ['type' => 'VARCHAR', 'constraint' => 40, 'null' => false],
+            'status'      => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => false],
+            'auth_method' => ['type' => 'VARCHAR', 'constraint' => 30, 'null' => true],
+            'roles'       => ['type' => 'TEXT', 'null' => true],
+            'reason'      => ['type' => 'VARCHAR', 'constraint' => 100, 'null' => true],
+            'ip_address'  => ['type' => 'VARCHAR', 'constraint' => 45, 'null' => true],
+            'user_agent'  => ['type' => 'VARCHAR', 'constraint' => 255, 'null' => true],
+            'created_at'  => ['type' => 'DATETIME', 'null' => true],
+        ]);
+        $forge->addKey('id', true);
+        $forge->createTable('auth_logs', true);
+    }
 
     cache()->clean(); // reset penghitung LoginThrottle (bucket akun dan IP)
 }
 
     protected function tearDown(): void
     {
+        restore_error_handler();
         cache()->clean();
         Services::resetSingle('authLdap');
         (new AuthLogModel())->where('username', self::TEST_USER)->delete();

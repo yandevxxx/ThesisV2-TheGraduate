@@ -472,6 +472,8 @@ foreach ($daftarBiodata as $p) {
 
                     <div class="mb-3 pb-2 border-bottom">
                         <div class="custom-control custom-checkbox">
+                            <?php // BUG-21: kotak yang tidak dicentang tidak dikirim browser; nilai 0 ini dikirim lebih dulu dan ditimpa nilai 1 bila kotak dicentang. ?>
+                            <input type="hidden" name="include_no" value="0">
                             <input type="checkbox" class="custom-control-input" id="exportIncludeNo" name="include_no" value="1" checked>
                             <label class="custom-control-label small font-weight-bold text-gray-700" for="exportIncludeNo">
                                 Sertakan kolom No. Urut (otomatis 1, 2, 3...)

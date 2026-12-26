@@ -123,7 +123,7 @@ $formatDateTime = static function (?string $dt): string {
                         <th>Program Studi</th>
                         <th class="text-center text-nowrap" style="width: 130px;">Tgl Pengambilan</th>
                         <th>Penerima</th>
-                        <th class="text-center text-nowrap" style="width: 110px;">Berkas</th>
+                        <th class="text-center text-nowrap" style="width: 110px;">Berkas SKL</th>
                         <th class="text-center text-nowrap" style="width: 145px;">Status</th>
                         <th class="text-center text-nowrap" style="width: 120px;">Aksi</th>
                     </tr>
@@ -257,7 +257,7 @@ $formatDateTime = static function (?string $dt): string {
                             </td>
                         </tr>
                         <tr>
-                            <th class="bg-light">Berkas Diunggah</th>
+                            <th class="bg-light">Berkas SKL</th>
                             <td>
                                 <a href="#" target="_blank" id="detFileLink" class="btn btn-sm btn-outline-info d-none">
                                     <i class="fas fa-external-link-alt mr-1"></i> Buka Berkas di Tab Baru
@@ -288,7 +288,12 @@ $formatDateTime = static function (?string $dt): string {
                     <input type="hidden" name="id" id="verifId" value="">
                     <input type="hidden" name="aksi" id="verifAksi" value="">
 
-                    <div class="form-group mb-3">
+                    <div class="alert alert-info small d-none" id="infoSudahDiverifikasi" role="alert">
+                        <i class="fas fa-info-circle fa-fw"></i>
+                        Form ini sudah diverifikasi. Keputusan baru hanya dapat diberikan setelah wisudawan mengirim ulang form (status Menunggu Verifikasi).
+                    </div>
+
+                    <div class="form-group mb-3" id="wrapVerifCatatan">
                         <label for="verifCatatan" class="font-weight-bold">
                             Catatan / Alasan Penolakan
                             <span class="text-danger small font-weight-normal">(Wajib diisi jika menolak form)</span>
@@ -383,6 +388,13 @@ $(function () {
         }
 
         $('#verifCatatan').val(catatan).removeClass('is-invalid');
+
+        // BUG-24: tombol keputusan hanya untuk form berstatus Menunggu Verifikasi.
+        var bisaDiputuskan = (status === '' || status === 'MENUNGGU');
+        $('#btnTolakIjazah, #btnSetujuiIjazah').toggleClass('d-none', !bisaDiputuskan);
+        $('#wrapVerifCatatan').toggleClass('d-none', !bisaDiputuskan);
+        $('#infoSudahDiverifikasi').toggleClass('d-none', bisaDiputuskan);
+
         $('#modalVerifikasiIjazah').modal('show');
     });
 

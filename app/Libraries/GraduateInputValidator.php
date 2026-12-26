@@ -488,7 +488,16 @@ final class GraduateInputValidator
             $allowedExts
         ))));
 
-        $ext = strtolower((string) $file->getExtension());
+        // getExtension() dan getMimeType() sama-sama membaca isi berkas lewat finfo. Berkas sementara bisa
+        // sudah tidak terbaca (mis. dihapus antivirus); perlakukan sebagai berkas tidak valid, bukan kesalahan sistem.
+        $pesanTakTerbaca = "{$label} tidak dapat dibaca. Pastikan berkas tidak rusak lalu unggah ulang.";
+
+        try {
+            $ext = strtolower((string) $file->getExtension());
+        } catch (\Throwable $e) {
+            return ['valid' => false, 'ext' => '', 'mime' => '', 'sizeKb' => 0, 'error' => $pesanTakTerbaca];
+        }
+
         if ($ext === '' || ! in_array($ext, $normalizedExts, true)) {
             return [
                 'valid'  => false,
@@ -499,7 +508,12 @@ final class GraduateInputValidator
             ];
         }
 
-        $mime         = strtolower(trim((string) $file->getMimeType()));
+        try {
+            $mime = strtolower(trim((string) $file->getMimeType()));
+        } catch (\Throwable $e) {
+            return ['valid' => false, 'ext' => $ext, 'mime' => '', 'sizeKb' => 0, 'error' => $pesanTakTerbaca];
+        }
+
         $allowedMimes = self::ALLOWED_MIME_BY_EXT[$ext] ?? [];
         if ($mime === '' || $allowedMimes === [] || ! in_array($mime, $allowedMimes, true)) {
             return [

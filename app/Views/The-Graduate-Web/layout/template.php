@@ -80,6 +80,8 @@ $canSeeNotif  = \App\Libraries\AccessControl::hasAnyRole($currentRoles, ['tendik
             border-left: 4px solid transparent;
         }
         #userDropdown { position: relative; z-index: 1060; }
+        /* Saat modal terbuka, ikon profil tidak boleh menutupi modal (mis. tombol tutup di HP). */
+        body.modal-open #userDropdown { z-index: auto; }
         .dropdown-menu { z-index: 1050; }
     </style>
 </head>

@@ -3,6 +3,7 @@
 <?= $this->section("content"); ?>
 
 <?php
+use App\Controllers\TheGraduateWeb\StatusIjazahController;
 use App\Models\StatusIjazahModel;
 
 $flashMessage = session()->getFlashdata('message');
@@ -15,12 +16,20 @@ if (is_array($flashMessage) && ($flashMessage['text'] ?? '') !== '') : ?>
 <?php endif; ?>
 
 <?php
-$lulusanList     = $lulusanList ?? [];
-$stats           = $stats ?? ['total' => 0];
-$filterStatus    = (string) ($filterStatus ?? 'ALL');
-$kataCari        = (string) ($kataCari ?? '');
-$canUbah         = ! empty($canUbah);
-$hasActiveFilter = ($filterStatus !== 'ALL') || ($kataCari !== '');
+$lulusanList        = $lulusanList ?? [];
+$stats              = $stats ?? ['total' => 0];
+$filterStatus       = (string) ($filterStatus ?? 'ALL');
+$kataCari           = (string) ($kataCari ?? '');
+$canUbah            = ! empty($canUbah);
+$filterSemester     = (string) ($filterSemester ?? 'ALL');
+$rekapPeriode       = $rekapPeriode ?? [];
+$hasActiveFilter    = ($filterSemester !== 'ALL') || ($filterStatus !== 'ALL') || ($kataCari !== '');
+$daftarPeriode      = $daftarPeriode ?? [];
+$selectedPeriode    = (string) ($selectedPeriode ?? '');
+$infoPengambilanMap = $infoPengambilanMap ?? [];
+$infoAktif          = ($selectedPeriode !== '' && isset($infoPengambilanMap[$selectedPeriode]))
+    ? $infoPengambilanMap[$selectedPeriode]
+    : null;
 
 $badgeIjazah = [
     StatusIjazahModel::BELUM_SIAP    => 'badge-secondary',
@@ -52,6 +61,137 @@ $formatDateTime = static function (?string $dt): string {
     </a>
 </div>
 
+<!-- Pengaturan Informasi Pengambilan Ijazah per Periode (B-57) -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-envelope-open-text mr-1"></i> Pengaturan Info Pengambilan Ijazah per Periode (Email Siap Diambil)
+        </h6>
+        <span class="badge <?= $infoAktif !== null ? 'badge-success' : 'badge-warning text-dark' ?> px-2 py-1 mt-2 mt-md-0" id="badgeStatusInfoPeriode">
+            <?= $infoAktif !== null ? 'Sudah Diatur' : 'Belum Diatur' ?>
+        </span>
+    </div>
+    <div class="card-body">
+        <p class="small text-muted mb-3">
+            Lokasi, jadwal pengambilan, dan dokumen yang harus dibawa di bawah ini akan otomatis dicantumkan dalam email notifikasi ke Gmail mahasiswa saat status ijazah diubah menjadi <strong>Siap Diambil</strong>.
+        </p>
+
+        <?php if ($daftarPeriode === []) : ?>
+            <div class="alert alert-light border text-muted small mb-0">
+                <i class="fas fa-info-circle mr-1"></i> Belum ada data periode semester. Silakan tambahkan periode pada menu <strong>Semester</strong> terlebih dahulu.
+            </div>
+        <?php else : ?>
+            <form method="post" action="<?= base_url('graduate/status_ijazah/info_pengambilan') ?>" id="formInfoPengambilanIjazah">
+                <?= csrf_field() ?>
+                <div class="form-row">
+                    <div class="form-group col-md-5">
+                        <label for="infoPeriode" class="font-weight-bold small">Periode / Semester <span class="text-danger">*</span></label>
+                        <select class="custom-select custom-select-sm" id="infoPeriode" name="kode_semester" required>
+                            <?php foreach ($daftarPeriode as $kodeSem => $semInfo) : ?>
+                                <?php $sudahDiatur = isset($infoPengambilanMap[$kodeSem]); ?>
+                                <option value="<?= esc((string) $kodeSem, 'attr') ?>" <?= ((string) $kodeSem === $selectedPeriode) ? 'selected' : '' ?>>
+                                    <?= esc((string) ($semInfo['label'] ?? $kodeSem)) ?>
+                                    <?= ! empty($semInfo['aktif']) ? ' (Aktif)' : '' ?>
+                                    <?= $sudahDiatur ? ' ✓' : ' (Belum diatur)' ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
+                    <div class="form-group col-md-7">
+                        <label for="infoLokasi" class="font-weight-bold small">Lokasi Pengambilan <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-sm" id="infoLokasi" name="lokasi" maxlength="255"
+                               value="<?= esc((string) ($infoAktif['lokasi'] ?? ''), 'attr') ?>"
+                               placeholder="Contoh: Ruang Akademik Lantai 2, Gedung Universitas YARSI"
+                               <?= $canUbah ? 'required' : 'readonly' ?>>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="infoJadwal" class="font-weight-bold small">Jadwal Pengambilan <span class="text-danger">*</span></label>
+                        <textarea class="form-control form-control-sm" id="infoJadwal" name="jadwal_pengambilan" rows="3" maxlength="2000"
+                                  placeholder="Contoh: Senin - Jumat, pukul 09.00 - 15.00 WIB (10 - 24 Januari 2027)"
+                                  <?= $canUbah ? 'required' : 'readonly' ?>><?= esc((string) ($infoAktif['jadwal_pengambilan'] ?? '')) ?></textarea>
+                    </div>
+                    <div class="form-group col-md-6">
+                        <label for="infoDokumen" class="font-weight-bold small">Dokumen yang Harus Dibawa <span class="text-danger">*</span></label>
+                        <textarea class="form-control form-control-sm" id="infoDokumen" name="dokumen_dibawa" rows="3" maxlength="2000"
+                                  placeholder="Contoh:&#10;1. KTP / Kartu Identitas asli&#10;2. Berkas SKL asli&#10;3. Surat kuasa bermeterai (jika diwakilkan)"
+                                  <?= $canUbah ? 'required' : 'readonly' ?>><?= esc((string) ($infoAktif['dokumen_dibawa'] ?? '')) ?></textarea>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center justify-content-between pt-2 border-top">
+                    <small class="text-muted" id="infoUpdatedMeta">
+                        <?php if ($infoAktif !== null && ! empty($infoAktif['updated_at'])) : ?>
+                            Terakhir diperbarui oleh <strong><?= esc((string) ($infoAktif['diperbarui_oleh_nama'] ?? 'Staf')) ?></strong> pada <?= esc($formatDateTime($infoAktif['updated_at'])) ?>
+                        <?php else : ?>
+                            Belum ada informasi pengambilan yang tersimpan untuk periode ini.
+                        <?php endif; ?>
+                    </small>
+                    <?php if ($canUbah) : ?>
+                        <button type="submit" class="btn btn-sm btn-primary font-weight-bold mt-2 mt-sm-0" id="btnSimpanInfoPengambilan">
+                            <i class="fas fa-save mr-1"></i> Simpan Info Pengambilan
+                        </button>
+                    <?php endif; ?>
+                </div>
+            </form>
+        <?php endif; ?>
+    </div>
+</div>
+
+<!-- Rekap jumlah per periode (B-58) -->
+<div class="card shadow mb-4">
+    <div class="card-header py-3">
+        <h6 class="m-0 font-weight-bold text-primary">
+            <i class="fas fa-chart-bar mr-1"></i> Rekap Pengambilan Ijazah per Periode
+        </h6>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered mb-0" id="tabelRekapPeriode">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Periode</th>
+                        <?php foreach (StatusIjazahModel::LABEL as $label) : ?>
+                            <th class="text-center text-nowrap"><?= esc($label) ?></th>
+                        <?php endforeach; ?>
+                        <th class="text-center">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php if ($rekapPeriode === []) : ?>
+                        <tr><td colspan="5" class="text-center text-muted py-3">Belum ada lulusan pada periode ini.</td></tr>
+                    <?php endif; ?>
+                    <?php foreach ($rekapPeriode as $kodeSem => $rekap) : ?>
+                        <tr>
+                            <td>
+                                <?php if ((string) $kodeSem !== '') : ?>
+                                    <a href="<?= base_url('graduate/status_ijazah') . '?semester=' . rawurlencode((string) $kodeSem) ?>"><?= esc($rekap['label']) ?></a>
+                                <?php else : ?>
+                                    <?= esc($rekap['label']) ?>
+                                <?php endif; ?>
+                            </td>
+                            <?php foreach (array_keys(StatusIjazahModel::LABEL) as $kode) : ?>
+                                <td class="text-center"><?= (int) $rekap[$kode] ?></td>
+                            <?php endforeach; ?>
+                            <td class="text-center font-weight-bold"><?= (int) $rekap['total'] ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+                <?php if (count($rekapPeriode) > 1) : ?>
+                <tfoot class="font-weight-bold bg-light">
+                    <tr>
+                        <td>Total</td>
+                        <?php foreach (array_keys(StatusIjazahModel::LABEL) as $kode) : ?>
+                            <td class="text-center"><?= (int) ($stats[$kode] ?? 0) ?></td>
+                        <?php endforeach; ?>
+                        <td class="text-center"><?= (int) $stats['total'] ?></td>
+                    </tr>
+                </tfoot>
+                <?php endif; ?>
+            </table>
+        </div>
+    </div>
+</div>
+
 <div class="card shadow mb-4">
     <div class="card-header py-3 d-flex flex-wrap align-items-center justify-content-between">
         <h6 class="m-0 font-weight-bold text-primary">
@@ -68,7 +208,17 @@ $formatDateTime = static function (?string $dt): string {
     <div class="card-body">
         <div class="bg-light border rounded p-3 mb-3">
             <form method="get" action="<?= base_url('graduate/status_ijazah') ?>" class="form-row align-items-end mb-0">
-                <div class="form-group col-12 col-md-5 mb-2 mb-md-0">
+                <div class="form-group col-12 col-md-6 col-lg-3 mb-2 mb-lg-0">
+                    <label class="small font-weight-bold text-gray-700 mb-1" for="filterSemester">Periode / Semester</label>
+                    <select class="custom-select custom-select-sm" id="filterSemester" name="semester">
+                        <option value="ALL">Semua Periode</option>
+                        <?php foreach ($daftarPeriode as $kodeSem => $semInfo) : ?>
+                            <option value="<?= esc((string) $kodeSem, 'attr') ?>" <?= (string) $kodeSem === $filterSemester ? 'selected' : '' ?>><?= esc($semInfo['label']) ?><?= ! empty($semInfo['aktif']) ? ' (Aktif)' : '' ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+
+                <div class="form-group col-12 col-md-6 col-lg-3 mb-2 mb-lg-0">
                     <label class="small font-weight-bold text-gray-700 mb-1" for="filterCari">Cari Lulusan</label>
                     <div class="input-group input-group-sm">
                         <input type="search" class="form-control" id="filterCari" name="cari"
@@ -80,23 +230,27 @@ $formatDateTime = static function (?string $dt): string {
                     </div>
                 </div>
 
-                <div class="form-group col-12 col-md-4 col-lg-3 mb-2 mb-md-0">
+                <div class="form-group col-12 col-md-6 col-lg-3 mb-2 mb-lg-0">
                     <label class="small font-weight-bold text-gray-700 mb-1" for="filterStatus">Status Ijazah</label>
                     <select class="custom-select custom-select-sm" id="filterStatus" name="status">
                         <option value="ALL" <?= $filterStatus === 'ALL' ? 'selected' : '' ?>>Semua Status</option>
-                        <?php foreach (StatusIjazahModel::LABEL as $kode => $label) : ?>
+                        <?php foreach (StatusIjazahController::labelFilterStatus() as $kode => $label) : ?>
                             <option value="<?= esc($kode, 'attr') ?>" <?= $filterStatus === $kode ? 'selected' : '' ?>><?= esc($label) ?></option>
                         <?php endforeach; ?>
                     </select>
                 </div>
 
-                <div class="form-group col-12 col-md-3 col-lg-auto mb-0 d-flex align-items-center">
+                <div class="form-group col-12 col-md-6 col-lg-3 mb-0 d-flex flex-wrap align-items-center" style="row-gap: 0.4rem;">
                     <button type="submit" class="btn btn-sm btn-primary font-weight-bold mr-2">
                         <i class="fas fa-filter fa-xs mr-1"></i> Filter
                     </button>
                     <?php if ($hasActiveFilter) : ?>
-                        <a href="<?= base_url('graduate/status_ijazah') ?>" class="btn btn-sm btn-outline-secondary">Reset</a>
+                        <a href="<?= base_url('graduate/status_ijazah') ?>" class="btn btn-sm btn-outline-secondary mr-2">Reset</a>
                     <?php endif; ?>
+                    <a href="<?= base_url('graduate/status_ijazah/ekspor') . '?' . esc(http_build_query(['semester' => $filterSemester, 'status' => $filterStatus, 'cari' => $kataCari])) ?>"
+                       class="btn btn-sm btn-success" id="btnEksporRekap">
+                        <i class="fas fa-file-excel fa-xs mr-1"></i> Ekspor Excel
+                    </a>
                 </div>
             </form>
         </div>
@@ -109,6 +263,7 @@ $formatDateTime = static function (?string $dt): string {
                         <th style="width: 120px;">NPM</th>
                         <th>Nama Lulusan</th>
                         <th>Program Studi</th>
+                        <th>Periode</th>
                         <th class="text-center text-nowrap" style="width: 120px;">Tgl Wisuda</th>
                         <th class="text-center text-nowrap" style="width: 150px;">Form Pengambilan</th>
                         <th class="text-nowrap" style="width: 200px;">Status Ijazah</th>
@@ -118,7 +273,7 @@ $formatDateTime = static function (?string $dt): string {
                 <tbody>
                     <?php if ($lulusanList === []) : ?>
                         <tr>
-                            <td colspan="8" class="text-center text-muted py-5">
+                            <td colspan="9" class="text-center text-muted py-5">
                                 <i class="fas fa-folder-open fa-2x d-block mb-2 text-gray-400"></i>
                                 Belum ada lulusan berstatus Wisudawan<?= $hasActiveFilter ? ' sesuai filter yang dipilih' : '' ?>.
                             </td>
@@ -140,6 +295,7 @@ $formatDateTime = static function (?string $dt): string {
                                 <td class="align-middle text-nowrap font-weight-bold text-gray-900"><?= esc($item['npm']) ?></td>
                                 <td class="align-middle text-gray-900"><?= esc($item['nama'] ?: '-') ?></td>
                                 <td class="align-middle"><?= esc($item['prodi'] ?: '-') ?></td>
+                                <td class="align-middle"><?= esc($daftarPeriode[trim($item['kode_semester'])]['label'] ?? '-') ?></td>
                                 <td class="text-center align-middle text-nowrap"><?= esc($formatDate($item['tanggal_wisuda'])) ?></td>
                                 <td class="text-center align-middle">
                                     <span class="badge <?= $form[0] ?> px-2 py-1 text-nowrap"><?= esc($form[1]) ?></span>
@@ -161,6 +317,7 @@ $formatDateTime = static function (?string $dt): string {
                                             data-prodi="<?= esc($item['prodi'] ?: '-', 'attr') ?>"
                                             data-status="<?= esc($stIjazah, 'attr') ?>"
                                             data-form-disetujui="<?= $item['status_form'] === 'DISETUJUI' ? '1' : '0' ?>"
+                                            data-info-periode="<?= isset($infoPengambilanMap[trim($item['kode_semester'])]) ? '1' : '0' ?>"
                                             data-form-label="<?= esc($form[1], 'attr') ?>"
                                             data-riwayat="<?= esc((string) json_encode($riwayat), 'attr') ?>">
                                         <i class="fas fa-<?= $canUbah ? 'edit' : 'history' ?> fa-xs mr-1"></i> <?= $canUbah ? 'Ubah' : 'Riwayat' ?>
@@ -219,6 +376,12 @@ $formatDateTime = static function (?string $dt): string {
                         <small class="form-text text-muted d-none" id="stHintSudah">
                             <i class="fas fa-info-circle mr-1"></i>"Sudah Diambil" baru dapat dipilih setelah form pengambilan ijazah disetujui.
                         </small>
+                        <small class="form-text text-info d-none" id="stHintSiap">
+                            <i class="fas fa-envelope mr-1"></i>Menyimpan status "Siap Diambil" akan otomatis mengirim email notifikasi (lokasi, jadwal, dan dokumen) ke Gmail mahasiswa.
+                        </small>
+                        <small class="form-text text-danger d-none" id="stHintInfoKosong">
+                            <i class="fas fa-exclamation-triangle mr-1"></i>Info pengambilan untuk periode lulusan ini belum diisi. Isi lokasi, jadwal, dan dokumennya terlebih dahulu.
+                        </small>
                     </div>
                     <div class="d-flex justify-content-end">
                         <button type="button" class="btn btn-secondary mr-2" data-dismiss="modal">Tutup</button>
@@ -259,11 +422,52 @@ $formatDateTime = static function (?string $dt): string {
 <?= $this->section("scripts"); ?>
 <script>
 $(function () {
+    var infoPengambilanMap = <?= json_encode(array_map(static function (array $row) use ($formatDateTime): array {
+        return [
+            'lokasi'               => (string) ($row['lokasi'] ?? ''),
+            'jadwal_pengambilan'   => (string) ($row['jadwal_pengambilan'] ?? ''),
+            'dokumen_dibawa'       => (string) ($row['dokumen_dibawa'] ?? ''),
+            'diperbarui_oleh_nama' => (string) ($row['diperbarui_oleh_nama'] ?? 'Staf'),
+            'updated_at_fmt'       => $formatDateTime($row['updated_at'] ?? null),
+        ];
+    }, $infoPengambilanMap), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+
+    $('#infoPeriode').on('change', function () {
+        var kode = ($(this).val() || '').toString();
+        var data = infoPengambilanMap[kode] || null;
+        var $badge = $('#badgeStatusInfoPeriode');
+
+        if (data) {
+            $('#infoLokasi').val(data.lokasi);
+            $('#infoJadwal').val(data.jadwal_pengambilan);
+            $('#infoDokumen').val(data.dokumen_dibawa);
+            $badge.removeClass('badge-warning text-dark').addClass('badge-success').text('Sudah Diatur');
+            $('#infoUpdatedMeta').html('Terakhir diperbarui oleh <strong>' + $('<div>').text(data.diperbarui_oleh_nama).html() + '</strong> pada ' + $('<div>').text(data.updated_at_fmt).html());
+        } else {
+            $('#infoLokasi').val('');
+            $('#infoJadwal').val('');
+            $('#infoDokumen').val('');
+            $badge.removeClass('badge-success').addClass('badge-warning text-dark').text('Belum Diatur');
+            $('#infoUpdatedMeta').text('Belum ada informasi pengambilan yang tersimpan untuk periode ini.');
+        }
+    });
+
+    var infoPeriodeTersedia = false;
+
+    function syncHintSiap() {
+        var isSiap = ($('#stSelect').val() === 'SIAP_DIAMBIL');
+        $('#stHintSiap').toggleClass('d-none', ! isSiap || ! infoPeriodeTersedia);
+        $('#stHintInfoKosong').toggleClass('d-none', ! isSiap || infoPeriodeTersedia);
+    }
+
+    $('#stSelect').on('change', syncHintSiap);
+
     $(document).on('click', '.btn-status-ijazah', function () {
         var $btn = $(this);
         var status = ($btn.data('status') || 'BELUM_SIAP').toString();
         var formDisetujui = String($btn.data('form-disetujui')) === '1';
         var riwayat = $btn.data('riwayat') || [];
+        infoPeriodeTersedia = String($btn.data('info-periode')) === '1';
 
         $('#stNama').text($btn.data('nama') || '-');
         $('#stNpm').text($btn.data('npm') || '-');
@@ -275,6 +479,7 @@ $(function () {
         $opsiSudah.prop('disabled', ! formDisetujui && status !== 'SUDAH_DIAMBIL');
         $('#stHintSudah').toggleClass('d-none', formDisetujui);
         $('#stSelect').val(status);
+        syncHintSiap();
 
         var $body = $('#stRiwayat').empty();
         if (! riwayat.length) {

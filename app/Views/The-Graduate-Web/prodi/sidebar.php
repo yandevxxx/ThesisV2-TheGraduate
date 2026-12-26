@@ -106,6 +106,13 @@
         </a>
     </li>
 
+    <li class="nav-item <?= (uri_string() === 'graduate/masa_studi') ? 'active' : '' ?>">
+        <a class="nav-link py-2" href="<?= base_url('graduate/masa_studi') ?>">
+            <i class="fas fa-fw fa-hourglass-half"></i>
+            <span>Masa Studi</span>
+        </a>
+    </li>
+
     <hr class="sidebar-divider d-none d-md-block">
 
     <!-- Sidebar Toggler (Sidebar) -->

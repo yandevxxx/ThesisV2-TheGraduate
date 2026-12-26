@@ -34,8 +34,6 @@ $routes->get('Auth/logout', 'Auth::logoutMethodNotAllowed');
 $routes->get('auth/lupa-password', 'Auth::forgotPassword');
 $routes->post('auth/forgotSubmit', 'Auth::forgotSubmit');
 
-$routes->get('test-email', 'Auth::testEmail');
-
 $routes->get('auth/resetPassword/(:any)', 'Auth::resetPassword/$1');
 $routes->post('auth/forgotSubmit', 'Auth::forgotSubmit');
 

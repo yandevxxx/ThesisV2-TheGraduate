@@ -244,4 +244,13 @@ final class ConfigurationAndSecretsTest extends CIUnitTestCase
         $this->assertNotSame('*', $trustedResp->getHeaderLine('Access-Control-Allow-Origin'));
         $this->assertSame('Origin', $trustedResp->getHeaderLine('Vary'));
     }
+
+    /**
+     * Rute uji email lama dapat dibuka tanpa login dan mengirim email ke alamat mana pun.
+     */
+    public function testRuteUjiEmailPublikSudahDihapus(): void
+    {
+        $this->assertFalse(method_exists(\App\Controllers\Auth::class, 'testEmail'));
+        $this->assertStringNotContainsString('test-email', (string) file_get_contents(APPPATH . 'Config/Routes.php'));
+    }
 }

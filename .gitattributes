@@ -1,0 +1,2 @@
+# Skrip server harus berakhiran baris LF walaupun di-checkout di Windows.
+*.sh text eol=lf

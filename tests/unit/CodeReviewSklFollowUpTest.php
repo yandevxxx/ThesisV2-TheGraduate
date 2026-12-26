@@ -62,7 +62,11 @@ final class CodeReviewSklFollowUpTest extends CIUnitTestCase
     public function testTidakAdaReturnGandaYangTidakTercapai(): void
     {
         $src = (string) preg_replace('/\s+/', ' ', $this->downloadTemplateSklSource());
-        $stream = "return \$dompdf->stream(\$fileName, ['Attachment' => 1]);";
+        $stream = 'return $this->response->download($fileName, (string) $dompdf->output(), true);';
+
+        // Lewat response CI agar Content-Type menjadi application/pdf, bukan text/html.
+        $this->assertSame(2, substr_count($src, $stream));
+        $this->assertStringNotContainsString('->stream(', $src);
 
         $this->assertStringNotContainsString($stream . ' ' . $stream, $src);
     }

@@ -62,6 +62,24 @@ $kartu = [
     </div>
 </div>
 
+<div class="card shadow mb-4" id="kartuStatusIjazah">
+    <div class="card-header py-3 d-flex justify-content-between align-items-center">
+        <h6 class="m-0 font-weight-bold text-primary">Status Ijazah</h6>
+        <span class="badge badge-<?= esc($ringkasan['ijazah']['warna'], 'attr') ?>"><?= esc($ringkasan['ijazah']['label']) ?></span>
+    </div>
+    <div class="card-body">
+        <p class="mb-0"><?= esc($ringkasan['ijazah']['keterangan']) ?></p>
+        <?php if ($ringkasan['ijazah']['info'] !== []) : ?>
+            <dl class="row mb-0 mt-3">
+                <?php foreach ($ringkasan['ijazah']['info'] as $judul => $isi) : ?>
+                    <dt class="col-sm-3"><?= esc($judul) ?></dt>
+                    <dd class="col-sm-9"><?= nl2br(esc($isi)) ?></dd>
+                <?php endforeach; ?>
+            </dl>
+        <?php endif; ?>
+    </div>
+</div>
+
 <div class="card shadow mb-4">
     <div class="card-header py-3">
         <h6 class="m-0 font-weight-bold text-primary">Berkas Persyaratan Wisuda</h6>

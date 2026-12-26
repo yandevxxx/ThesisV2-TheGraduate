@@ -963,7 +963,7 @@ class SklController extends BaseController
 
             $fileName = $baseFileName . '.pdf';
 
-            return $dompdf->stream($fileName, ['Attachment' => 1]);
+            return $this->response->download($fileName, (string) $dompdf->output(), true);
         }
 
         // 2. Ekspor dalam format Microsoft Word (.docx) agar Tendik dapat mengedit nomor surat & data secara manual
@@ -1022,7 +1022,7 @@ class SklController extends BaseController
 
         $fileName  = $baseFileName . '.pdf';
 
-        return $dompdf->stream($fileName, ['Attachment' => 1]);
+        return $this->response->download($fileName, (string) $dompdf->output(), true);
     }
 
     /**

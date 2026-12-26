@@ -23,9 +23,11 @@ final class DasborWisudawanTest extends CIUnitTestCase
     private const NPM = '2099000901';
 
     private const KOLOM = [
-        'pendaftaran_wisuda'        => ['npm', 'nama', 'status_biodata', 'status_berkas', 'status_wisudawan', 'tanggal_wisuda'],
+        'pendaftaran_wisuda'        => ['npm', 'nama', 'status_biodata', 'status_berkas', 'status_wisudawan', 'tanggal_wisuda', 'kode_semester'],
         'pengajuan_skl'             => ['npm', 'status', 'file_skl'],
         'pengambilan_ijazah'        => ['npm', 'status'],
+        'status_ijazah'             => ['npm', 'status'],
+        'info_pengambilan_ijazah'   => ['kode_semester', 'lokasi', 'jadwal_pengambilan', 'dokumen_dibawa'],
         'persyaratan_wisuda'        => ['nama', 'is_wajib', 'status', 'urutan'],
         'berkas_pendaftaran_wisuda' => ['pendaftaran_id', 'persyaratan_id', 'nama_persyaratan', 'nama_file'],
     ];
@@ -106,6 +108,44 @@ final class DasborWisudawanTest extends CIUnitTestCase
         $this->assertStringContainsString('Belum Diajukan', $html);
         $this->assertMatchesRegularExpression('/0\s*\/\s*3 Berkas/', $html);
         $this->assertStringNotContainsString('Sudah Terbit', $html);
+    }
+
+    public function testDasborMenampilkanStatusIjazahDanInfoPengambilan(): void
+    {
+        $db = \Config\Database::connect();
+        $db->table('pendaftaran_wisuda')->insert([
+            'npm' => self::NPM, 'nama' => 'Wisudawan Uji', 'status_biodata' => 'DISETUJUI', 'status_wisudawan' => 'DISETUJUI', 'kode_semester' => '2026-1',
+        ]);
+        $db->table('info_pengambilan_ijazah')->insertBatch([
+            ['kode_semester' => '2026-1', 'lokasi' => 'Gedung <b>Uji</b>', 'jadwal_pengambilan' => 'Senin 08.00', 'dokumen_dibawa' => 'KTP asli'],
+            ['kode_semester' => '2026-2', 'lokasi' => 'Lokasi periode lain', 'jadwal_pengambilan' => '-', 'dokumen_dibawa' => '-'],
+        ]);
+
+        $html = $this->dasbor();
+        $this->assertStringContainsString('Belum Siap', $html);
+        $this->assertStringNotContainsString('Senin 08.00', $html, 'Jadwal hanya tampil saat ijazah siap diambil.');
+
+        $db->table('status_ijazah')->insert(['npm' => self::NPM, 'status' => 'SIAP_DIAMBIL']);
+        $html = $this->dasbor();
+        $this->assertStringContainsString('Siap Diambil', $html);
+        $this->assertStringContainsString('Gedung &lt;b&gt;Uji&lt;/b&gt;', $html);
+        $this->assertStringContainsString('Senin 08.00', $html);
+        $this->assertStringContainsString('KTP asli', $html);
+        $this->assertStringNotContainsString('Lokasi periode lain', $html);
+
+        $db->table('status_ijazah')->where('npm', self::NPM)->update(['status' => 'SUDAH_DIAMBIL']);
+        $html = $this->dasbor();
+        $this->assertStringContainsString('Sudah Diambil', $html);
+        $this->assertStringNotContainsString('Senin 08.00', $html);
+    }
+
+    public function testStatusIjazahTanpaInfoPengambilan(): void
+    {
+        $this->assertSame('Belum Siap', DasborWisudawan::statusIjazah(null)['label']);
+
+        $siap = DasborWisudawan::statusIjazah(['status' => 'SIAP_DIAMBIL']);
+        $this->assertSame([], $siap['info']);
+        $this->assertStringContainsString('Hubungi Staf', $siap['keterangan']);
     }
 
     public function testViewTidakLagiMemakaiDataContoh(): void

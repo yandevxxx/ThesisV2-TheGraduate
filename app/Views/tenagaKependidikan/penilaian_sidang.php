@@ -18,87 +18,87 @@
 
 <?php endif; ?>
 
-    <h1 class="h3 mb-2 text-gray-800"><?= $title ?></h1>
+<h1 class="h3 mb-2 text-gray-800"><?= $title ?></h1>
 
-    <div class="card shadow mb-4">
+<div class="card shadow mb-4">
 
-        <div class="card-header py-3">
+    <div class="card-header py-3">
 
-            <?= $title ?>
+        <?= $title ?>
 
-        </div>
+    </div>
 
-        <div class="card-body">
+    <div class="card-body">
 
-            <div class="row">
+        <div class="row">
 
-                <div class="col-lg-5 d-flex align-items-center">
-                    <a href="<?= base_url("TenagaKependidikan/cetakBeritaAcaraBulk") ?>" target="_blank" role="button" class="btn btn-primary">Print Berita Acara Bulk</a>
-                </div>
+            <div class="col-lg-5 d-flex align-items-center">
+                <a href="<?= base_url("TenagaKependidikan/cetakBeritaAcaraBulk") ?>" target="_blank" role="button" class="btn btn-primary">Print Berita Acara Bulk</a>
+            </div>
 
-                <div class="col-lg-7 d-flex justify-content-end align-items-center">
+            <div class="col-lg-7 d-flex justify-content-end align-items-center">
 
-                    <form class="form-inline" action="<?= base_url("TenagaKependidikan/penilaianSidang") ?>" method="get" id="semesterForm">
+                <form class="form-inline" action="<?= base_url("TenagaKependidikan/penilaianSidang") ?>" method="get" id="semesterForm">
 
-                        <div class="form-group">
-                            <select class="form-control" id="semesterOption" name="semester">
-                                <?php foreach($semesterList as $semester) : ?>
-                                    <?php if($semester['status'] == 'AKTIF'): ?>
-                                        <option value="<?= $semester['kode'] ?>" selected><?= $semester['nama'] ?> (Aktif)</option>
-                                    <?php else: ?>
-                                        <option value="<?= $semester['kode'] ?>"><?= $semester['nama'] ?></option>
-                                    <?php endif; ?>
-                                <?php endforeach;?>
-                            </select>
-                        </div>
+                    <div class="form-group">
+                        <select class="form-control" id="semesterOption" name="semester">
+                            <?php foreach ($semesterList as $semester) : ?>
+                                <?php if ($semester['status'] == 'AKTIF'): ?>
+                                    <option value="<?= $semester['kode'] ?>" selected><?= $semester['nama'] ?> (Aktif)</option>
+                                <?php else: ?>
+                                    <option value="<?= $semester['kode'] ?>"><?= $semester['nama'] ?></option>
+                                <?php endif; ?>
+                            <?php endforeach; ?>
+                        </select>
+                    </div>
 
-                    </form>
-
-                </div>
+                </form>
 
             </div>
 
+        </div>
 
 
-            <div class="table-responsive">
 
-                <table class="table table-bordered" id="tablePenilaianSidang" width="100%" cellspacing="0">
+        <div class="table-responsive">
 
-                    <thead>
+            <table class="table table-bordered" id="tablePenilaianSidang" width="100%" cellspacing="0">
 
-                        <tr>
+                <thead>
 
-                            <th>No</th>
+                    <tr>
 
-                            <th>NPM</th>
+                        <th>No</th>
 
-                            <th class="text-center">Nama</th>
+                        <th>NPM</th>
 
-                            <th>Program Studi</th>
+                        <th class="text-center">Nama</th>
 
-                            <th>Judul</th>
+                        <th>Program Studi</th>
 
-                            <th>Tanggal Sidang</th>
+                        <th>Judul</th>
 
-                            <th>Ruangan</th>
+                        <th>Tanggal Sidang</th>
 
-                            <th>Penguji</th>
+                        <th>Ruangan</th>
 
-                            <th>Total Nilai</th>
+                        <th>Penguji</th>
 
-                            <th>Status</th>
+                        <th>Total Nilai</th>
 
-                            <th>Aksi</th>
+                        <th>Status</th>
 
-                        </tr>
+                        <th>Aksi</th>
 
-                    </thead>
+                    </tr>
 
-                    <tbody>
+                </thead>
+
+                <tbody>
 
                     <?php $counter = 1; ?>
 
-                    <?php foreach($mahasiswa as $mhs): ?>
+                    <?php foreach ($mahasiswa as $mhs): ?>
 
                         <tr>
 
@@ -128,23 +128,41 @@
 
                             <td style="min-width: 7vw">
 
-                                <a role="button" class="btn btn-primary" href="<?= base_url("TenagaKependidikan/hasilSidangSkripsi/".$mhs['id_skripsi']) ?>" data-toggle="tooltip" title="Hasil Sidang Skripsi" data-placement="top"><i class="fas fa-clipboard-list"></i></a>
+                                <a role="button" class="btn btn-primary" href="<?= base_url("TenagaKependidikan/hasilSidangSkripsi/" . $mhs['id_skripsi']) ?>" data-toggle="tooltip" title="Hasil Sidang Skripsi" data-placement="top"><i class="fas fa-clipboard-list"></i></a>
 
-                                <?php if($mhs['status'] != null): ?>
+                                <?php
+                                $jumlahNilai = (int) ($mhs['jumlah_nilai_lama'] ?? 0)
+                                    + (int) ($mhs['jumlah_nilai_baru'] ?? 0);
 
-                                    <button type="button" 
-                                            class="btn btn-primary btn-cetak-ba-sidang" 
-                                            data-toggle="modal" 
-                                            data-target="#modalCetakBASidang"
-                                            data-idskripsi="<?= $mhs['id_skripsi']; ?>"
-                                            data-nomor="<?= isset($mhs['nomor_berita_acara']) ? $mhs['nomor_berita_acara'] : ''; ?>"
-                                            title="Print Berita Acara">
+                                $nilaiSudahKeluar = !empty($mhs['status'])
+                                    && $mhs['total_nilai'] !== null
+                                    && $jumlahNilai > 0;
+                                ?>
+
+                                <?php if ($nilaiSudahKeluar): ?>
+
+                                    <button type="button"
+                                        class="btn btn-primary btn-cetak-ba-sidang"
+                                        data-toggle="modal"
+                                        data-target="#modalCetakBASidang"
+                                        data-idskripsi="<?= esc($mhs['id_skripsi']); ?>"
+                                        data-nama="<?= esc($mhs['nama_mahasiswa']); ?>"
+                                        data-npm="<?= esc($mhs['npm']); ?>"
+                                        data-prodi="<?= esc($mhs['inisial_prodi']); ?>"
+                                        data-judul="<?= esc($mhs['judul']); ?>"
+                                        data-nomor="<?= esc($mhs['nomor_berita_acara'] ?? ''); ?>"
+                                        title="Cetak Berita Acara">
                                         <i class="fas fa-print"></i>
                                     </button>
 
                                 <?php else: ?>
 
-                                    <button class="btn btn-primary" disabled><i class="fas fa-print"></i></button>
+                                    <button type="button"
+                                        class="btn btn-secondary"
+                                        disabled
+                                        title="Berita acara belum dapat dicetak karena nilai belum tersedia">
+                                        <i class="fas fa-print"></i>
+                                    </button>
 
                                 <?php endif; ?>
 
@@ -156,47 +174,96 @@
 
                     <?php endforeach; ?>
 
-                    </tbody>
+                </tbody>
 
-                </table>
-
-            </div>
+            </table>
 
         </div>
 
     </div>
 
-    <!-- Modal Cetak BA Sidang -->
-     <div class="modal fade" id="modalCetakBASidang" tabindex="-1" role="dialog" aria-labelledby="modalLabelSidang" aria-hidden="true">
-        <div class="modal-dialog" role="document">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="modalLabelSidang">Cetak BA Sidang Skripsi</h5>
-                    <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
+</div>
+
+<!-- Modal Cetak BA Sidang -->
+<div class="modal fade" id="modalCetakBASidang" tabindex="-1"
+    role="dialog" aria-labelledby="modalLabelSidang" aria-hidden="true">
+
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalLabelSidang">
+                    Cetak Berita Acara Sidang
+                </h5>
+
+                <button type="button" class="close"
+                    data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <form action="<?= base_url('TenagaKependidikan/updateAndCetakBASidang'); ?>"
+                method="post" target="_blank">
+
+                <div class="modal-body">
+
+                    <?= csrf_field(); ?>
+
+                    <input type="hidden" name="id_skripsi" id="id_skripsi_input">
+
+                    <!-- Informasi Mahasiswa -->
+                    <div class="p-3 mb-3 rounded"
+                        style="background-color: #f1f3f1; border: 1px solid #ced4da;">
+
+                        <div class="d-flex justify-content-between">
+                            <strong id="modal_nama"></strong>
+                            <small id="modal_npm_prodi"></small>
+                        </div>
+
+                        <div class="mt-2" id="modal_judul"></div>
+
+                    </div>
+
+                    <!-- Nomor Berita Acara -->
+                    <div class="d-flex justify-content-between mb-2">
+                        <label for="nomor_ba_sidang">
+                            Nomor Berita Acara Sidang
+                        </label>
+
+                        <small class="text-muted" id="nomor_terakhir"></small>
+                    </div>
+
+                    <div class="form-group">
+                        <input type="text"
+                            class="form-control"
+                            name="nomor_berita_acara"
+                            id="nomor_ba_sidang_input"
+                            required
+                            placeholder="Contoh: 005/BA-SIDANG/FTI/2025">
+                    </div>
+
+                    <small class="text-muted">
+                        Nomor unik akan tersimpan saat dokumen dicetak.
+                    </small>
+
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                        data-dismiss="modal">
+                        Batal
+                    </button>
+
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-print"></i> Simpan & Cetak
                     </button>
                 </div>
-                <form action="<?= base_url('TenagaKependidikan/updateAndCetakBASidang'); ?>" method="post" target="_blank">
-                    <div class="modal-body">
-                        <?= csrf_field(); ?>
-                        <input type="hidden" name="id_skripsi" id="id_skripsi_input">
-                        
-                        <div class="form-group">
-                            <label for="nomor_ba_sidang">Nomor Berita Acara Sidang</label>
-                            <input type="text" class="form-control" name="nomor_berita_acara" id="nomor_ba_sidang_input" required placeholder="Contoh: 005/BA-SIDANG/FTI/2025">
-                            <small class="text-muted">Nomor ini akan tercetak di dokumen PDF.</small>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Batal</button>
-                        <button type="submit" class="btn btn-primary">
-                            <i class="fas fa-print"></i> Simpan & Cetak
-                        </button>
-                    </div>
-                </form>
-            </div>
+
+            </form>
+
         </div>
     </div>
+</div>
 
 <?= $this->endSection(); ?>
 
@@ -204,20 +271,39 @@
 
 <?= $this->section("scripts"); ?>
 
-    <script src="<?= base_url("assets/js/tenagakependidikan/penilaianSidang.js");?>"></script>
+<script src="<?= base_url("assets/js/tenagakependidikan/penilaianSidang.js"); ?>"></script>
 
-    <script>
-        $(document).ready(function() {
-            // Ketika tombol print diklik
-            $('.btn-cetak-ba-sidang').on('click', function() {
-                // Ambil data dari atribut tombol
-                const idSkripsi = $(this).data('idskripsi');
-                const nomor = $(this).data('nomor');
+<script>
+    $(document).ready(function() {
 
-                // Masukkan ke dalam input form modal
-                $('#id_skripsi_input').val(idSkripsi);
-                $('#nomor_ba_sidang_input').val(nomor);
-            });
+        // Mengisi informasi mahasiswa ketika tombol cetak diklik
+        $('.btn-cetak-ba-sidang').on('click', function() {
+
+            const tombol = $(this);
+
+            const idSkripsi = tombol.data('idskripsi');
+            const nama = tombol.data('nama');
+            const npm = tombol.data('npm');
+            const prodi = tombol.data('prodi');
+            const judul = tombol.data('judul');
+            const nomor = tombol.data('nomor') || '';
+
+            // Mengisi identitas mahasiswa
+            $('#id_skripsi_input').val(idSkripsi);
+            $('#modal_nama').text(nama);
+            $('#modal_npm_prodi').text(npm + ' • ' + prodi);
+            $('#modal_judul').text(judul);
+
+            // Mengisi nomor berita acara
+            $('#nomor_ba_sidang_input').val(nomor);
+
+            // Menampilkan nomor berita acara terakhir
+            $('#nomor_terakhir').text(
+                nomor ? 'Terakhir: ' + nomor : 'Belum ada nomor'
+            );
+
         });
-    </script>
+
+    });
+</script>
 <?= $this->endSection(); ?>

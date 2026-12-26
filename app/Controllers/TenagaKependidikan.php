@@ -124,7 +124,6 @@ class TenagaKependidikan extends BaseController
         $this->detailVerifikasiFisikModel = new \App\Models\DetailVerifikasiBerkasFisikModel();
 
         $this->persyaratanBerkasFisikModel = new \App\Models\PersyaratanBerkasFisikModel();
-
     }
 
 
@@ -145,69 +144,154 @@ class TenagaKependidikan extends BaseController
 
 
 
-    
-public function pengajuanSkripsi()
-{
-    // Ambil seluruh pengajuan skripsi
-    $pengajuanPenulisanSkripsi = $this->mahasiswaModel->getAllPengajuanSkripsi();
 
-    // Filter berdasarkan tanggal jika dipilih
-    $dari = $this->request->getGet("dari");
-    $hingga = $this->request->getGet("hingga");
+    public function pengajuanSkripsi()
+    {
+        // Ambil seluruh pengajuan skripsi
+        $pengajuanPenulisanSkripsi = $this->mahasiswaModel->getAllPengajuanSkripsi();
 
-    if ($dari != null && $hingga != null) {
-        $hingga = date_create($hingga);
-        date_add($hingga, date_interval_create_from_date_string("1 days"));
-        $hingga = date_format($hingga, 'Y-m-d');
+        // Filter berdasarkan tanggal jika dipilih
+        $dari = $this->request->getGet("dari");
+        $hingga = $this->request->getGet("hingga");
 
-        $pengajuanPenulisanSkripsi =
-            $this->mahasiswaModel->getPengajuanSkripsiByDateRange($dari, $hingga);
+        if ($dari != null && $hingga != null) {
+            $hingga = date_create($hingga);
+            date_add($hingga, date_interval_create_from_date_string("1 days"));
+            $hingga = date_format($hingga, 'Y-m-d');
+
+            $pengajuanPenulisanSkripsi =
+                $this->mahasiswaModel->getPengajuanSkripsiByDateRange($dari, $hingga);
+        }
+
+        $db = \Config\Database::connect();
+        $daftarMataKuliahByProdi = [];
+
+        // Mengubah isi kolom database menjadi array kode/nama mata kuliah
+        $ubahKeDaftar = static function ($nilai) {
+            $nilai = trim((string) ($nilai ?? ''));
+
+            if ($nilai === '' || $nilai === '-') {
+                return [];
+            }
+
+            return array_values(array_unique(array_filter(
+                array_map('trim', explode(',', $nilai)),
+                static function ($item) {
+                    return $item !== '';
+                }
+            )));
+        };
+
+        foreach ($pengajuanPenulisanSkripsi as &$pps) {
+            $mahasiswa = $this->mahasiswaModel->find($pps['npm']);
+            $idProdi = $mahasiswa['id_prodi'] ?? null;
+
+            if ($idProdi === null) {
+                $pps['mk_sudah_lulus_list'] = [];
+                $pps['mk_wajib_belum_lulus_list'] = [];
+                $pps['mk_sedang_berjalan_list'] = [];
+                continue;
+            }
+
+            // Ambil daftar kode dan nama mata kuliah sesuai program studi
+            if (!array_key_exists($idProdi, $daftarMataKuliahByProdi)) {
+                $daftarMataKuliahByProdi[$idProdi] = $db
+                    ->table('mata_kuliah')
+                    ->select('kode_matkul, nama_matkul')
+                    ->where('id_prodi', $idProdi)
+                    ->get()
+                    ->getResultArray();
+            }
+
+            $mkByKode = [];
+            $mkByNama = [];
+
+            foreach ($daftarMataKuliahByProdi[$idProdi] as $mk) {
+                $kode = trim((string) $mk['kode_matkul']);
+                $nama = trim((string) $mk['nama_matkul']);
+
+                if ($kode !== '' && $nama !== '') {
+                    $mkByKode[$kode] = $nama;
+                    $mkByNama[mb_strtolower($nama)] = $nama;
+                }
+            }
+
+            // Setiap daftar dibaca langsung dari kolom database masing-masing.
+            // mk_wajib_sudah_lulus = mata kuliah yang sudah lulus
+            // mk_akan_diambil = mata kuliah wajib yang belum lulus
+            // mk_sedang_diambil = mata kuliah yang sedang berjalan
+            $konversiMataKuliah = static function ($nilai) use ($ubahKeDaftar, $mkByKode, $mkByNama) {
+                $daftar = $ubahKeDaftar($nilai);
+                $hasil = [];
+
+                foreach ($daftar as $item) {
+                    if (isset($mkByKode[$item])) {
+                        $hasil[$item] = $mkByKode[$item];
+                        continue;
+                    }
+
+                    // Mendukung data lama yang tersimpan berupa nama mata kuliah
+                    $namaKey = mb_strtolower(trim($item));
+                    if (isset($mkByNama[$namaKey])) {
+                        $hasil[$namaKey] = $mkByNama[$namaKey];
+                    }
+                }
+
+                return array_values($hasil);
+            };
+
+            $pps['mk_sudah_lulus_list'] = $konversiMataKuliah(
+                $pps['mk_wajib_sudah_lulus'] ?? ''
+            );
+
+            $pps['mk_wajib_belum_lulus_list'] = $konversiMataKuliah(
+                $pps['mk_akan_diambil'] ?? ''
+            );
+
+            $pps['mk_sedang_berjalan_list'] = $konversiMataKuliah(
+                $pps['mk_sedang_diambil'] ?? ''
+            );
+        }
+
+        unset($pps);
+
+        $data = [
+            'title' => "Pengajuan Penulisan Skripsi",
+            'pengajuanPenulisanSkripsi' => $pengajuanPenulisanSkripsi,
+        ];
+
+        return view("tenagaKependidikan/pengajuan_skripsi", $data);
     }
 
-    $db = \Config\Database::connect();
-    $daftarMataKuliahByProdi = [];
 
-    // Mengubah isi kolom database menjadi array kode/nama mata kuliah
-    $ubahKeDaftar = static function ($nilai) {
-        $nilai = trim((string) ($nilai ?? ''));
 
-        if ($nilai === '' || $nilai === '-') {
-            return [];
+    public function detailPengajuanSkripsi($npm)
+    {
+        $mahasiswa = $this->mahasiswaModel->find($npm);
+
+        if ($mahasiswa == null) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        return array_values(array_unique(array_filter(
-            array_map('trim', explode(',', $nilai)),
-            static function ($item) {
-                return $item !== '';
-            }
-        )));
-    };
+        $detailPengajuan = $this->mahasiswaModel->getPengajuanSkripsiByNpm($npm);
 
-    foreach ($pengajuanPenulisanSkripsi as &$pps) {
-        $mahasiswa = $this->mahasiswaModel->find($pps['npm']);
-        $idProdi = $mahasiswa['id_prodi'] ?? null;
-
-        if ($idProdi === null) {
-            $pps['mk_sudah_lulus_list'] = [];
-            $pps['mk_wajib_belum_lulus_list'] = [];
-            $pps['mk_sedang_berjalan_list'] = [];
-            continue;
+        if ($detailPengajuan == null) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        // Ambil daftar kode dan nama mata kuliah sesuai program studi
-        if (!array_key_exists($idProdi, $daftarMataKuliahByProdi)) {
-            $daftarMataKuliahByProdi[$idProdi] = $db
-                ->table('mata_kuliah')
-                ->select('kode_matkul, nama_matkul')
-                ->where('id_prodi', $idProdi)
-                ->get()
-                ->getResultArray();
-        }
+        $db = \Config\Database::connect();
+
+        // Ambil daftar kode dan nama mata kuliah sesuai program studi mahasiswa
+        $semuaMataKuliah = $db->table('mata_kuliah')
+            ->select('kode_matkul, nama_matkul')
+            ->where('id_prodi', $mahasiswa['id_prodi'])
+            ->get()
+            ->getResultArray();
 
         $mkByKode = [];
         $mkByNama = [];
 
-        foreach ($daftarMataKuliahByProdi[$idProdi] as $mk) {
+        foreach ($semuaMataKuliah as $mk) {
             $kode = trim((string) $mk['kode_matkul']);
             $nama = trim((string) $mk['nama_matkul']);
 
@@ -217,15 +301,27 @@ public function pengajuanSkripsi()
             }
         }
 
-        // Setiap daftar dibaca langsung dari kolom database masing-masing.
-        // mk_wajib_sudah_lulus = mata kuliah yang sudah lulus
-        // mk_akan_diambil = mata kuliah wajib yang belum lulus
-        // mk_sedang_diambil = mata kuliah yang sedang berjalan
+        // Mengubah isi kolom database menjadi array kode/nama mata kuliah
+        $ubahKeDaftar = static function ($nilai) {
+            $nilai = trim((string) ($nilai ?? ''));
+
+            if ($nilai === '' || $nilai === '-') {
+                return [];
+            }
+
+            return array_values(array_unique(array_filter(
+                array_map('trim', explode(',', $nilai)),
+                static function ($item) {
+                    return $item !== '';
+                }
+            )));
+        };
+
+        // Mengubah kode/nama menjadi nama mata kuliah tanpa mengubah sumber kolomnya
         $konversiMataKuliah = static function ($nilai) use ($ubahKeDaftar, $mkByKode, $mkByNama) {
-            $daftar = $ubahKeDaftar($nilai);
             $hasil = [];
 
-            foreach ($daftar as $item) {
+            foreach ($ubahKeDaftar($nilai) as $item) {
                 if (isset($mkByKode[$item])) {
                     $hasil[$item] = $mkByKode[$item];
                     continue;
@@ -241,446 +337,348 @@ public function pengajuanSkripsi()
             return array_values($hasil);
         };
 
-        $pps['mk_sudah_lulus_list'] = $konversiMataKuliah(
-            $pps['mk_wajib_sudah_lulus'] ?? ''
+        // Ketiga daftar diambil langsung dari kolom database masing-masing.
+        $detailPengajuan['mk_sudah_lulus_list'] = $konversiMataKuliah(
+            $detailPengajuan['mk_wajib_sudah_lulus'] ?? ''
         );
 
-        $pps['mk_wajib_belum_lulus_list'] = $konversiMataKuliah(
-            $pps['mk_akan_diambil'] ?? ''
+        $detailPengajuan['mk_wajib_belum_lulus_list'] = $konversiMataKuliah(
+            $detailPengajuan['mk_akan_diambil'] ?? ''
         );
 
-        $pps['mk_sedang_berjalan_list'] = $konversiMataKuliah(
-            $pps['mk_sedang_diambil'] ?? ''
+        $detailPengajuan['mk_sedang_berjalan_list'] = $konversiMataKuliah(
+            $detailPengajuan['mk_sedang_diambil'] ?? ''
         );
+
+        // Ambil seluruh riwayat komentar Tendik untuk mahasiswa ini
+        $riwayatKomentar = $this->riwayatKomentarModel
+            ->where('npm', $npm)
+            ->orderBy('tanggal_pesan', 'ASC')
+            ->findAll();
+
+        $data = [
+            'title' => 'Detail Pengajuan Penulisan Skripsi',
+            'detailPengajuan' => $detailPengajuan,
+            'riwayatKomentar' => $riwayatKomentar,
+        ];
+
+        return view("tenagaKependidikan/detail_pengajuan_skripsi", $data);
     }
 
-    unset($pps);
+    /**
+     * Memperbarui notifikasi Kaprodi setelah Tendik memberi keputusan
+     * pada pengajuan Penulisan Skripsi.
+     */
+    private function perbaruiNotifikasiKaprodiPengajuanSkripsi($npm, $keputusan, $alasanPenolakan = null)
+    {
+        // Ambil data mahasiswa berdasarkan NPM
+        $mahasiswa = $this->mahasiswaModel->find($npm);
 
-    $data = [
-        'title' => "Pengajuan Penulisan Skripsi",
-        'pengajuanPenulisanSkripsi' => $pengajuanPenulisanSkripsi,
-    ];
-
-    return view("tenagaKependidikan/pengajuan_skripsi", $data);
-}
-
-
-
-    public function detailPengajuanSkripsi($npm)
-{
-    $mahasiswa = $this->mahasiswaModel->find($npm);
-
-    if ($mahasiswa == null) {
-        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-    }
-
-    $detailPengajuan = $this->mahasiswaModel->getPengajuanSkripsiByNpm($npm);
-
-    if ($detailPengajuan == null) {
-        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-    }
-
-    $db = \Config\Database::connect();
-
-    // Ambil daftar kode dan nama mata kuliah sesuai program studi mahasiswa
-    $semuaMataKuliah = $db->table('mata_kuliah')
-        ->select('kode_matkul, nama_matkul')
-        ->where('id_prodi', $mahasiswa['id_prodi'])
-        ->get()
-        ->getResultArray();
-
-    $mkByKode = [];
-    $mkByNama = [];
-
-    foreach ($semuaMataKuliah as $mk) {
-        $kode = trim((string) $mk['kode_matkul']);
-        $nama = trim((string) $mk['nama_matkul']);
-
-        if ($kode !== '' && $nama !== '') {
-            $mkByKode[$kode] = $nama;
-            $mkByNama[mb_strtolower($nama)] = $nama;
-        }
-    }
-
-    // Mengubah isi kolom database menjadi array kode/nama mata kuliah
-    $ubahKeDaftar = static function ($nilai) {
-        $nilai = trim((string) ($nilai ?? ''));
-
-        if ($nilai === '' || $nilai === '-') {
-            return [];
+        if (!$mahasiswa) {
+            log_message('error', 'Notifikasi Kaprodi gagal diperbarui: mahasiswa tidak ditemukan. NPM: ' . $npm);
+            return false;
         }
 
-        return array_values(array_unique(array_filter(
-            array_map('trim', explode(',', $nilai)),
-            static function ($item) {
-                return $item !== '';
-            }
-        )));
-    };
+        if (empty($mahasiswa['id_prodi']) || empty($mahasiswa['npm'])) {
+            log_message('error', 'Notifikasi Kaprodi gagal diperbarui: id_prodi atau id mahasiswa kosong. NPM: ' . $npm);
+            return false;
+        }
 
-    // Mengubah kode/nama menjadi nama mata kuliah tanpa mengubah sumber kolomnya
-    $konversiMataKuliah = static function ($nilai) use ($ubahKeDaftar, $mkByKode, $mkByNama) {
-        $hasil = [];
+        // Susun pesan sesuai keputusan Tendik
+        if ($keputusan === 'Disetujui') {
+            $pesanNotifikasi = 'Pengajuan Penulisan Skripsi mahasiswa '
+                . $mahasiswa['nama']
+                . ' telah Disetujui Tendik.';
+        } else {
+            $pesanNotifikasi = 'Pengajuan Penulisan Skripsi mahasiswa '
+                . $mahasiswa['nama']
+                . ' telah Ditolak Tendik.';
 
-        foreach ($ubahKeDaftar($nilai) as $item) {
-            if (isset($mkByKode[$item])) {
-                $hasil[$item] = $mkByKode[$item];
-                continue;
-            }
-
-            // Mendukung data lama yang tersimpan berupa nama mata kuliah
-            $namaKey = mb_strtolower(trim($item));
-            if (isset($mkByNama[$namaKey])) {
-                $hasil[$namaKey] = $mkByNama[$namaKey];
+            if (!empty($alasanPenolakan)) {
+                $pesanNotifikasi .= ' Alasan penolakan: ' . $alasanPenolakan;
             }
         }
 
-        return array_values($hasil);
-    };
+        $db = \Config\Database::connect();
+        $builder = $db->table('notifikasi_kaprodi');
 
-    // Ketiga daftar diambil langsung dari kolom database masing-masing.
-    $detailPengajuan['mk_sudah_lulus_list'] = $konversiMataKuliah(
-        $detailPengajuan['mk_wajib_sudah_lulus'] ?? ''
-    );
+        // Cari notifikasi awal berdasarkan mahasiswa dan jenis pengajuannya
+        $notifikasiLama = $builder
+            ->where('id_prodi', $mahasiswa['id_prodi'])
+            ->where('jenis_referensi', 'pengajuan_penulisan_skripsi')
+            ->where('referensi_id', $mahasiswa['npm'])
+            ->get()
+            ->getRowArray();
 
-    $detailPengajuan['mk_wajib_belum_lulus_list'] = $konversiMataKuliah(
-        $detailPengajuan['mk_akan_diambil'] ?? ''
-    );
+        $dataNotifikasi = [
+            'id_prodi'        => $mahasiswa['id_prodi'],
+            'kategori'        => 'Tugas Akhir',
+            'jenis_event'     => 'Pengajuan Penulisan Skripsi',
+            'jenis_referensi' => 'pengajuan_penulisan_skripsi',
+            'referensi_id' => $mahasiswa['npm'],
+            'pesan'           => $pesanNotifikasi,
+            'link'            => base_url('Kaprodi'),
+            'is_read'         => 0,
+            'created_at'      => date('Y-m-d H:i:s')
+        ];
 
-    $detailPengajuan['mk_sedang_berjalan_list'] = $konversiMataKuliah(
-        $detailPengajuan['mk_sedang_diambil'] ?? ''
-    );
-
-    // Ambil seluruh riwayat komentar Tendik untuk mahasiswa ini
-$riwayatKomentar = $this->riwayatKomentarModel
-    ->where('npm', $npm)
-    ->orderBy('tanggal_pesan', 'ASC')
-    ->findAll();
-
-$data = [
-    'title' => 'Detail Pengajuan Penulisan Skripsi',
-    'detailPengajuan' => $detailPengajuan,
-    'riwayatKomentar' => $riwayatKomentar,
-];
-
-    return view("tenagaKependidikan/detail_pengajuan_skripsi", $data);
-}
-
-/**
- * Memperbarui notifikasi Kaprodi setelah Tendik memberi keputusan
- * pada pengajuan Penulisan Skripsi.
- */
-private function perbaruiNotifikasiKaprodiPengajuanSkripsi($npm, $keputusan, $alasanPenolakan = null)
-{
-    // Ambil data mahasiswa berdasarkan NPM
-    $mahasiswa = $this->mahasiswaModel->find($npm);
-
-    if (!$mahasiswa) {
-        log_message('error', 'Notifikasi Kaprodi gagal diperbarui: mahasiswa tidak ditemukan. NPM: ' . $npm);
-        return false;
-    }
-
-    if (empty($mahasiswa['id_prodi']) || empty($mahasiswa['npm'])) {
-        log_message('error', 'Notifikasi Kaprodi gagal diperbarui: id_prodi atau id mahasiswa kosong. NPM: ' . $npm);
-        return false;
-    }
-
-    // Susun pesan sesuai keputusan Tendik
-    if ($keputusan === 'Disetujui') {
-        $pesanNotifikasi = 'Pengajuan Penulisan Skripsi mahasiswa '
-            . $mahasiswa['nama']
-            . ' telah Disetujui Tendik.';
-    } else {
-        $pesanNotifikasi = 'Pengajuan Penulisan Skripsi mahasiswa '
-            . $mahasiswa['nama']
-            . ' telah Ditolak Tendik.';
-
-        if (!empty($alasanPenolakan)) {
-            $pesanNotifikasi .= ' Alasan penolakan: ' . $alasanPenolakan;
+        if ($notifikasiLama) {
+            // Perbarui notifikasi yang sudah ada, bukan membuat notifikasi baru
+            return $db->table('notifikasi_kaprodi')
+                ->where('id', $notifikasiLama['id'])
+                ->update($dataNotifikasi);
         }
+
+        // Buat notifikasi jika notifikasi awal belum ditemukan
+        return $db->table('notifikasi_kaprodi')->insert($dataNotifikasi);
     }
-
-    $db = \Config\Database::connect();
-    $builder = $db->table('notifikasi_kaprodi');
-
-    // Cari notifikasi awal berdasarkan mahasiswa dan jenis pengajuannya
-    $notifikasiLama = $builder
-        ->where('id_prodi', $mahasiswa['id_prodi'])
-        ->where('jenis_referensi', 'pengajuan_penulisan_skripsi')
-        ->where('referensi_id', $mahasiswa['npm'])
-        ->get()
-        ->getRowArray();
-
-    $dataNotifikasi = [
-        'id_prodi'        => $mahasiswa['id_prodi'],
-        'kategori'        => 'Tugas Akhir',
-        'jenis_event'     => 'Pengajuan Penulisan Skripsi',
-        'jenis_referensi' => 'pengajuan_penulisan_skripsi',
-        'referensi_id' => $mahasiswa['npm'],
-        'pesan'           => $pesanNotifikasi,
-        'link'            => base_url('Kaprodi'),
-        'is_read'         => 0,
-        'created_at'      => date('Y-m-d H:i:s')
-    ];
-
-    if ($notifikasiLama) {
-        // Perbarui notifikasi yang sudah ada, bukan membuat notifikasi baru
-        return $db->table('notifikasi_kaprodi')
-            ->where('id', $notifikasiLama['id'])
-            ->update($dataNotifikasi);
-    }
-
-    // Buat notifikasi jika notifikasi awal belum ditemukan
-    return $db->table('notifikasi_kaprodi')->insert($dataNotifikasi);
-}
 
 
     public function terimaPengajuanSkripsi($npm)
-{
-    if ($this->request->getMethod() != 'post') {
-        return redirect()->back();
-    }
+    {
+        if ($this->request->getMethod() != 'post') {
+            return redirect()->back();
+        }
 
-    $berhasil = $this->mahasiswaModel->update($npm, [
-        'status_persetujuan_skripsi' => 'Disetujui',
-    ]);
-
-    if (!$berhasil) {
-        session()->setFlashdata("message", [
-            "icon" => "error",
-            "title" => "Pengajuan gagal diproses",
-            "text" => "Terjadi kesalahan saat menyetujui pengajuan skripsi."
+        $berhasil = $this->mahasiswaModel->update($npm, [
+            'status_persetujuan_skripsi' => 'Disetujui',
         ]);
-
-        return redirect()->back();
-    }
-
-    // Perbarui notifikasi Kaprodi
-    $this->perbaruiNotifikasiKaprodiPengajuanSkripsi(
-        $npm,
-        'Disetujui'
-    );
-
-    session()->setFlashdata("message", [
-        "icon" => "success",
-        "title" => "Pengajuan diterima",
-        "text" => "Pengajuan Penyusunan skripsi $npm disetujui"
-    ]);
-
-    return redirect()->to(base_url("TenagaKependidikan/pengajuanSkripsi"));
-}
-
-
-public function tolakPengajuanSkripsi($npm)
-{
-    if ($this->request->getMethod() != 'post') {
-        return redirect()->back();
-    }
-
-    // Ambil alasan penolakan dari form
-    $pesan = trim($this->request->getPost('alasan_penolakan'));
-
-    if ($pesan === '') {
-        session()->setFlashdata("message", [
-            "icon" => "error",
-            "title" => "Alasan penolakan kosong",
-            "text" => "Silakan isi alasan penolakan terlebih dahulu."
-        ]);
-
-        return redirect()->back()->withInput();
-    }
-
-    // Pastikan mahasiswa tersedia
-    $mahasiswa = $this->mahasiswaModel->find($npm);
-
-    if ($mahasiswa == null) {
-        session()->setFlashdata("message", [
-            "icon" => "error",
-            "title" => "Mahasiswa tidak ditemukan",
-            "text" => "Data mahasiswa tidak ditemukan."
-        ]);
-
-        return redirect()->back();
-    }
-
-    $db = \Config\Database::connect();
-
-    // Simpan status dan alasan penolakan
-    $db->transStart();
-
-    $this->mahasiswaModel->update($npm, [
-        'status_persetujuan_skripsi' => 'Ditolak',
-        'alasan_penolakan' => $pesan
-    ]);
-
-    // Simpan alasan penolakan ke riwayat komentar
-    $this->riwayatKomentarModel->insert([
-        'npm' => $npm,
-        'id_tendik' => null,
-        'pesan' => $pesan
-    ]);
-
-    $db->transComplete();
-
-    if ($db->transStatus() === false) {
-        session()->setFlashdata("message", [
-            "icon" => "error",
-            "title" => "Gagal menyimpan komentar",
-            "text" => "Terjadi kesalahan saat menyimpan penolakan."
-        ]);
-
-        return redirect()->back();
-    }
-
-    // Perbarui notifikasi Kaprodi beserta alasan penolakan
-    $this->perbaruiNotifikasiKaprodiPengajuanSkripsi(
-        $npm,
-        'Ditolak',
-        $pesan
-    );
-
-    session()->setFlashdata("message", [
-        "icon" => "success",
-        "title" => "Pengajuan ditolak",
-        "text" => "Pengajuan Penulisan Skripsi $npm ditolak."
-    ]);
-
-    return redirect()->to(base_url("TenagaKependidikan/pengajuanSkripsi"));
-}
-
-
-
-/**
- * API POST: Menyimpan keputusan pengajuan penulisan skripsi.
- * URL: POST /api/tendik/pengajuan-skripsi/{npm}/keputusan
- */
-public function apiSimpanKeputusanPengajuanSkripsi($npm)
-{
-    // 1. Validasi kewenangan Tendik
-    if (!$this->authenticate(['tendik'])) {
-        return $this->response
-            ->setStatusCode(401)
-            ->setJSON([
-                'status' => 'error',
-                'message' => 'Anda tidak memiliki akses sebagai Tendik.'
-            ]);
-    }
-
-    // 2. Validasi NPM
-    $npm = trim((string) $npm);
-
-    if ($npm === '') {
-        return $this->response
-            ->setStatusCode(400)
-            ->setJSON([
-                'status' => 'error',
-                'message' => 'NPM mahasiswa tidak valid.'
-            ]);
-    }
-
-    // 3. Memastikan pengajuan mahasiswa tersedia
-    $pengajuan = $this->mahasiswaModel
-        ->getPengajuanSkripsiByNpm($npm);
-
-    if (!$pengajuan) {
-        return $this->response
-            ->setStatusCode(404)
-            ->setJSON([
-                'status' => 'error',
-                'message' => 'Pengajuan penulisan skripsi tidak ditemukan.'
-            ]);
-    }
-
-    // 4. Mengambil data JSON
-    $data = $this->request->getJSON(true) ?? [];
-
-    $keputusan = trim((string) ($data['keputusan'] ?? ''));
-    $alasanPenolakan = trim((string) ($data['alasan_penolakan'] ?? ''));
-
-    // 5. Validasi keputusan
-    if (!in_array($keputusan, ['Disetujui', 'Ditolak'], true)) {
-        return $this->response
-            ->setStatusCode(422)
-            ->setJSON([
-                'status' => 'error',
-                'message' => 'Keputusan harus Disetujui atau Ditolak.'
-            ]);
-    }
-
-    // 6. Validasi alasan penolakan
-    if ($keputusan === 'Ditolak' && $alasanPenolakan === '') {
-        return $this->response
-            ->setStatusCode(422)
-            ->setJSON([
-                'status' => 'error',
-                'message' => 'Alasan penolakan wajib diisi.'
-            ]);
-    }
-
-    // 7. Menyiapkan data keputusan
-    $dataUpdate = [
-        'status_persetujuan_skripsi' => $keputusan
-    ];
-
-    if ($keputusan === 'Ditolak') {
-        $dataUpdate['alasan_penolakan'] = $alasanPenolakan;
-    }
-
-    // 8. Menyimpan keputusan
-    try {
-        $berhasil = $this->mahasiswaModel->update($npm, $dataUpdate);
 
         if (!$berhasil) {
+            session()->setFlashdata("message", [
+                "icon" => "error",
+                "title" => "Pengajuan gagal diproses",
+                "text" => "Terjadi kesalahan saat menyetujui pengajuan skripsi."
+            ]);
+
+            return redirect()->back();
+        }
+
+        // Perbarui notifikasi Kaprodi
+        $this->perbaruiNotifikasiKaprodiPengajuanSkripsi(
+            $npm,
+            'Disetujui'
+        );
+
+        session()->setFlashdata("message", [
+            "icon" => "success",
+            "title" => "Pengajuan diterima",
+            "text" => "Pengajuan Penyusunan skripsi $npm disetujui"
+        ]);
+
+        return redirect()->to(base_url("TenagaKependidikan/pengajuanSkripsi"));
+    }
+
+
+    public function tolakPengajuanSkripsi($npm)
+    {
+        if ($this->request->getMethod() != 'post') {
+            return redirect()->back();
+        }
+
+        // Ambil alasan penolakan dari form
+        $pesan = trim($this->request->getPost('alasan_penolakan'));
+
+        if ($pesan === '') {
+            session()->setFlashdata("message", [
+                "icon" => "error",
+                "title" => "Alasan penolakan kosong",
+                "text" => "Silakan isi alasan penolakan terlebih dahulu."
+            ]);
+
+            return redirect()->back()->withInput();
+        }
+
+        // Pastikan mahasiswa tersedia
+        $mahasiswa = $this->mahasiswaModel->find($npm);
+
+        if ($mahasiswa == null) {
+            session()->setFlashdata("message", [
+                "icon" => "error",
+                "title" => "Mahasiswa tidak ditemukan",
+                "text" => "Data mahasiswa tidak ditemukan."
+            ]);
+
+            return redirect()->back();
+        }
+
+        $db = \Config\Database::connect();
+
+        // Simpan status dan alasan penolakan
+        $db->transStart();
+
+        $this->mahasiswaModel->update($npm, [
+            'status_persetujuan_skripsi' => 'Ditolak',
+            'alasan_penolakan' => $pesan
+        ]);
+
+        // Simpan alasan penolakan ke riwayat komentar
+        $this->riwayatKomentarModel->insert([
+            'npm' => $npm,
+            'id_tendik' => null,
+            'pesan' => $pesan
+        ]);
+
+        $db->transComplete();
+
+        if ($db->transStatus() === false) {
+            session()->setFlashdata("message", [
+                "icon" => "error",
+                "title" => "Gagal menyimpan komentar",
+                "text" => "Terjadi kesalahan saat menyimpan penolakan."
+            ]);
+
+            return redirect()->back();
+        }
+
+        // Perbarui notifikasi Kaprodi beserta alasan penolakan
+        $this->perbaruiNotifikasiKaprodiPengajuanSkripsi(
+            $npm,
+            'Ditolak',
+            $pesan
+        );
+
+        session()->setFlashdata("message", [
+            "icon" => "success",
+            "title" => "Pengajuan ditolak",
+            "text" => "Pengajuan Penulisan Skripsi $npm ditolak."
+        ]);
+
+        return redirect()->to(base_url("TenagaKependidikan/pengajuanSkripsi"));
+    }
+
+
+
+    /**
+     * API POST: Menyimpan keputusan pengajuan penulisan skripsi.
+     * URL: POST /api/tendik/pengajuan-skripsi/{npm}/keputusan
+     */
+    public function apiSimpanKeputusanPengajuanSkripsi($npm)
+    {
+        // 1. Validasi kewenangan Tendik
+        if (!$this->authenticate(['tendik'])) {
+            return $this->response
+                ->setStatusCode(401)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'Anda tidak memiliki akses sebagai Tendik.'
+                ]);
+        }
+
+        // 2. Validasi NPM
+        $npm = trim((string) $npm);
+
+        if ($npm === '') {
+            return $this->response
+                ->setStatusCode(400)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'NPM mahasiswa tidak valid.'
+                ]);
+        }
+
+        // 3. Memastikan pengajuan mahasiswa tersedia
+        $pengajuan = $this->mahasiswaModel
+            ->getPengajuanSkripsiByNpm($npm);
+
+        if (!$pengajuan) {
+            return $this->response
+                ->setStatusCode(404)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'Pengajuan penulisan skripsi tidak ditemukan.'
+                ]);
+        }
+
+        // 4. Mengambil data JSON
+        $data = $this->request->getJSON(true) ?? [];
+
+        $keputusan = trim((string) ($data['keputusan'] ?? ''));
+        $alasanPenolakan = trim((string) ($data['alasan_penolakan'] ?? ''));
+
+        // 5. Validasi keputusan
+        if (!in_array($keputusan, ['Disetujui', 'Ditolak'], true)) {
+            return $this->response
+                ->setStatusCode(422)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'Keputusan harus Disetujui atau Ditolak.'
+                ]);
+        }
+
+        // 6. Validasi alasan penolakan
+        if ($keputusan === 'Ditolak' && $alasanPenolakan === '') {
+            return $this->response
+                ->setStatusCode(422)
+                ->setJSON([
+                    'status' => 'error',
+                    'message' => 'Alasan penolakan wajib diisi.'
+                ]);
+        }
+
+        // 7. Menyiapkan data keputusan
+        $dataUpdate = [
+            'status_persetujuan_skripsi' => $keputusan
+        ];
+
+        if ($keputusan === 'Ditolak') {
+            $dataUpdate['alasan_penolakan'] = $alasanPenolakan;
+        }
+
+        // 8. Menyimpan keputusan
+        try {
+            $berhasil = $this->mahasiswaModel->update($npm, $dataUpdate);
+
+            if (!$berhasil) {
+                return $this->response
+                    ->setStatusCode(500)
+                    ->setJSON([
+                        'status' => 'error',
+                        'message' => 'Keputusan gagal disimpan.'
+                    ]);
+            }
+
+            // Perbarui notifikasi Kaprodi setelah keputusan berhasil disimpan
+            $this->perbaruiNotifikasiKaprodiPengajuanSkripsi(
+                $npm,
+                $keputusan,
+                $keputusan === 'Ditolak' ? $alasanPenolakan : null
+            );
+
+            return $this->response
+                ->setStatusCode(200)
+                ->setJSON([
+                    'status' => 'success',
+                    'message' => 'Keputusan pengajuan skripsi berhasil disimpan.',
+                    'data' => [
+                        'npm' => $npm,
+                        'keputusan' => $keputusan,
+                        'alasan_penolakan' => $keputusan === 'Ditolak'
+                            ? $alasanPenolakan
+                            : null
+                    ]
+                ]);
+        } catch (\Throwable $e) {
+            log_message(
+                'error',
+                'Gagal menyimpan keputusan pengajuan skripsi: ' . $e->getMessage()
+            );
+
             return $this->response
                 ->setStatusCode(500)
                 ->setJSON([
                     'status' => 'error',
-                    'message' => 'Keputusan gagal disimpan.'
+                    'message' => 'Terjadi kesalahan saat menyimpan keputusan.'
                 ]);
         }
-
-        // Perbarui notifikasi Kaprodi setelah keputusan berhasil disimpan
-        $this->perbaruiNotifikasiKaprodiPengajuanSkripsi(
-            $npm,
-            $keputusan,
-            $keputusan === 'Ditolak' ? $alasanPenolakan : null
-        );
-
-        return $this->response
-            ->setStatusCode(200)
-            ->setJSON([
-                'status' => 'success',
-                'message' => 'Keputusan pengajuan skripsi berhasil disimpan.',
-                'data' => [
-                    'npm' => $npm,
-                    'keputusan' => $keputusan,
-                    'alasan_penolakan' => $keputusan === 'Ditolak'
-                        ? $alasanPenolakan
-                        : null
-                ]
-            ]);
-
-    } catch (\Throwable $e) {
-        log_message(
-            'error',
-            'Gagal menyimpan keputusan pengajuan skripsi: ' . $e->getMessage()
-        );
-
-        return $this->response
-            ->setStatusCode(500)
-            ->setJSON([
-                'status' => 'error',
-                'message' => 'Terjadi kesalahan saat menyimpan keputusan.'
-            ]);
     }
-}
 
 
 
     public function pembimbing()
     {
 
-         
+
 
 
 
@@ -726,7 +724,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     public function insertPembimbing()
     {
 
-         
+
 
 
 
@@ -807,7 +805,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         //autentikasi
 
-         
+
 
 
         redirect()->to(base_url("dosen/pembimbing"));
@@ -820,7 +818,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     public function insertPembimbingBatch()
     {
 
-         
+
 
 
         //buat mencegah access langsung dari link
@@ -1092,7 +1090,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     {
 
         //autentikasi
- 
+
 
 
 
@@ -1174,7 +1172,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     {
 
         //autentikasi
- 
+
 
 
         //buat mencegah access langsung dari link
@@ -1320,7 +1318,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     {
         // 1. Ganti UserModel dengan PersetujuanTamuModel
         // Karena data 'Tamu' ada di tabel persetujuan_tamu
-        
+
         // 2. Ambil data Tamu berdasarkan ID
         $tamu = $this->persetujuanTamuModel->find($id_user_tamu);
 
@@ -1332,7 +1330,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
         // Perbaikan: Sesuaikan nama kolom dengan database kamu ($tamu['nama'], bukan 'fullname')
         $dataPembimbing = [
             'nama_lengkap' => $tamu['nama'],      // Di DB kamu kolomnya 'nama'
-            'instansi'     => $tamu['instansi'], 
+            'instansi'     => $tamu['instansi'],
             'email'        => $tamu['email'],
             'kontak'       => isset($tamu['no_hp']) ? $tamu['no_hp'] : '-', // Cek jika ada no_hp
             // File dokumen dibiarkan NULL dulu
@@ -1345,7 +1343,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
         // 5. Update Akun Tamu (Pindahkan ke tabel Akun & Dosen jika perlu)
         // Logika ini sebenarnya duplikat dengan fungsi 'setujuiAkunTamu' di bawah.
         // Tapi agar error ini hilang, kita redirect saja ke fungsi yang lebih lengkap:
-        
+
         return $this->setujuiAkunTamu($id_user_tamu, 'dospem');
     }
 
@@ -1355,7 +1353,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         //autentikasi
 
- 
+
 
         $kodeSemester = $this->request->getGet("semester");
 
@@ -1389,7 +1387,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         //autentikasi
 
- 
+
 
 
 
@@ -1420,7 +1418,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         //autentikasi
 
- 
+
 
 
 
@@ -1451,7 +1449,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         //autentikasi
 
- 
+
 
 
 
@@ -1484,7 +1482,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         //autentikasi
 
- 
+
 
         $kodeSemester = $this->request->getGet("semester");
 
@@ -1520,7 +1518,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         //autentikasi
 
- 
+
 
 
         $detailPengajuan = $this->pengajuanSidangModel->getDetailPengajuanById($idPengajuanSidangSkripsi);
@@ -1554,7 +1552,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         //autentikasi
 
- 
+
 
 
         //buat mencegah access langsung dari link
@@ -1599,7 +1597,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         //autentikasi
 
- 
+
 
 
 
@@ -1651,7 +1649,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         //autentikasi
 
- 
+
 
         $kodeSemester = $this->request->getGet("semester");
 
@@ -1683,7 +1681,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     public function hasilSidangSkripsi($idSkripsi)
     {
 
- 
+
 
         $lastSkripsi = $this->skripsiModel->find($idSkripsi);
         if ($lastSkripsi == null || $idSkripsi == null) {
@@ -1836,7 +1834,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function cetakBeritaAcara($id_skripsi)
     {
- 
+
 
 
         $lastSkripsi = $this->skripsiModel->find($id_skripsi);
@@ -1916,25 +1914,167 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     private function cetakBeritaAcaraProyek($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi)
     {
-        $pembimbingIlmu = $this->pembimbingModel->getPembimbingIlmu1ByIdSkripsi($lastSkripsi['id']);
-        $pembimbingAgama = $this->pembimbingModel->getPembimbingAgamaByIdSkripsi($lastSkripsi['id']);
+        $db = \Config\Database::connect();
+
+        // Data penilai
+        $pembimbingIlmu = $this->pembimbingModel
+            ->getPembimbingIlmu1ByIdSkripsi($lastSkripsi['id']);
+
+        $pembimbingIlmu2 = $this->pembimbingModel
+            ->getPembimbingIlmu2ByIdSkripsi($lastSkripsi['id']);
+
+        $pembimbingAgama = $this->pembimbingModel
+            ->getPembimbingAgamaByIdSkripsi($lastSkripsi['id']);
+
         $penguji = $this->dosenModel->find($sidangSkripsi['dosen_penguji']);
         $klien = $this->klienModel->find($sidangSkripsi['klien']);
 
-        $idSidangSkripsi = $sidangSkripsi['id'];
+        $idSidangSkripsi = (int) $sidangSkripsi['id'];
 
-        $rubrikPenguji = $this->penilaianSidangParamModel->getRubrikByPemangkuKepentingan("PENGUJI");
-        $rubrikKlien = $this->penilaianSidangParamModel->getRubrikByPemangkuKepentingan("KLIEN");
-        $rubrikPembimbingIlmu = $this->penilaianSidangParamModel->getRubrikByPemangkuKepentingan("PEMBIMBING ILMU");
-        $rubrikPembimbingAgama = $this->penilaianSidangParamModel->getRubrikByPemangkuKepentingan("PEMBIMBING AGAMA");
 
-        $nilaiPenguji = $this->penilaianSidangNewModel->getPreviousNilaiSidang($idSidangSkripsi, $penguji['id'], "PENGUJI");
-        $nilaiKlien = $this->penilaianSidangNewModel->getPreviousNilaiSidang($idSidangSkripsi, $klien['id'], "KLIEN");
-        $nilaiPembimbingIlmu = $this->penilaianSidangNewModel->getPreviousNilaiSidang($idSidangSkripsi, $pembimbingIlmu[0]['id_dosen'], "PEMBIMBING ILMU");
-        $nilaiPembimbingAgama = $this->penilaianSidangNewModel->getPreviousNilaiSidang($idSidangSkripsi, $pembimbingAgama[0]['id_dosen'], "PEMBIMBING AGAMA");
+        // Ambil rubrik aktif berdasarkan prodi dan jenis proyek.
+        $jenisProyek = stripos($lastSkripsi['jenis'] ?? '', 'tim') !== false
+            ? 'Proyek Tim'
+            : 'Proyek Akhir';
 
-        $nilaiAkhir = $this->penilaianSidangNewModel->getTotalProyekByIdSidang($lastSkripsi['id'], $idSidangSkripsi, $lastSkripsi['jenis']);
+        $jenisTugasAkhir = $db->table('jenis_tugas_akhir')
+            ->where('id_prodi', $prodi['id'])
+            ->where('nama_jenis_tugas_akhir', $jenisProyek)
+            ->where('status', 'aktif')
+            ->get()
+            ->getRowArray();
 
+        if (!$jenisTugasAkhir) {
+            throw new \RuntimeException(
+                'Jenis tugas akhir ' . $jenisProyek . ' belum ditemukan.'
+            );
+        }
+
+        $rubrikAktif = $db->table('rubrik_penilaian rp')
+            ->select('rp.id_rubrik, rv.id_versi')
+            ->join('rubrik_versi rv', 'rv.id_rubrik = rp.id_rubrik')
+            ->where('rp.id_jenis_tugas_akhir', $jenisTugasAkhir['id_jenis_tugas_akhir'])
+            ->where('rv.status', 'aktif')
+            ->orderBy('rv.nomor_versi', 'DESC')
+            ->get()
+            ->getRowArray();
+
+        if (!$rubrikAktif) {
+            throw new \RuntimeException('Rubrik aktif untuk proyek ini belum ditemukan.');
+        }
+
+        $idVersi = (int) $rubrikAktif['id_versi'];
+
+        // Ambil seluruh tingkat penilaian.
+        $tingkat = $db->table('rubrik_tingkat')
+            ->where('id_versi', $idVersi)
+            ->orderBy('urutan', 'ASC')
+            ->get()
+            ->getResultArray();
+
+        // Daftar penilai sesuai peran pada rubrik.
+        $daftarPenilai = [
+            [
+                'id' => $penguji['id'] ?? null,
+                'peran' => 'Penguji',
+                'label' => 'PENILAIAN PENGUJI',
+                'nama' => $penguji['nama'] ?? '-',
+            ],
+            [
+                'id' => $klien['id'] ?? null,
+                'peran' => 'Klien',
+                'label' => 'PENILAIAN KLIEN',
+                'nama' => $klien['nama'] ?? '-',
+            ],
+            [
+                'id' => $pembimbingIlmu[0]['id_dosen'] ?? null,
+                'peran' => 'Pembimbing Ilmu 1',
+                'label' => 'PENILAIAN PEMBIMBING ILMU 1',
+                'nama' => $pembimbingIlmu[0]['nama_dosen'] ?? '-',
+            ],
+            [
+                'id' => $pembimbingIlmu2[0]['id_dosen'] ?? null,
+                'peran' => 'Pembimbing Ilmu 2',
+                'label' => 'PENILAIAN PEMBIMBING ILMU 2',
+                'nama' => $pembimbingIlmu2[0]['nama_dosen'] ?? '-',
+            ],
+            [
+                'id' => $pembimbingAgama[0]['id_dosen'] ?? null,
+                'peran' => 'Pembimbing Agama',
+                'label' => 'PENILAIAN PEMBIMBING AGAMA',
+                'nama' => $pembimbingAgama[0]['nama_dosen'] ?? '-',
+            ],
+        ];
+
+        $penilaianDinamis = [];
+
+        foreach ($daftarPenilai as $penilai) {
+            if (empty($penilai['id'])) {
+                continue;
+            }
+
+            // Ambil kelompok rubrik sesuai peran penilai.
+            $kelompok = $db->table('rubrik_kelompok rk')
+                ->select('rk.*')
+                ->join(
+                    'rubrik_kelompok_peran rkp',
+                    'rkp.id_kelompok = rk.id_kelompok'
+                )
+                ->where('rk.id_versi', $idVersi)
+                ->where('rkp.peran_penilai', $penilai['peran'])
+                ->orderBy('rk.urutan', 'ASC')
+                ->get()
+                ->getResultArray();
+
+            foreach ($kelompok as &$group) {
+                // Ambil kriteria dalam kelompok.
+                $group['kriteria'] = $db->table('rubrik_kriteria')
+                    ->where('id_kelompok', $group['id_kelompok'])
+                    ->orderBy('urutan', 'ASC')
+                    ->get()
+                    ->getResultArray();
+
+                foreach ($group['kriteria'] as &$kriteria) {
+                    // Ambil deskripsi setiap tingkat untuk kriteria.
+                    $deskripsi = $db->table('rubrik_deskripsi_tingkat')
+                        ->where('id_kriteria', $kriteria['id_kriteria'])
+                        ->get()
+                        ->getResultArray();
+
+                    $kriteria['deskripsi_tingkat'] = [];
+
+                    foreach ($deskripsi as $item) {
+                        $kriteria['deskripsi_tingkat'][$item['id_tingkat']] =
+                            $item['deskripsi'];
+                    }
+
+                    // Ambil nilai yang sudah diberikan penilai.
+                    $nilai = $db->table('penilaian_sidang_detail')
+                        ->where('id_sidang_skripsi', $idSidangSkripsi)
+                        ->where('id_penilai', $penilai['id'])
+                        ->where('peran_penilai', $penilai['peran'])
+                        ->where('id_versi', $idVersi)
+                        ->where('id_kriteria', $kriteria['id_kriteria'])
+                        ->get()
+                        ->getRowArray();
+
+                    $kriteria['nilai'] = $nilai['nilai'] ?? null;
+                }
+
+                unset($kriteria);
+            }
+
+            unset($group);
+
+            $penilaianDinamis[] = [
+                'label' => $penilai['label'],
+                'namaPenilai' => $penilai['nama'],
+                'kelompok' => $kelompok,
+                'tingkat' => $tingkat,
+            ];
+        }
+
+        // Data untuk halaman berita acara.
         $arrBeritaAcara = [];
 
         array_push($arrBeritaAcara, [
@@ -1946,15 +2086,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
             'pembimbingAgama' => $pembimbingAgama,
             'klien' => $klien,
             'penguji' => $penguji,
-            'nilaiPembimbingIlmu' => $nilaiPembimbingIlmu,
-            'nilaiPembimbingAgama' => $nilaiPembimbingAgama,
-            'nilaiPenguji' => $nilaiPenguji,
-            'nilaiKlien' => $nilaiKlien,
-            'rubrikPenguji' => $rubrikPenguji,
-            'rubrikKlien' => $rubrikKlien,
-            'rubrikPembimbingIlmu' => $rubrikPembimbingIlmu,
-            'rubrikPembimbingAgama' => $rubrikPembimbingAgama,
-            'nilaiAkhir' => $nilaiAkhir,
+            'penilaianDinamis' => $penilaianDinamis,
         ]);
 
         $data = [
@@ -1962,7 +2094,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
             'arrBeritaAcara' => $arrBeritaAcara,
         ];
 
-        return view("tenagaKependidikan/berita_acara_new", $data);
+        return view('tenagaKependidikan/berita_acara_new', $data);
     }
 
     private function cetakBeritaAcaraNonProyek($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi)
@@ -2022,7 +2154,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         //autentikasi
 
- 
+
 
 
         $semester = $this->semesterModel->where(['status' => 'AKTIF'])->first();
@@ -2223,7 +2355,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     public function dosen()
     {
         //autentikasi
- 
+
         $listDosen = $this->dosenModel->getAllDosenInfo();
         $listDosenEksternal = $this->dosenModel->getAllDosenEksternalInfo();
         $listProdi = $this->prodiModel->findAll();
@@ -2240,7 +2372,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function updateDosen()
     {
- 
+
 
         //buat mencegah access langsung dari link
         if ($this->request->getMethod() != 'post') {
@@ -2280,7 +2412,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function updateDosenEksternal()
     {
- 
+
 
         //buat mencegah access langsung dari link
         if ($this->request->getMethod() != 'post') {
@@ -2320,7 +2452,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function inactivatedDosenEksternal($idDosen)
     {
- 
+
 
         //buat mencegah access langsung dari link
         if ($this->request->getMethod() != 'post') {
@@ -2342,7 +2474,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function reactivatedDosenEksternal($idDosen)
     {
- 
+
 
         //buat mencegah access langsung dari link
         if ($this->request->getMethod() != 'post') {
@@ -2365,7 +2497,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function klien()
     {
- 
+
 
         $listKlien = $this->klienModel->getAllKlienInfo();
 
@@ -2379,7 +2511,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function updateKlien()
     {
- 
+
 
         //buat mencegah access langsung dari link
         if ($this->request->getMethod() != 'post') {
@@ -2419,7 +2551,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function inactivatedKlien($idKlien)
     {
- 
+
 
         //buat mencegah access langsung dari link
         if ($this->request->getMethod() != 'post') {
@@ -2441,7 +2573,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function reactivatedKlien($idKlien)
     {
- 
+
 
         //buat mencegah access langsung dari link
         if ($this->request->getMethod() != 'post') {
@@ -2463,7 +2595,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function profile()
     {
- 
+
 
         $dataAkun = $this->tendikModel->getTendikInfo(session()->get("user_session")['id']);
         if ($dataAkun == null) {
@@ -2481,7 +2613,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function saveProfile()
     {
-        
+
         //buat mencegah access langsung dari link
         if ($this->request->getMethod() != 'post') {
             return redirect()->back();
@@ -2528,7 +2660,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     public function seminarProposal()
     {
 
- 
+
 
         $kodeSemester = $this->request->getGet("semester");
 
@@ -2559,7 +2691,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     // --- FUNCTION BARU UNTUK CETAK BERITA ACARA SEMPRO ---
     public function cetakBeritaAcaraSempro()
     {
-        
+
 
         // 2. Pastikan akses via POST (dari Form Modal)
         if ($this->request->getMethod() != 'post') {
@@ -2602,7 +2734,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     public function sidangSkripsi()
     {
 
-        
+
 
         $kodeSemester = $this->request->getGet("semester");
 
@@ -2640,7 +2772,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     // --- FITUR BARU: UPDATE & CETAK BA SIDANG ---
     public function updateAndCetakBASidang()
     {
-       
+
 
         // 2. Cek Method POST
         if ($this->request->getMethod() != 'post') {
@@ -3004,7 +3136,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     // --- [FIX] FITUR PERSETUJUAN AKUN TAMU (YANG HILANG) ---
     public function persetujuanAkunTamu()
     {
-       
+
 
         // 2. Ambil semua data pengajuan akun tamu
         // Menggunakan model yang sudah ada di constructor
@@ -3013,7 +3145,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
         $data = [
             'title' => 'Persetujuan Akun Tamu',
             // [FIX] Ganti nama key array jadi 'listAkunTamu' (sesuai error di View)
-            'listAkunTamu' => $dataPersetujuan 
+            'listAkunTamu' => $dataPersetujuan
         ];
 
         // 3. Tampilkan View
@@ -3026,7 +3158,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     public function setujuiAkunTamu($idAkunTamu, $tipeAkun)
     {
         //autentikasi
-        
+
 
         //buat mencegah access langsung dari link
         if ($this->request->getMethod() != 'post') {
@@ -3131,7 +3263,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function tolakAkunTamu($idAkunTamu)
     {
-         
+
 
         //buat mencegah access langsung dari link
         if ($this->request->getMethod() != 'post') {
@@ -3172,20 +3304,20 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
 
     // --- USER STORY 13: Pengajuan Penulisan Skripsi ---
-   
+
 
     // --- FUNGSI AJAX FETCH NOTIFIKASI ---
-   public function fetchNotif()
+    public function fetchNotif()
     {
         if (ob_get_length()) ob_clean();
         $db = \Config\Database::connect();
-        $notifList = []; 
+        $notifList = [];
         $unreadCount = 0;
 
         // 1. Notif Skripsi (US 13) - Update Status ke "Dalam Pengerjaan"
         $q13 = $db->table('skripsi')->select('mahasiswa.nama, skripsi.is_read_admin')
-                  ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
-                  ->where('skripsi.status', 'Dalam Pengerjaan')->get()->getResultArray();
+            ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
+            ->where('skripsi.status', 'Dalam Pengerjaan')->get()->getResultArray();
         foreach ($q13 as $row) {
             if ($row['is_read_admin'] == 0) $unreadCount++;
             $notifList[] = [
@@ -3197,9 +3329,9 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         // 2. Notif Prasidang (US 14) - Status "TERTUNDA"
         $q14 = $db->table('pengajuan_prasidang')->select('mahasiswa.nama, pengajuan_prasidang.is_read_admin')
-                  ->join('skripsi', 'skripsi.id = pengajuan_prasidang.id_skripsi')
-                  ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
-                  ->where('pengajuan_prasidang.status', 'TERTUNDA')->get()->getResultArray();
+            ->join('skripsi', 'skripsi.id = pengajuan_prasidang.id_skripsi')
+            ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
+            ->where('pengajuan_prasidang.status', 'TERTUNDA')->get()->getResultArray();
         foreach ($q14 as $row) {
             if ($row['is_read_admin'] == 0) $unreadCount++;
             $notifList[] = [
@@ -3211,9 +3343,9 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
         // 3. Notif Sidang (US 15) - Status "TERTUNDA"
         $q15 = $db->table('pengajuan_sidang')->select('mahasiswa.nama, pengajuan_sidang.is_read_admin')
-                  ->join('skripsi', 'skripsi.id = pengajuan_sidang.id_skripsi')
-                  ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
-                  ->where('pengajuan_sidang.status', 'TERTUNDA')->get()->getResultArray();
+            ->join('skripsi', 'skripsi.id = pengajuan_sidang.id_skripsi')
+            ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
+            ->where('pengajuan_sidang.status', 'TERTUNDA')->get()->getResultArray();
         foreach ($q15 as $row) {
             if ($row['is_read_admin'] == 0) $unreadCount++;
             $notifList[] = [
@@ -3241,7 +3373,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     public function semua_notifikasi()
     {
         $db = \Config\Database::connect();
-        
+
         $skripsi = $db->table('skripsi')->select('mahasiswa.nama, skripsi.status, skripsi.is_read_admin')
             ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
             ->whereIn('skripsi.status', ['Dalam Peninjauan', 'Dilihat'])->get()->getResultArray();
@@ -3265,17 +3397,17 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
     }
 
 
-    
+
     // --- FITUR VERIFIKASI HARD COVER ---
 
     public function verifikasiHardcover()
     {
-         
+
 
         // 1. Logika Semester (Mirip Sidang Skripsi)
         $kodeSemester = $this->request->getGet("semester");
         $currentSemester = $this->semesterModel->getActiveSemester();
-        
+
         // Jika ada input semester dari dropdown, gunakan itu
         if ($kodeSemester != null) {
             $currentSemester = $this->semesterModel->find($kodeSemester);
@@ -3302,7 +3434,7 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
     public function detailVerifikasiHardcover($id)
     {
-     
+
 
         $detail = $this->pengajuanHardcoverModel->getDetailPengajuan($id);
 
@@ -3320,168 +3452,172 @@ public function apiSimpanKeputusanPengajuanSkripsi($npm)
 
 
 
-// ==========================================
-// KELOLA PERSYARATAN BERKAS FISIK
-// ==========================================
+    // ==========================================
+    // KELOLA PERSYARATAN BERKAS FISIK
+    // ==========================================
 
-public function kelolaPersyaratanBerkasFisik()
-{
-    if (!$this->authenticate(['tendik'])) {
-        return redirect()->to(base_url('fakultas/dashboard'));
+    public function kelolaPersyaratanBerkasFisik()
+    {
+        if (!$this->authenticate(['tendik'])) {
+            return redirect()->to(base_url('fakultas/dashboard'));
+        }
+
+        $daftarPersyaratan = $this->persyaratanBerkasFisikModel
+            ->orderBy('id', 'ASC')
+            ->findAll();
+
+        return view('tenagaKependidikan/kelola_persyaratan_berkas_fisik', [
+            'title' => 'Kelola Persyaratan Berkas Fisik',
+            'daftarPersyaratan' => $daftarPersyaratan
+        ]);
     }
 
-    $daftarPersyaratan = $this->persyaratanBerkasFisikModel
-        ->orderBy('id', 'ASC')
-        ->findAll();
+    public function tambahPersyaratanBerkasFisik()
+    {
+        if (!$this->authenticate(['tendik'])) {
+            return redirect()->to(base_url('fakultas/dashboard'));
+        }
 
-    return view('tenagaKependidikan/kelola_persyaratan_berkas_fisik', [
-        'title' => 'Kelola Persyaratan Berkas Fisik',
-        'daftarPersyaratan' => $daftarPersyaratan
-    ]);
-}
+        if (strtoupper($this->request->getMethod()) !== 'POST') {
+            return redirect()->back();
+        }
 
-public function tambahPersyaratanBerkasFisik()
-{
-    if (!$this->authenticate(['tendik'])) {
-        return redirect()->to(base_url('fakultas/dashboard'));
+        $namaBerkas = trim((string) $this->request->getPost('nama_berkas'));
+
+        if ($namaBerkas === '' || mb_strlen($namaBerkas) > 150) {
+            return redirect()->back()->withInput()->with(
+                'error',
+                'Nama persyaratan wajib diisi dan maksimal 150 karakter.'
+            );
+        }
+
+        $sudahAda = $this->persyaratanBerkasFisikModel
+            ->where('nama_berkas', $namaBerkas)
+            ->first();
+
+        if ($sudahAda) {
+            return redirect()->back()->withInput()->with(
+                'error',
+                'Nama persyaratan tersebut sudah tersedia.'
+            );
+        }
+
+        $this->persyaratanBerkasFisikModel->insert([
+            'nama_berkas' => $namaBerkas,
+            'aktif' => 1
+        ]);
+
+        return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
+            ->with('success', 'Persyaratan berhasil ditambahkan.');
     }
 
-    if (strtoupper($this->request->getMethod()) !== 'POST') {
-        return redirect()->back();
+    public function ubahPersyaratanBerkasFisik($id)
+    {
+        if (!$this->authenticate(['tendik'])) {
+            return redirect()->to(base_url('fakultas/dashboard'));
+        }
+
+        if (strtoupper($this->request->getMethod()) !== 'POST') {
+            return redirect()->back();
+        }
+
+        $persyaratan = $this->persyaratanBerkasFisikModel->find($id);
+
+        if (!$persyaratan) {
+            return redirect()->back()->with('error', 'Persyaratan tidak ditemukan.');
+        }
+
+        $namaBerkas = trim((string) $this->request->getPost('nama_berkas'));
+
+        if ($namaBerkas === '' || mb_strlen($namaBerkas) > 150) {
+            return redirect()->back()->withInput()->with(
+                'error',
+                'Nama persyaratan wajib diisi dan maksimal 150 karakter.'
+            );
+        }
+
+        $duplikat = $this->persyaratanBerkasFisikModel
+            ->where('nama_berkas', $namaBerkas)
+            ->where('id !=', $id)
+            ->first();
+
+        if ($duplikat) {
+            return redirect()->back()->withInput()->with(
+                'error',
+                'Nama persyaratan tersebut sudah digunakan.'
+            );
+        }
+
+        $this->persyaratanBerkasFisikModel->update($id, [
+            'nama_berkas' => $namaBerkas
+        ]);
+
+        return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
+            ->with('success', 'Persyaratan berhasil diperbarui.');
     }
 
-    $namaBerkas = trim((string) $this->request->getPost('nama_berkas'));
+    public function nonaktifkanPersyaratanBerkasFisik($id)
+    {
+        if (!$this->authenticate(['tendik'])) {
+            return redirect()->to(base_url('fakultas/dashboard'));
+        }
 
-    if ($namaBerkas === '' || mb_strlen($namaBerkas) > 150) {
-        return redirect()->back()->withInput()->with('error',
-            'Nama persyaratan wajib diisi dan maksimal 150 karakter.'
-        );
+        if (strtoupper($this->request->getMethod()) !== 'POST') {
+            return redirect()->back();
+        }
+
+        $persyaratan = $this->persyaratanBerkasFisikModel->find($id);
+
+        if (!$persyaratan) {
+            return redirect()->back()->with('error', 'Persyaratan tidak ditemukan.');
+        }
+
+        $this->persyaratanBerkasFisikModel->update($id, [
+            'aktif' => 0
+        ]);
+
+        return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
+            ->with('success', 'Persyaratan berhasil dinonaktifkan.');
     }
 
-    $sudahAda = $this->persyaratanBerkasFisikModel
-        ->where('nama_berkas', $namaBerkas)
-        ->first();
+    public function aktifkanPersyaratanBerkasFisik($id)
+    {
+        if (!$this->authenticate(['tendik'])) {
+            return redirect()->to(base_url('fakultas/dashboard'));
+        }
 
-    if ($sudahAda) {
-        return redirect()->back()->withInput()->with('error',
-            'Nama persyaratan tersebut sudah tersedia.'
-        );
+        if (strtoupper($this->request->getMethod()) !== 'POST') {
+            return redirect()->back();
+        }
+
+        $persyaratan = $this->persyaratanBerkasFisikModel->find($id);
+
+        if (!$persyaratan) {
+            return redirect()->back()->with(
+                'error',
+                'Persyaratan tidak ditemukan.'
+            );
+        }
+
+        $this->persyaratanBerkasFisikModel->update($id, [
+            'aktif' => 1
+        ]);
+
+        return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
+            ->with('success', 'Persyaratan berhasil diaktifkan kembali.');
     }
 
-    $this->persyaratanBerkasFisikModel->insert([
-        'nama_berkas' => $namaBerkas,
-        'aktif' => 1
-    ]);
 
-    return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
-        ->with('success', 'Persyaratan berhasil ditambahkan.');
-}
+    public function verifikasiBerkasFisik()
+    {
+        if (!$this->authenticate(['tendik'])) {
+            return redirect()->to(base_url('fakultas/dashboard'));
+        }
 
-public function ubahPersyaratanBerkasFisik($id)
-{
-    if (!$this->authenticate(['tendik'])) {
-        return redirect()->to(base_url('fakultas/dashboard'));
-    }
+        $db = \Config\Database::connect();
 
-    if (strtoupper($this->request->getMethod()) !== 'POST') {
-        return redirect()->back();
-    }
-
-    $persyaratan = $this->persyaratanBerkasFisikModel->find($id);
-
-    if (!$persyaratan) {
-        return redirect()->back()->with('error', 'Persyaratan tidak ditemukan.');
-    }
-
-    $namaBerkas = trim((string) $this->request->getPost('nama_berkas'));
-
-    if ($namaBerkas === '' || mb_strlen($namaBerkas) > 150) {
-        return redirect()->back()->withInput()->with('error',
-            'Nama persyaratan wajib diisi dan maksimal 150 karakter.'
-        );
-    }
-
-    $duplikat = $this->persyaratanBerkasFisikModel
-        ->where('nama_berkas', $namaBerkas)
-        ->where('id !=', $id)
-        ->first();
-
-    if ($duplikat) {
-        return redirect()->back()->withInput()->with('error',
-            'Nama persyaratan tersebut sudah digunakan.'
-        );
-    }
-
-    $this->persyaratanBerkasFisikModel->update($id, [
-        'nama_berkas' => $namaBerkas
-    ]);
-
-    return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
-        ->with('success', 'Persyaratan berhasil diperbarui.');
-}
-
-public function nonaktifkanPersyaratanBerkasFisik($id)
-{
-    if (!$this->authenticate(['tendik'])) {
-        return redirect()->to(base_url('fakultas/dashboard'));
-    }
-
-    if (strtoupper($this->request->getMethod()) !== 'POST') {
-        return redirect()->back();
-    }
-
-    $persyaratan = $this->persyaratanBerkasFisikModel->find($id);
-
-    if (!$persyaratan) {
-        return redirect()->back()->with('error', 'Persyaratan tidak ditemukan.');
-    }
-
-    $this->persyaratanBerkasFisikModel->update($id, [
-        'aktif' => 0
-    ]);
-
-    return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
-        ->with('success', 'Persyaratan berhasil dinonaktifkan.');
-}
-
-public function aktifkanPersyaratanBerkasFisik($id)
-{
-    if (!$this->authenticate(['tendik'])) {
-        return redirect()->to(base_url('fakultas/dashboard'));
-    }
-
-    if (strtoupper($this->request->getMethod()) !== 'POST') {
-        return redirect()->back();
-    }
-
-    $persyaratan = $this->persyaratanBerkasFisikModel->find($id);
-
-    if (!$persyaratan) {
-        return redirect()->back()->with(
-            'error',
-            'Persyaratan tidak ditemukan.'
-        );
-    }
-
-    $this->persyaratanBerkasFisikModel->update($id, [
-        'aktif' => 1
-    ]);
-
-    return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
-        ->with('success', 'Persyaratan berhasil diaktifkan kembali.');
-}
-
-
-       public function verifikasiBerkasFisik()
-{
-    if (!$this->authenticate(['tendik'])) {
-        return redirect()->to(base_url('fakultas/dashboard'));
-    }
-
-    $db = \Config\Database::connect();
-
-    $daftarVerifikasi = $db->table('mahasiswa m')
-    ->select("
+        $daftarVerifikasi = $db->table('mahasiswa m')
+            ->select("
         m.npm,
         m.nama,
         m.id_jenis_tugas_akhir,
@@ -3489,65 +3625,65 @@ public function aktifkanPersyaratanBerkasFisik($id)
         m.tanggal_pengajuan_skripsi,
         COALESCE(v.status_verifikasi, 'BELUM_DIPERIKSA') AS status_verifikasi
     ")
-    ->join(
-        'jenis_tugas_akhir jta',
-        'jta.id_jenis_tugas_akhir = m.id_jenis_tugas_akhir',
-        'left'
-    )
-    ->join('verifikasi_berkas_fisik v', 'v.npm = m.npm', 'left')
-    ->where('m.tanggal_pengajuan_skripsi IS NOT NULL', null, false)
-    ->orderBy('m.tanggal_pengajuan_skripsi', 'DESC')
-    ->get()
-    ->getResultArray();
+            ->join(
+                'jenis_tugas_akhir jta',
+                'jta.id_jenis_tugas_akhir = m.id_jenis_tugas_akhir',
+                'left'
+            )
+            ->join('verifikasi_berkas_fisik v', 'v.npm = m.npm', 'left')
+            ->where('m.tanggal_pengajuan_skripsi IS NOT NULL', null, false)
+            ->orderBy('m.tanggal_pengajuan_skripsi', 'DESC')
+            ->get()
+            ->getResultArray();
 
-    $daftarPersyaratan = $this->persyaratanBerkasFisikModel
-    ->orderBy('id', 'ASC')
-    ->findAll();
+        $daftarPersyaratan = $this->persyaratanBerkasFisikModel
+            ->orderBy('id', 'ASC')
+            ->findAll();
 
-    $data = [
-    'title' => 'Verifikasi Berkas Fisik',
-    'daftarVerifikasi' => $daftarVerifikasi,
-    'daftarPersyaratan' => $daftarPersyaratan
-];
+        $data = [
+            'title' => 'Verifikasi Berkas Fisik',
+            'daftarVerifikasi' => $daftarVerifikasi,
+            'daftarPersyaratan' => $daftarPersyaratan
+        ];
 
-    return view('tenagaKependidikan/verifikasi_berkas_fisik', $data);
-}
-
-        
-public function detailVerifikasiBerkasFisik($npm)
-{
-    // Pastikan hanya Tendik yang dapat mengakses halaman ini
-    if (!$this->authenticate(["tendik"])) {
-        return redirect()->to(base_url("fakultas/dashboard"));
+        return view('tenagaKependidikan/verifikasi_berkas_fisik', $data);
     }
 
-    $db = \Config\Database::connect();
 
-    // Ambil data mahasiswa dari database
-    $mahasiswa = $db->table('mahasiswa m')
-        ->select('m.npm, m.nama, m.angkatan, ps.nama AS prodi')
-        ->join('program_studi ps', 'ps.id = m.id_prodi')
-        ->where('m.npm', $npm)
-        ->get()
-        ->getRowArray();
+    public function detailVerifikasiBerkasFisik($npm)
+    {
+        // Pastikan hanya Tendik yang dapat mengakses halaman ini
+        if (!$this->authenticate(["tendik"])) {
+            return redirect()->to(base_url("fakultas/dashboard"));
+        }
 
-    if (!$mahasiswa) {
-        return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
-            ->with('error', 'Data mahasiswa tidak ditemukan.');
-    }
+        $db = \Config\Database::connect();
 
-    $verifikasi = $this->verifikasiBerkasFisikModel
-    ->where('npm', $npm)
-    ->first();
+        // Ambil data mahasiswa dari database
+        $mahasiswa = $db->table('mahasiswa m')
+            ->select('m.npm, m.nama, m.angkatan, ps.nama AS prodi')
+            ->join('program_studi ps', 'ps.id = m.id_prodi')
+            ->where('m.npm', $npm)
+            ->get()
+            ->getRowArray();
 
-// Jika belum pernah diperiksa, tandai sebagai sedang diperiksa
-if (!$verifikasi) {
-    $idTendik = session()->get('user_session')['id'] ?? null;
+        if (!$mahasiswa) {
+            return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
+                ->with('error', 'Data mahasiswa tidak ditemukan.');
+        }
 
-    if (!$idTendik) {
-        return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
-            ->with('error', 'Identitas Tendik tidak ditemukan.');
-    }
+        $verifikasi = $this->verifikasiBerkasFisikModel
+            ->where('npm', $npm)
+            ->first();
+
+        // Jika belum pernah diperiksa, tandai sebagai sedang diperiksa
+        if (!$verifikasi) {
+            $idTendik = session()->get('user_session')['id'] ?? null;
+
+            if (!$idTendik) {
+                return redirect()->to(base_url('TenagaKependidikan/verifikasiBerkasFisik'))
+                    ->with('error', 'Identitas Tendik tidak ditemukan.');
+            }
 
             $this->verifikasiBerkasFisikModel->insert([
                 'npm' => $npm,
@@ -3569,192 +3705,195 @@ if (!$verifikasi) {
         }
 
         $persyaratanAktif = $this->persyaratanBerkasFisikModel
-    ->where('aktif', 1)
-    ->orderBy('id', 'ASC')
-    ->findAll();
+            ->where('aktif', 1)
+            ->orderBy('id', 'ASC')
+            ->findAll();
 
-    $data = [
-    'title' => 'Pemeriksaan Berkas Fisik Sidang',
-    'mahasiswa' => $mahasiswa,
-    'verifikasi' => $verifikasi,
-    'detailVerifikasi' => $detailVerifikasi,
-    'persyaratanAktif' => $persyaratanAktif
-];
+        $data = [
+            'title' => 'Pemeriksaan Berkas Fisik Sidang',
+            'mahasiswa' => $mahasiswa,
+            'verifikasi' => $verifikasi,
+            'detailVerifikasi' => $detailVerifikasi,
+            'persyaratanAktif' => $persyaratanAktif
+        ];
 
-    return view('tenagaKependidikan/detail_verifikasi_berkas_fisik', $data);
-}
-
-
-
-public function apiSimpanVerifikasiBerkasFisik($npm)
-{
-    if (!$this->authenticate(['tendik'])) {
-        return $this->response->setStatusCode(401)->setJSON([
-            'status' => 'error',
-            'message' => 'Anda tidak memiliki akses sebagai Tendik.'
-        ]);
+        return view('tenagaKependidikan/detail_verifikasi_berkas_fisik', $data);
     }
 
-    if (strtoupper($this->request->getMethod()) !== 'POST') {
-        return $this->response->setStatusCode(405)->setJSON([
-            'status' => 'error',
-            'message' => 'Metode request tidak diizinkan.'
-        ]);
-    }
-
-    $mahasiswa = $this->mahasiswaModel->find($npm);
-
-    if (!$mahasiswa) {
-        return $this->response->setStatusCode(404)->setJSON([
-            'status' => 'error',
-            'message' => 'Mahasiswa tidak ditemukan.'
-        ]);
-    }
-
-    $data = $this->request->getJSON(true) ?? [];
-    $checklist = $data['berkas'] ?? [];
-
-    
-$persyaratanAktif = $this->persyaratanBerkasFisikModel
-    ->where('aktif', 1)
-    ->orderBy('id', 'ASC')
-    ->findAll();
-
-$daftarBerkas = array_column($persyaratanAktif, 'nama_berkas');
-
-if (empty($daftarBerkas)) {
-    return $this->response->setStatusCode(422)->setJSON([
-        'status' => 'error',
-        'message' => 'Belum ada persyaratan berkas yang aktif.'
-    ]);
-}
-
-if (!is_array($checklist) || count($checklist) !== count($daftarBerkas)) {
-    return $this->response->setStatusCode(422)->setJSON([
-        'status' => 'error',
-        'message' => 'Data checklist berkas tidak lengkap.'
-    ]);
-}
-
-foreach ($daftarBerkas as $nama) {
-    if (!array_key_exists($nama, $checklist) ||
-        !in_array($checklist[$nama], [0, 1, '0', '1'], true)) {
-        return $this->response->setStatusCode(422)->setJSON([
-            'status' => 'error',
-            'message' => 'Data checklist tidak valid.'
-        ]);
-    }
-}
 
 
-    if (!is_array($checklist) || count($checklist) !== count($daftarBerkas)) {
-        return $this->response->setStatusCode(422)->setJSON([
-            'status' => 'error',
-            'message' => 'Data checklist berkas tidak lengkap.'
-        ]);
-    }
+    public function apiSimpanVerifikasiBerkasFisik($npm)
+    {
+        if (!$this->authenticate(['tendik'])) {
+            return $this->response->setStatusCode(401)->setJSON([
+                'status' => 'error',
+                'message' => 'Anda tidak memiliki akses sebagai Tendik.'
+            ]);
+        }
 
-    foreach ($daftarBerkas as $nama) {
-        if (!array_key_exists($nama, $checklist) ||
-            !in_array($checklist[$nama], [0, 1, '0', '1'], true)) {
+        if (strtoupper($this->request->getMethod()) !== 'POST') {
+            return $this->response->setStatusCode(405)->setJSON([
+                'status' => 'error',
+                'message' => 'Metode request tidak diizinkan.'
+            ]);
+        }
+
+        $mahasiswa = $this->mahasiswaModel->find($npm);
+
+        if (!$mahasiswa) {
+            return $this->response->setStatusCode(404)->setJSON([
+                'status' => 'error',
+                'message' => 'Mahasiswa tidak ditemukan.'
+            ]);
+        }
+
+        $data = $this->request->getJSON(true) ?? [];
+        $checklist = $data['berkas'] ?? [];
+
+
+        $persyaratanAktif = $this->persyaratanBerkasFisikModel
+            ->where('aktif', 1)
+            ->orderBy('id', 'ASC')
+            ->findAll();
+
+        $daftarBerkas = array_column($persyaratanAktif, 'nama_berkas');
+
+        if (empty($daftarBerkas)) {
             return $this->response->setStatusCode(422)->setJSON([
                 'status' => 'error',
-                'message' => 'Data checklist tidak valid.'
+                'message' => 'Belum ada persyaratan berkas yang aktif.'
+            ]);
+        }
+
+        if (!is_array($checklist) || count($checklist) !== count($daftarBerkas)) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status' => 'error',
+                'message' => 'Data checklist berkas tidak lengkap.'
+            ]);
+        }
+
+        foreach ($daftarBerkas as $nama) {
+            if (
+                !array_key_exists($nama, $checklist) ||
+                !in_array($checklist[$nama], [0, 1, '0', '1'], true)
+            ) {
+                return $this->response->setStatusCode(422)->setJSON([
+                    'status' => 'error',
+                    'message' => 'Data checklist tidak valid.'
+                ]);
+            }
+        }
+
+
+        if (!is_array($checklist) || count($checklist) !== count($daftarBerkas)) {
+            return $this->response->setStatusCode(422)->setJSON([
+                'status' => 'error',
+                'message' => 'Data checklist berkas tidak lengkap.'
+            ]);
+        }
+
+        foreach ($daftarBerkas as $nama) {
+            if (
+                !array_key_exists($nama, $checklist) ||
+                !in_array($checklist[$nama], [0, 1, '0', '1'], true)
+            ) {
+                return $this->response->setStatusCode(422)->setJSON([
+                    'status' => 'error',
+                    'message' => 'Data checklist tidak valid.'
+                ]);
+            }
+        }
+
+        $userSession = session()->get('user_session');
+        $idAkunTendik = $userSession['id'] ?? null;
+
+        if (!$idAkunTendik) {
+            return $this->response->setStatusCode(401)->setJSON([
+                'status' => 'error',
+                'message' => 'Identitas akun Tendik tidak ditemukan.'
+            ]);
+        }
+
+        $jumlahLengkap = 0;
+        foreach ($daftarBerkas as $nama) {
+            $jumlahLengkap += (int) $checklist[$nama];
+        }
+
+        $status = $jumlahLengkap === count($daftarBerkas)
+            ? 'LENGKAP'
+            : 'TIDAK_LENGKAP';
+
+        $db = \Config\Database::connect();
+        $db->transBegin();
+
+        try {
+            $verifikasi = $this->verifikasiBerkasFisikModel
+                ->where('npm', $npm)
+                ->first();
+
+            $dataVerifikasi = [
+                'npm' => $npm,
+                'id_akun_tendik' => $idAkunTendik,
+                'status_verifikasi' => $status,
+                'tanggal_verifikasi' => date('Y-m-d H:i:s')
+            ];
+
+            if ($verifikasi) {
+                $idVerifikasi = $verifikasi['id'];
+
+                $this->verifikasiBerkasFisikModel->update(
+                    $idVerifikasi,
+                    $dataVerifikasi
+                );
+
+                $this->detailVerifikasiFisikModel
+                    ->where('id_verifikasi', $idVerifikasi)
+                    ->delete();
+            } else {
+                $this->verifikasiBerkasFisikModel->insert($dataVerifikasi);
+                $idVerifikasi = $this->verifikasiBerkasFisikModel->getInsertID();
+            }
+
+            $detail = [];
+
+            foreach ($daftarBerkas as $nama) {
+                $detail[] = [
+                    'id_verifikasi' => $idVerifikasi,
+                    'nama_berkas' => $nama,
+                    'is_lengkap' => (int) $checklist[$nama]
+                ];
+            }
+
+            $this->detailVerifikasiFisikModel->insertBatch($detail);
+
+            if ($db->transStatus() === false) {
+                throw new \RuntimeException('Gagal menyimpan verifikasi.');
+            }
+
+            $db->transCommit();
+
+            return $this->response->setJSON([
+                'status' => 'success',
+                'message' => 'Verifikasi berkas fisik berhasil disimpan.',
+                'status_verifikasi' => $status
+            ]);
+        } catch (\Throwable $e) {
+            $db->transRollback();
+
+            log_message('error', 'Gagal menyimpan verifikasi berkas fisik: ' . $e->getMessage());
+
+            return $this->response->setStatusCode(500)->setJSON([
+                'status' => 'error',
+                'message' => 'Terjadi kesalahan saat menyimpan verifikasi.'
             ]);
         }
     }
-
-    $userSession = session()->get('user_session');
-    $idAkunTendik = $userSession['id'] ?? null;
-
-    if (!$idAkunTendik) {
-        return $this->response->setStatusCode(401)->setJSON([
-            'status' => 'error',
-            'message' => 'Identitas akun Tendik tidak ditemukan.'
-        ]);
-    }
-
-    $jumlahLengkap = 0;
-    foreach ($daftarBerkas as $nama) {
-        $jumlahLengkap += (int) $checklist[$nama];
-    }
-
-    $status = $jumlahLengkap === count($daftarBerkas)
-    ? 'LENGKAP'
-    : 'TIDAK_LENGKAP';
-
-    $db = \Config\Database::connect();
-    $db->transBegin();
-
-    try {
-        $verifikasi = $this->verifikasiBerkasFisikModel
-            ->where('npm', $npm)
-            ->first();
-
-        $dataVerifikasi = [
-            'npm' => $npm,
-            'id_akun_tendik' => $idAkunTendik,
-            'status_verifikasi' => $status,
-            'tanggal_verifikasi' => date('Y-m-d H:i:s')
-        ];
-
-        if ($verifikasi) {
-            $idVerifikasi = $verifikasi['id'];
-
-            $this->verifikasiBerkasFisikModel->update(
-                $idVerifikasi,
-                $dataVerifikasi
-            );
-
-            $this->detailVerifikasiFisikModel
-                ->where('id_verifikasi', $idVerifikasi)
-                ->delete();
-        } else {
-            $this->verifikasiBerkasFisikModel->insert($dataVerifikasi);
-            $idVerifikasi = $this->verifikasiBerkasFisikModel->getInsertID();
-        }
-
-        $detail = [];
-
-        foreach ($daftarBerkas as $nama) {
-            $detail[] = [
-                'id_verifikasi' => $idVerifikasi,
-                'nama_berkas' => $nama,
-                'is_lengkap' => (int) $checklist[$nama]
-            ];
-        }
-
-        $this->detailVerifikasiFisikModel->insertBatch($detail);
-
-        if ($db->transStatus() === false) {
-            throw new \RuntimeException('Gagal menyimpan verifikasi.');
-        }
-
-        $db->transCommit();
-
-        return $this->response->setJSON([
-            'status' => 'success',
-            'message' => 'Verifikasi berkas fisik berhasil disimpan.',
-            'status_verifikasi' => $status
-        ]);
-
-    } catch (\Throwable $e) {
-        $db->transRollback();
-
-        log_message('error', 'Gagal menyimpan verifikasi berkas fisik: ' . $e->getMessage());
-
-        return $this->response->setStatusCode(500)->setJSON([
-            'status' => 'error',
-            'message' => 'Terjadi kesalahan saat menyimpan verifikasi.'
-        ]);
-    }
-}
 
 
 
     public function setujuiHardcover($id)
     {
-    
+
         if ($this->request->getMethod() != 'post') return redirect()->back();
 
         // Update status jadi DISETUJUI dan simpan ID Verifikator (Tendik yang login)
@@ -3770,7 +3909,7 @@ foreach ($daftarBerkas as $nama) {
 
     public function tolakHardcover($id)
     {
-        
+
         if ($this->request->getMethod() != 'post') return redirect()->back();
 
         $alasan = $this->request->getPost('komentar_penolakan');
@@ -3792,12 +3931,12 @@ foreach ($daftarBerkas as $nama) {
 
     public function unggahHardcover()
     {
-       
+
 
         // 1. Logika Filter Semester
         $kodeSemester = $this->request->getGet("semester");
         $currentSemester = $this->semesterModel->getActiveSemester();
-        
+
         // Jika user memilih semester dari dropdown
         if ($kodeSemester != null) {
             $currentSemester = $this->semesterModel->find($kodeSemester);
@@ -3818,7 +3957,7 @@ foreach ($daftarBerkas as $nama) {
             ->select('skripsi.id as id_skripsi, skripsi.judul, skripsi.npm, mahasiswa.nama, mahasiswa.id_prodi')
             ->join('mahasiswa', 'mahasiswa.npm = skripsi.npm')
             ->where('skripsi.status', 'Lulus');
-            
+
         // Jika ada semester yang dipilih, filter juga mahasiswanya
         if ($currentSemester != null) {
             $listMahasiswaBuilder->where('skripsi.kode_semester', $currentSemester['kode']);
@@ -3831,25 +3970,25 @@ foreach ($daftarBerkas as $nama) {
             'pengajuan' => $pengajuan,
             'listMahasiswa' => $listMahasiswa,
             'semesterList' => $allSemester,
-            'currentSemester' => $currentSemester 
+            'currentSemester' => $currentSemester
         ];
 
         return view("tenagaKependidikan/unggah_hardcover", $data);
     }
 
 
-    
+
     public function simpanHardcoverManual()
     {
         if ($this->request->getMethod() != 'post') return redirect()->back();
 
         // 1. Ambil Inputan
         $idSkripsi = $this->request->getPost('id_skripsi');
-        
+
         // 2. LOGIC BARU: Status Otomatis DISETUJUI & Tanpa Komentar
-        $statusInput = 'DISETUJUI'; 
+        $statusInput = 'DISETUJUI';
         $komentar = null;
-        
+
         // 3. Validasi File
         $file = $this->request->getFile('file_hardcover');
         $namaFile = "";
@@ -3873,7 +4012,7 @@ foreach ($daftarBerkas as $nama) {
             'tanggal_pengajuan' => date('Y-m-d H:i:s'),
             'status' => $statusInput, // Pasti DISETUJUI
             'komentar_penolakan' => $komentar, // Pasti NULL
-            'verifikator' => session()->get('user_session')['id'] 
+            'verifikator' => session()->get('user_session')['id']
         ];
 
         if ($cekAda) {
@@ -3886,4 +4025,3 @@ foreach ($daftarBerkas as $nama) {
         return redirect()->to(base_url("TenagaKependidikan/unggahHardcover"));
     }
 }
-

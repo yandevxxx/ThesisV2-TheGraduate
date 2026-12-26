@@ -69,7 +69,6 @@ $today = new DateTime("now", new DateTimeZone('Asia/Jakarta'));
     <title>Berita Acara</title>
 
     <style>
-        
         .text-center {
 
             text-align: center;
@@ -476,990 +475,724 @@ $today = new DateTime("now", new DateTimeZone('Asia/Jakarta'));
 
 
 
-            <div class="new-page"></div>
+            <?php
+            $penilaianDinamis = $aba['penilaianDinamis'] ?? [];
+            ?>
 
+            <?php foreach ($penilaianDinamis as $penilai): ?>
 
+                <div class="new-page"></div>
 
-                    <div>
+                <div style="font-family: 'Times New Roman', serif; font-size: 12px;">
 
-                        <td height="165" colspan="3" class="text-center">
-
-                            <p class="panel-heading">
-
-                                <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
-
-                            </p>
-
-                        </td>
-
-
-
-                        <table width="100%" style="border: 0" class="table-center">
-
-                            <tr>
-
-                                <td class="text-center">
-
-                                    <h4>PENILAIAN SIDANG PROYEK AKHIR</h4>
-
-                                </td>
-
-                            </tr>
-
-
-
-                            <tr>
-
-                                <table width="100%" style="border: 0">
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Nama Mahasiswa</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['mahasiswa']['nama'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>NPM</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['mahasiswa']['npm'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Program Studi</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['prodi']['nama'] ?> Program Sarjana
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Judul Proyek</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['lastSkripsi']['judul'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                </table>
-
-                            </tr>
-
-
-                            <tr>
-
-                                <td>
-
-                                    <p style="margin-bottom: 0"><STRONG>Penguji</STRONG></p>
-
-                                    <table width="100%" style="border: 1px solid; border-collapse: collapse; font-size: .7em;"
-                                        cellpadding="2" class="table-center">
-
-                                        <tr>
-
-                                            <th style="border: 1px solid;">CAKUPAN</th>
-
-                                            <th style="border: 1px solid;">BOBOT</th>
-
-                                            <th style="border: 1px solid;" colspan="12">INDIKATOR</th>
-
-                                            <th style="border: 1px solid;">NILAI</th>
-
-
-                                        </tr>
-
-                                        <?php $arrNilai = $aba['nilaiPenguji']; ?>
-                                        <?php foreach ($aba['rubrikPenguji'] as $rp): ?>
-                                                <tr width="100%">
-
-                                                    <td style="border: 1px solid;">
-                                                        <?= $rp['deskripsi'] ?>
-                                                    </td>
-
-                                                    <td class="text-center" style="border: 1px solid;">
-                                                        <?= $rp['bobot'] ?>%
-                                                    </td>
-
-                                                    <?php $arrIndikator = explode(";", $rp['indikator']); ?>
-                                                    <?php foreach ($arrIndikator as $b): ?>
-                                                            <td style="border: 1px solid;" colspan="<?= 12 / count($arrIndikator) ?>">
-                                                                <p class="text-center">
-                                                                    <?= explode("~", $b)[0] ?>
-                                                                </p>
-                                                                <p class="text-center">
-                                                                    <?= explode("~", $b)[1] ?>
-                                                                </p>
-                                                            </td>
-                                                    <?php endforeach; ?>
-
-                                                    <td class="text-center" style="border: 1px solid;">
-                                                        <?php $indexNilai = array_search($rp['urutan'], array_column($arrNilai, 'id_rubrik')) ?>
-                                                        <?= $indexNilai >= 0 && $indexNilai !== false ? $arrNilai[$indexNilai]['nilai'] : "-" ?>
-                                                    </td>
-
-                                                </tr>
-                                        <?php endforeach; ?>
-
-                                        <tr>
-                                            <td class="text-center" colspan="14" style="border: 1px solid; font-size: 1rem;">
-                                                <strong>Total<Strong></td>
-                                            <td class="text-center" style="border: 1px solid; font-size: 1rem;"><strong>
-                                                    <?= $aba['nilaiAkhir']['total_penguji'] ?>
-                                                </strong></td>
-                                        </tr>
-
-
-                                    </table>
-
-                                </td>
-
-                            </tr>
-
-                            <br><br>
-
-                            <tr>
-                                <td>
-                                    <table width="100%" class="table-center">
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%" class="text-center">Penguji Murni</td>
-                                        </tr>
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%"><br><br><br><br></td>
-                                        </tr>
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%" class="text-center"><strong>(<?= $aba['penguji']['nama'] ?>)
-                                                </strong></td>
-                                        </tr>
-
-                                    </table>
-                                </td>
-                            </tr>
-
-                        </table>
-
-
-
-
-
+                    <div class="text-center">
+                        <img src="<?= base_url('assets/img/fti.jpg') ?>"
+                            width="157" height="62" alt="Logo FTI">
+                        <h4>PENILAIAN SIDANG PROYEK AKHIR</h4>
                     </div>
 
-                    <div class="new-page"></div>
+                    <table width="100%" style="border:0; margin-bottom:15px;">
+                        <tr>
+                            <td width="20%"><strong>Nama Mahasiswa</strong></td>
+                            <td width="3%">:</td>
+                            <td><?= esc($aba['mahasiswa']['nama']) ?></td>
+                        </tr>
+                        <tr>
+                            <td><strong>NPM</strong></td>
+                            <td>:</td>
+                            <td><?= esc($aba['mahasiswa']['npm']) ?></td>
+                        </tr>
+                        <tr>
+                            <td><strong>Program Studi</strong></td>
+                            <td>:</td>
+                            <td><?= esc($aba['prodi']['nama']) ?> Program Sarjana</td>
+                        </tr>
+                        <tr>
+                            <td><strong>Judul Proyek</strong></td>
+                            <td>:</td>
+                            <td><?= esc($aba['lastSkripsi']['judul']) ?></td>
+                        </tr>
+                    </table>
 
+                    <h4><?= esc($penilai['label']) ?></h4>
 
+                    <?php $nomor = 1; ?>
 
-                    <div>
+                    <?php foreach ($penilai['kelompok'] as $kelompok): ?>
 
-                        <td height="165" colspan="3" class="text-center">
+                        <p style="margin-bottom:5px;">
+                            <strong><?= esc($kelompok['nama_kelompok']) ?></strong>
+                            (Bobot: <?= esc($kelompok['bobot']) ?>%)
+                        </p>
 
-                            <p class="panel-heading">
+                        <table width="100%"
+                            style="border-collapse:collapse; font-size:10px; margin-bottom:15px;">
 
-                                <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
+                            <thead>
+                                <tr>
+                                    <th style="border:1px solid;padding:5px;" width="5%">No.</th>
+                                    <th style="border:1px solid;padding:5px;" width="25%">Kriteria</th>
+                                    <th style="border:1px solid;padding:5px;">Indikator Penilaian</th>
+                                    <th style="border:1px solid;padding:5px;" width="10%">Bobot</th>
+                                    <th style="border:1px solid;padding:5px;" width="10%">Nilai</th>
+                                </tr>
+                            </thead>
 
-                            </p>
+                            <tbody>
+                                <?php foreach ($kelompok['kriteria'] as $kriteria): ?>
 
-                        </td>
-
-
-
-                        <table width="100%" style="border: 0" class="table-center">
-
-                            <tr>
-
-                                <td class="text-center">
-
-                                    <h4>PENILAIAN SIDANG PROYEK AKHIR</h4>
-
-                                </td>
-
-                            </tr>
-
-
-
-                            <tr>
-
-                                <table width="100%" style="border: 0">
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Nama Mahasiswa</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['mahasiswa']['nama'] ?>
+                                    <tr>
+                                        <td style="border:1px solid;padding:5px;text-align:center;">
+                                            <?= $nomor++ ?>
                                         </td>
 
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>NPM</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['mahasiswa']['npm'] ?>
+                                        <td style="border:1px solid;padding:5px;">
+                                            <strong>
+                                                <?= esc($kriteria['kode_kriteria'] ?? '') ?>
+                                            </strong>
+                                            <br>
+                                            <?= esc($kriteria['nama_kriteria']) ?>
                                         </td>
 
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Program Studi</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['prodi']['nama'] ?> Program Sarjana
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Judul Proyek</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['lastSkripsi']['judul'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                </table>
-
-                            </tr>
-
-
-                            <tr>
-
-                                <td>
-
-                                    <p style="margin-bottom: 0"><STRONG>Pembimbing Ilmu</STRONG></p>
-
-                                    <table width="100%" style="border: 1px solid; border-collapse: collapse; font-size: .7em;"
-                                        cellpadding="2" class="table-center">
-
-                                        <tr>
-
-                                            <th style="border: 1px solid;">CAKUPAN</th>
-
-                                            <th style="border: 1px solid;">BOBOT</th>
-
-                                            <th style="border: 1px solid;" colspan="12">INDIKATOR</th>
-
-                                            <th style="border: 1px solid;">NILAI</th>
-
-
-                                        </tr>
-
-                                        <?php $arrNilai = $aba['nilaiPembimbingIlmu'] ?>
-                                        <?php foreach ($aba['rubrikPembimbingIlmu'] as $rp): ?>
-                                                <tr width="100%">
-
-                                                    <td style="border: 1px solid;">
-                                                        <?= $rp['deskripsi'] ?>
-                                                    </td>
-
-                                                    <td class="text-center" style="border: 1px solid;">
-                                                        <?= $rp['bobot'] ?>%
-                                                    </td>
-
-                                                    <?php $arrIndikator = explode(";", $rp['indikator']); ?>
-                                                    <?php foreach ($arrIndikator as $b): ?>
-                                                            <td style="border: 1px solid;" colspan="<?= 12 / count($arrIndikator) ?>">
-                                                                <p class="text-center">
-                                                                    <?= explode("~", $b)[0] ?>
-                                                                </p>
-                                                                <p class="text-center">
-                                                                    <?= explode("~", $b)[1] ?>
-                                                                </p>
-                                                            </td>
-                                                    <?php endforeach; ?>
-
-                                                    <td class="text-center" style="border: 1px solid;">
-                                                        <?php $indexNilai = array_search($rp['urutan'], array_column($arrNilai, 'id_rubrik')) ?>
-                                                        <?= $indexNilai >= 0 && $indexNilai !== false ? $arrNilai[$indexNilai]['nilai'] : "-" ?>
-                                                    </td>
-
-                                                </tr>
-                                        <?php endforeach; ?>
-
-                                        <tr>
-                                            <td class="text-center" colspan="14" style="border: 1px solid; font-size: 1rem;">
-                                                <strong>Total<Strong></td>
-                                            <td class="text-center" style="border: 1px solid; font-size: 1rem;"><strong>
-                                                    <?= $aba['nilaiAkhir']['total_pembimbing_ilmu'] ?>
-                                                </strong></td>
-                                        </tr>
-                                    </table>
-
-                                </td>
-
-                            </tr>
-
-
-                            <br><br>
-
-                            <tr>
-                                <td>
-                                    <table width="100%" class="table-center">
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%" class="text-center">Pembimbing Ilmu</td>
-                                        </tr>
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%"><br><br><br><br></td>
-                                        </tr>
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%" class="text-center"><strong>(<?= $aba['pembimbingIlmu'][0]['nama_dosen'] ?>)
-                                                </strong></td>
-                                        </tr>
-
-                                    </table>
-                                </td>
-                            </tr>
-
-                        </table>
-
-
-
-
-
-                    </div>
-
-                    <div class="new-page"></div>
-
-
-
-                    <div>
-
-                        <td height="165" colspan="3" class="text-center">
-
-                            <p class="panel-heading">
-
-                                <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
-
-                            </p>
-
-                        </td>
-
-
-
-                        <table width="100%" style="border: 0" class="table-center">
-
-                            <tr>
-
-                                <td class="text-center">
-
-                                    <h4>PENILAIAN SIDANG PROYEK AKHIR</h4>
-
-                                </td>
-
-                            </tr>
-
-
-
-                            <tr>
-
-                                <table width="100%" style="border: 0">
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Nama Mahasiswa</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['mahasiswa']['nama'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>NPM</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['mahasiswa']['npm'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Program Studi</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['prodi']['nama'] ?> Program Sarjana
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Judul Proyek</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['lastSkripsi']['judul'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                </table>
-
-                            </tr>
-
-
-                            <tr>
-
-                                <td>
-
-                                    <p style="margin-bottom: 0"><STRONG>Pembimbing Agama</STRONG></p>
-
-                                    <table width="100%" style="border: 1px solid; border-collapse: collapse; font-size: .7em;"
-                                        cellpadding="2" class="table-center">
-
-                                        <tr>
-
-                                            <th style="border: 1px solid;">CAKUPAN</th>
-
-                                            <th style="border: 1px solid;">BOBOT</th>
-
-                                            <th style="border: 1px solid;" colspan="12">INDIKATOR</th>
-
-                                            <th style="border: 1px solid;">NILAI</th>
-
-
-                                        </tr>
-
-                                        <?php $arrNilai = $aba['nilaiPembimbingAgama'] ?>
-                                        <?php foreach ($aba['rubrikPembimbingAgama'] as $rp): ?>
-                                                <tr width="100%">
-
-                                                    <td style="border: 1px solid;">
-                                                        <?= $rp['deskripsi'] ?>
-                                                    </td>
-
-                                                    <td class="text-center" style="border: 1px solid;">
-                                                        <?= $rp['bobot'] ?>%
-                                                    </td>
-
-                                                    <?php $arrIndikator = explode(";", $rp['indikator']); ?>
-                                                    <?php foreach ($arrIndikator as $b): ?>
-                                                            <td style="border: 1px solid;" colspan="<?= 12 / count($arrIndikator) ?>">
-                                                                <p class="text-center">
-                                                                    <?= explode("~", $b)[0] ?>
-                                                                </p>
-                                                                <p class="text-center">
-                                                                    <?= explode("~", $b)[1] ?>
-                                                                </p>
-                                                            </td>
-                                                    <?php endforeach; ?>
-
-                                                    <td class="text-center" style="border: 1px solid;">
-                                                        <?php $indexNilai = array_search($rp['urutan'], array_column($arrNilai, 'id_rubrik')) ?>
-                                                        <?= $indexNilai >= 0 && $indexNilai !== false ? $arrNilai[$indexNilai]['nilai'] : "-" ?>
-                                                    </td>
-
-                                                </tr>
-                                        <?php endforeach; ?>
-
-                                        <tr>
-                                            <td class="text-center" colspan="14" style="border: 1px solid; font-size: 1rem;">
-                                                <strong>Total<Strong></td>
-                                            <td class="text-center" style="border: 1px solid; font-size: 1rem;"><strong>
-                                                    <?= $aba['nilaiAkhir']['total_pembimbing_agama'] ?>
-                                                </strong></td>
-                                        </tr>
-                                    </table>
-
-                                </td>
-
-                            </tr>
-
-
-                            <br><br>
-
-                            <tr>
-                                <td>
-                                    <table width="100%" class="table-center">
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%" class="text-center">Pembimbing Agama</td>
-                                        </tr>
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%"><br><br><br><br></td>
-                                        </tr>
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%" class="text-center"><strong>(<?= $aba['pembimbingAgama'][0]['nama_dosen'] ?>)
-                                                </strong></td>
-                                        </tr>
-
-                                    </table>
-                                </td>
-                            </tr>
-
-                        </table>
-
-
-
-
-
-                    </div>
-
-                    <div class="new-page"></div>
-
-
-
-                    <div>
-
-                        <td height="165" colspan="3" class="text-center">
-
-                            <p class="panel-heading">
-
-                                <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
-
-                            </p>
-
-                        </td>
-
-
-
-                        <table width="100%" style="border: 0" class="table-center">
-
-                            <tr>
-
-                                <td class="text-center">
-
-                                    <h4>PENILAIAN SIDANG PROYEK AKHIR</h4>
-
-                                </td>
-
-                            </tr>
-
-
-
-                            <tr>
-
-                                <table width="100%" style="border: 0">
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Nama Mahasiswa</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['mahasiswa']['nama'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>NPM</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['mahasiswa']['npm'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Program Studi</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['prodi']['nama'] ?> Program Sarjana
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%"><strong>Judul Proyek</strong></td>
-
-                                        <td width="5%">:</td>
-
-                                        <td width="75%">
-                                            <?= $aba['lastSkripsi']['judul'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                </table>
-
-                            </tr>
-
-
-                            <tr>
-
-                                <td>
-
-                                    <p style="margin-bottom: 0"><STRONG>Klien</STRONG></p>
-
-                                    <table width="100%" style="border: 1px solid; border-collapse: collapse; font-size: .7em;"
-                                        cellpadding="2" class="table-center">
-
-                                        <tr>
-
-                                            <th style="border: 1px solid;">CAKUPAN</th>
-
-                                            <th style="border: 1px solid;">BOBOT</th>
-
-                                            <th style="border: 1px solid;" colspan="12">INDIKATOR</th>
-
-                                            <th style="border: 1px solid;">NILAI</th>
-
-
-                                        </tr>
-
-                                        <?php $arrNilai = $aba['nilaiKlien'] ?>
-                                        <?php foreach ($aba['rubrikKlien'] as $rp): ?>
-                                                <tr width="100%">
-
-                                                    <td style="border: 1px solid;">
-                                                        <?= $rp['deskripsi'] ?>
-                                                    </td>
-
-                                                    <td class="text-center" style="border: 1px solid;">
-                                                        <?= $rp['bobot'] ?>%
-                                                    </td>
-
-                                                    <?php $arrIndikator = explode(";", $rp['indikator']); ?>
-                                                    <?php foreach ($arrIndikator as $b): ?>
-                                                            <td style="border: 1px solid;" colspan="<?= 12 / count($arrIndikator) ?>">
-                                                                <p class="text-center">
-                                                                    <?= explode("~", $b)[0] ?>
-                                                                </p>
-                                                                <p class="text-center">
-                                                                    <?= explode("~", $b)[1] ?>
-                                                                </p>
-                                                            </td>
-                                                    <?php endforeach; ?>
-
-                                                    <td class="text-center" style="border: 1px solid;">
-                                                        <?php $indexNilai = array_search($rp['urutan'], array_column($arrNilai, 'id_rubrik')) ?>
-                                                        <?= $indexNilai >= 0 && $indexNilai !== false ? $arrNilai[$indexNilai]['nilai'] : "-" ?>
-                                                    </td>
-
-                                                </tr>
-                                        <?php endforeach; ?>
-
-                                        <tr>
-                                            <td class="text-center" colspan="14" style="border: 1px solid; font-size: 1rem;">
-                                                <strong>Total<Strong></td>
-                                            <td class="text-center" style="border: 1px solid; font-size: 1rem;"><strong>
-                                                    <?= $aba['nilaiAkhir']['total_klien'] ?>
-                                                </strong></td>
-                                        </tr>
-                                    </table>
-
-                                </td>
-
-                            </tr>
-
-
-                            <br><br>
-
-                            <tr>
-                                <td>
-                                    <table width="100%" class="table-center">
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%" class="text-center">Klien</td>
-                                        </tr>
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%"><br><br><br><br></td>
-                                        </tr>
-
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%" class="text-center"><strong>(<?= $aba['klien']['instansi'] ?>)
-                                                </strong></td>
-                                        </tr>
-
-                                    </table>
-                                </td>
-                            </tr>
-
-                        </table>
-
-
-
-
-
-                    </div>
-
-                    <div class="new-page"></div>
-
-                    <div>
-                        <td height="165" colspan="3" class="text-center">
-                            <p class="panel-heading">
-                                <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
-                            </p>
-                        </td>
-
-                        <table width="100%" style="border: 0" class="table-center">
-                            <tr>
-                                <td class="text-center">
-                                    <h4>PENILAIAN SIDANG PROYEK AKHIR</h4>
-                                </td>
-                            </tr>
-
-                            <tr>
-                                <table width="100%" style="border: 0">
-                                    <tr width="100%">
-                                        <td width="20%"><strong>Nama Mahasiswa</strong></td>
-                                        <td width="5%">:</td>
-                                        <td width="75%">
-                                            <?= $aba['mahasiswa']['nama'] ?>
-                                        </td>
-                                    </tr>
-
-                                    <tr width="100%">
-                                        <td width="20%"><strong>NPM</strong></td>
-                                        <td width="5%">:</td>
-                                        <td width="75%">
-                                            <?= $aba['mahasiswa']['npm'] ?>
-                                        </td>
-                                    </tr>
-
-                                    <tr width="100%">
-                                        <td width="20%"><strong>Program Studi</strong></td>
-                                        <td width="5%">:</td>
-                                        <td width="75%">
-                                            <?= $aba['prodi']['nama'] ?> Program Sarjana
-                                        </td>
-                                    </tr>
-
-                                    <tr width="100%">
-                                        <td width="20%"><strong>Judul Proyek</strong></td>
-                                        <td width="5%">:</td>
-                                        <td width="75%">
-                                            <?= $aba['lastSkripsi']['judul'] ?>
-                                        </td>
-                                    </tr>
-                                </table>
-                            </tr>
-
-
-                            <tr>
-                                <td>
-                                    <p style="margin-bottom: 0"></p>
-                                    <table width="100%" style="border: 1px solid; border-collapse: collapse;" cellpadding="2"
-                                        class="table-center">
-                                        <tr>
-                                            <th style="border: 1px solid;">NO</th>
-                                            <th style="border: 1px solid;">PENILAI</th>
-                                            <th style="border: 1px solid;">NILAI</th>
-                                        </tr>
-
-                                        <tr width="100%">
-                                            <td class="text-center" style="border: 1px solid;">1</td>
-                                            <td style="border: 1px solid;">Penguji Murni / Ketua Penguji</td>
-                                            <td class="text-center" style="border: 1px solid;">
-                                                <?= $aba['nilaiAkhir']['total_penguji'] ?>
-                                            </td>
-                                        </tr>
-
-                                        <tr width="100%">
-                                            <td class="text-center" style="border: 1px solid;">2</td>
-                                            <td style="border: 1px solid;">Pembimbing Ilmu / Penguji 1</td>
-                                            <td class="text-center" style="border: 1px solid;">
-                                                <?= $aba['nilaiAkhir']['total_pembimbing_ilmu'] ?>
-                                            </td>
-                                        </tr>
-
-                                        <tr width="100%">
-                                            <td class="text-center" style="border: 1px solid;">3</td>
-                                            <td style="border: 1px solid;">Pembimbing Agama / Penguji 2</td>
-                                            <td class="text-center" style="border: 1px solid;">
-                                                <?= $aba['nilaiAkhir']['total_pembimbing_agama'] ?>
-                                            </td>
-                                        </tr>
-
-                                        <tr width="100%">
-                                            <td class="text-center" style="border: 1px solid;">4</td>
-                                            <td style="border: 1px solid;">Klien</td>
-                                            <td class="text-center" style="border: 1px solid;">
-                                                <?= $aba['nilaiAkhir']['total_klien'] ?>
-                                            </td>
-                                        </tr>
-
-                                        <tr width="100%">
-                                            <td class="text-center" style="border: 1px solid;"></td>
-                                            <td style="border: 1px solid;"><strong>Total</strong></td>
-                                            <td class="text-center" style="border: 1px solid;"><strong>
-                                                    <?= $aba['nilaiAkhir']['nilai_akhir'] ?>
-                                                </strong></td>
-                                        </tr>
-
-                                        <tr width="100%">
-                                            <td class="text-center" style="border: 1px solid;"></td>
-                                            <td style="border: 1px solid;"><strong>Nilai Dengan Huruf</strong></td>
-                                            <td class="text-center" style="border: 1px solid;"><strong>
-                                                    <?= $aba['sidangSkripsi']['grade'] ?>
-                                                </strong></td>
-                                        </tr>
-
-                                    </table>
-
-                                </td>
-
-                            </tr>
-
-
-                            <br><br>
-
-                            <tr>
-                                <td>
-                                    <table width="100%" class="table-center">
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td>
-                                                <p style="margin-bottom: 0;" class="text-center">Jakarta,
-                                                    <?= $today->format("d") ?>
-                                                    <?= $bulanDict[$today->format("m")] ?>
-                                                    <?= $today->format("Y") ?>
+                                        <td style="border:1px solid;padding:5px;">
+                                            <?php foreach ($penilai['tingkat'] as $tingkat): ?>
+                                                <p style="margin:3px 0;">
+                                                    <strong>
+                                                        <?= esc($tingkat['nama_tingkat']) ?>
+                                                        (<?= esc($tingkat['skor_min']) ?>–<?= esc($tingkat['skor_max']) ?>)
+                                                    </strong>
+                                                    :
+                                                    <?= esc(
+                                                        $kriteria['deskripsi_tingkat'][$tingkat['id_tingkat']] ?? '-'
+                                                    ) ?>
                                                 </p>
-                                            </td>
-                                        </tr>
+                                            <?php endforeach; ?>
+                                        </td>
 
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%" class="text-center">Ketua Komisi Penguji</td>
-                                        </tr>
+                                        <td style="border:1px solid;padding:5px;text-align:center;">
+                                            <?= esc($kriteria['bobot_kriteria']) ?>%
+                                        </td>
 
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%"><br><br><br><br><br></td>
-                                        </tr>
+                                        <td style="border:1px solid;padding:5px;text-align:center;">
+                                            <?= is_numeric($kriteria['nilai'] ?? null)
+                                                ? number_format((float)$kriteria['nilai'], 2, ',', '.')
+                                                : '-' ?>
+                                        </td>
+                                    </tr>
 
-                                        <tr>
-                                            <td width="60%"></td>
-                                            <td width="40%" class="text-center"><strong>(<?= $aba['penguji']['nama'] ?>)
-                                                </strong></td>
-                                        </tr>
-                                    </table>
-                                </td>
-                            </tr>
-
+                                <?php endforeach; ?>
+                            </tbody>
                         </table>
-                    </div>
-            <?php elseif ($aba['lastSkripsi']['jenis'] == JENIS_SKRIPSI_REGULER): ?>
-                    <div>
 
-                    <td height="165" colspan="3" class="text-center">
+                    <?php endforeach; ?>
+
+                    <table width="100%" style="border:0; margin-top:25px;">
+                        <tr>
+                            <td width="60%"></td>
+                            <td width="40%" class="text-center">
+                                <?= esc($penilai['label']) ?>
+                                <br><br><br><br>
+                                <strong>
+                                    (<?= esc($penilai['namaPenilai'] ?? '-') ?>)
+                                </strong>
+                            </td>
+                        </tr>
+                    </table>
+
+                </div>
+
+            <?php endforeach; ?>
+        <?php elseif ($aba['lastSkripsi']['jenis'] == JENIS_SKRIPSI_REGULER): ?>
+            <div>
+
+                <td height="165" colspan="3" class="text-center">
 
                     <p class="panel-heading">
 
                         <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
 
+                    </p>
+
+                </td>
+
+
+
+                <table width="100%" style="border: 0" class="table-center">
+
+                    <tr>
+
+                        <td class="text-center">
+
+                            <h4>BERITA ACARA UJIAN SKRIPSI</h4>
+                            <p style="margin: 0; text-align: center; font-weight: bold; font-size: 14px;">
+                                NO. : <?= !empty($aba['sidangSkripsi']['nomor_berita_acara']) ? $aba['sidangSkripsi']['nomor_berita_acara'] : '..................................................' ?>
+                            </p>
+                        </td>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <td>
+
+                            <p>
+
+                                Yang bertanda tangan di bawah ini Komisi Penguji Skripsi Program Studi
+                                <?= $aba['prodi']['nama'] ?> Program Sarjana Fakultas Teknologi Informasi Universitas YARSI
+                                dengan ini menyatakan dengan sebenarnya bahwa pada:
+
+                            </p>
+
+                        </td>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <table width="80%" style="border: 0" class="table-center">
+
+                            <tr width="100%">
+
+                                <td width="20%">Hari/Tanggal</td>
+
+                                <td width="4%">:</td>
+
+                                <?php $tanggal = new DateTime($aba['sidangSkripsi']['tanggal'], new DateTimeZone('Asia/Jakarta')) ?>
+
+                                <td width="76%">
+                                    <?= $hariDict[$tanggal->format("w")] ?>,
+                                    <?= $tanggal->format('d') ?>
+                                    <?= $bulanDict[$tanggal->format("m")] ?>
+                                    <?= $tanggal->format("Y") ?>
+                                </td>
+
+                            </tr>
+
+                            <tr width="100%">
+
+                                <td width="20%">Jam</td>
+
+                                <td width="4%">:</td>
+
+                                <td width="76%">
+                                    <?= $tanggal->format('H:i') ?> WIB
+                                </td>
+
+                            </tr>
+
+                            <tr width="100%">
+
+                                <td width="20%">Bertempat di</td>
+
+                                <td width="4%">:</td>
+
+                                <td width="76%">
+                                    <?= preg_match('#^https?://#i', $aba['sidangSkripsi']['ruangan']) === 1 ? 'Link Zoom' : $aba['sidangSkripsi']['ruangan'] ?>
+                                </td>
+
+                            </tr>
+
+                        </table>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <td>
+
+                            <p>
+
+                                Telah menyelengarakan Ujian Skripsi terhadap mahasiswa:
+
+                            </p>
+
+                        </td>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <table width="80%" style="border: 0" class="table-center">
+
+                            <tr width="100%">
+
+                                <td width="20%">Nama</td>
+
+                                <td width="4%">:</td>
+
+                                <td width="76%">
+                                    <?= $aba['mahasiswa']['nama'] ?>
+                                </td>
+
+                            </tr>
+
+                            <tr width="100%">
+
+                                <td width="20%">NPM</td>
+
+                                <td width="4%">:</td>
+
+                                <td width="76%">
+                                    <?= $aba['mahasiswa']['npm'] ?>
+                                </td>
+
+                            </tr>
+
+                            <tr width="100%">
+
+                                <td width="20%">Program Studi</td>
+
+                                <td width="4%">:</td>
+
+                                <td width="76%">
+                                    <?= $aba['prodi']['nama'] ?> Program Sarjana
+                                </td>
+
+                            </tr>
+
+                        </table>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <td>
+
+                            <p>Dengan judul : <strong>“<?= $aba['lastSkripsi']['judul'] ?>”</strong></p>
+
+                        </td>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <td style="height: 150px" ;>
+
+                            <p style="display: inline-block;">
+
+                                Hasil ujian dengan kualifikasi:
+
                             </p>
 
                         </td>
 
 
 
-                        <table width="100%" style="border: 0" class="table-center">
+                        <td>
 
-                            <tr>
+                            <div class="container">
 
-                                <td class="text-center">
+                                <div class="box text-center"><strong>
+                                        <?= $aba['sidangSkripsi']['grade'] == null ? "-" : $aba['sidangSkripsi']['grade'] ?>
+                                    </strong></div>
 
-                                    <h4>BERITA ACARA UJIAN SKRIPSI</h4>
-                                    <p style="margin: 0; text-align: center; font-weight: bold; font-size: 14px;">
-                                        NO. : <?= !empty($aba['sidangSkripsi']['nomor_berita_acara']) ? $aba['sidangSkripsi']['nomor_berita_acara'] : '..................................................' ?>
-                                    </p>
+                                <div class="box text-center"><strong>
+                                        <?= number_format($aba['sidangSkripsi']['total_nilai'], 2, ".", "") ?>
+                                    </strong></div>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+
+
+                    <br><br>
+
+
+
+                    <tr>
+
+                        <td width="100%">
+
+                            <p style="margin-bottom: 0;" class="text-center">Jakarta,
+                                <?= $tanggal->format('d') ?>
+                                <?= $bulanDict[$tanggal->format("m")] ?>
+                                <?= $tanggal->format("Y") ?>
+                            </p>
+
+                        </td>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <td>
+
+                            <table width="100%" class="table-center">
+
+                                <tr>
+
+                                    <td class="text-center">Ketua Komisi Penguji</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td><br><br><br><br><br></td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td class="text-center"><strong>(<?= $aba['penguji']['nama'] ?>)
+                                        </strong></td>
+
+                                </tr>
+
+                            </table>
+
+                        </td>
+
+                    </tr>
+
+
+
+                    <br><br>
+
+
+
+                    <tr>
+
+                        <td>
+
+                            <?php $width = ($aba['pembimbingIlmu2'] == null) ? "33%" : "25%" ?>
+
+                            <table width="100%" class="table-center">
+
+                                <tr>
+
+                                    <td class="text-center" width="<?= $width ?>">Penguji Murni</td>
+
+                                    <?php if ($aba['pembimbingIlmu2'] == null): ?>
+
+                                        <td class="text-center" width="<?= $width ?>">Pembimbing Ilmu / Penguji</td>
+
+                                    <?php else: ?>
+
+                                        <td class="text-center" width="<?= $width ?>">Pembimbing Ilmu 1 / Penguji</td>
+
+                                        <td class="text-center" width="<?= $width ?>">Pembimbing Ilmu 2 / Penguji</td>
+
+                                    <?php endif; ?>
+
+                                    <td class="text-center" width="<?= $width ?>">Pembimbing Agama / Penguji</td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td><br><br><br><br><br></td>
+
+                                    <?php if ($aba['pembimbingIlmu2'] == null): ?>
+
+                                        <td width="<?= $width ?>"><br><br><br><br><br></td>
+
+                                    <?php else: ?>
+
+                                        <td width="<?= $width ?>"><br><br><br><br><br></td>
+
+                                        <td width="<?= $width ?>"><br><br><br><br><br></td>
+
+                                    <?php endif; ?>
+
+                                    <td width="<?= $width ?>"><br><br><br><br><br></td>
+
+                                </tr>
+
+                                <tr>
+
+                                    <td class="text-center" width="<?= $width ?>"><strong>(<?= $aba['penguji']['nama'] ?>)
+                                        </strong></td>
+
+                                    <?php if ($aba['pembimbingIlmu2'] == null): ?>
+
+                                        <td class="text-center" width="<?= $width ?>"><strong>(<?= $aba['pembimbingIlmu1']['nama_dosen'] ?>)
+                                            </strong></td>
+
+                                    <?php else: ?>
+
+                                        <td class="text-center" width="<?= $width ?>"><strong>(<?= $aba['pembimbingIlmu1']['nama_dosen'] ?>)
+                                            </strong></td>
+
+                                        <td class="text-center" width="<?= $width ?>"><strong>(<?= $aba['pembimbingIlmu2']['nama_dosen'] ?>)
+                                            </strong></td>
+
+                                    <?php endif; ?>
+
+                                    <td class="text-center" width="<?= $width ?>"><strong>(<?= $aba['pembimbingAgama']['nama_dosen'] ?>)
+                                        </strong></td>
+
+                                </tr>
+
+                            </table>
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+            </div>
+
+
+
+            <div class="new-page"></div>
+
+
+
+            <div>
+
+                <td height="165" colspan="3" class="text-center">
+
+                    <p class="panel-heading">
+
+                        <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
+
+                    </p>
+
+                </td>
+
+
+
+                <table width="100%" style="border: 0" class="table-center">
+
+                    <tr>
+
+                        <td class="text-center">
+
+                            <h4>PENILAIAN UJIAN SKRIPSI</h4>
+
+                        </td>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <table width="100%" style="border: 0">
+
+                            <tr width="100%">
+
+                                <td width="20%"><strong>Nama</strong></td>
+
+                                <td width="5%">:</td>
+
+                                <td width="75%">
+                                    <?= $aba['mahasiswa']['nama'] ?>
                                 </td>
 
                             </tr>
 
+                            <tr width="100%">
 
+                                <td width="20%"><strong>NPM</strong></td>
 
-                            <tr>
+                                <td width="5%">:</td>
 
-                                <td>
-
-                                    <p>
-
-                                        Yang bertanda tangan di bawah ini Komisi Penguji Skripsi Program Studi
-                                        <?= $aba['prodi']['nama'] ?> Program Sarjana Fakultas Teknologi Informasi Universitas YARSI
-                                        dengan ini menyatakan dengan sebenarnya bahwa pada:
-
-                                    </p>
-
+                                <td width="75%">
+                                    <?= $aba['mahasiswa']['npm'] ?>
                                 </td>
 
                             </tr>
 
+                            <tr width="100%">
+
+                                <td width="20%"><strong>Program Studi</strong></td>
+
+                                <td width="5%">:</td>
+
+                                <td width="75%">
+                                    <?= $aba['prodi']['nama'] ?> Program Sarjana
+                                </td>
+
+                            </tr>
+
+                        </table>
+
+                    </tr>
 
 
-                            <tr>
+                    <?php for ($i = 0; $i < 4; $i += 1): ?>
+                        <tr>
 
-                                <table width="80%" style="border: 0" class="table-center">
+                            <td>
+
+                                <p style="margin-bottom: 0"><STRONG>
+                                        <?= $i + 1 ?>.
+                                        <?= $aba['rubrikNilai'][$i * 3 + 0]['header'] ?>
+                                    </STRONG></p>
+
+                                <table width="100%" style="border: 1px solid; border-collapse: collapse" class="table-center">
+
+                                    <tr>
+
+                                        <th style="border: 1px solid;width: 5%">NO</th>
+
+                                        <th style="border: 1px solid;width: 70%">PERINCIAN ASPEK</th>
+
+                                        <th style="border: 1px solid;width: 25%">NILAI (SKALA 0...100)</th>
+
+                                    </tr>
 
                                     <tr width="100%">
 
-                                        <td width="20%">Hari/Tanggal</td>
+                                        <td class="text-center" style="border: 1px solid;">1</td>
 
-                                        <td width="4%">:</td>
+                                        <td style="border: 1px solid;">
+                                            <?= $aba['rubrikNilai'][$i * 3 + 0]['deskripsi'] ?>
+                                        </td>
 
-                                        <?php $tanggal = new DateTime($aba['sidangSkripsi']['tanggal'], new DateTimeZone('Asia/Jakarta')) ?>
+                                        <td class="text-center" style="border: 1px solid;">
+                                            <?= isset($aba['nilaiPenguji'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?>
+                                        </td>
 
-                                        <td width="76%">
-                                            <?= $hariDict[$tanggal->format("w")] ?>,
+                                    </tr>
+
+                                    <tr width="100%">
+
+                                        <td class="text-center" style="border: 1px solid;">2</td>
+
+                                        <td style="border: 1px solid;">
+                                            <?= $aba['rubrikNilai'][$i * 3 + 1]['deskripsi'] ?>
+                                        </td>
+
+                                        <td class="text-center" style="border: 1px solid;">
+                                            <?= isset($aba['nilaiPenguji'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?>
+                                        </td>
+
+                                    </tr>
+
+                                    <tr width="100%">
+
+                                        <td class="text-center" style="border: 1px solid;">3</td>
+
+                                        <td style="border: 1px solid;">
+                                            <?= $aba['rubrikNilai'][$i * 3 + 2]['deskripsi'] ?>
+                                        </td>
+
+                                        <td class="text-center" style="border: 1px solid;">
+                                            <?= isset($aba['nilaiPenguji'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?>
+                                        </td>
+
+                                    </tr>
+
+                                    <tr>
+
+                                        <td colspan="3" class="text-center">
+
+                                            <strong>NILAI: ( </strong>
+                                            <?= isset($aba['nilaiPenguji'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?> +
+                                            <?= isset($aba['nilaiPenguji'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?> +
+                                            <?= isset($aba['nilaiPenguji'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?><strong> ) X
+                                                <?= $aba['rubrikNilai'][$i * 3 + 0]['bobot'] ?>% =
+                                                <?= number_format($aba['avgNilai']['section' . ($i + 1) . '_avg_penguji'], 2, ".", "") ?>
+                                            </strong>
+
+                                        </td>
+
+                                    </tr>
+
+                                </table>
+
+                            </td>
+
+                        </tr>
+                    <?php endfor; ?>
+
+
+                    <tr style="margin: auto">
+
+                        <div style="width: 100%; margin: 15px auto 5px;" class="text-center">
+
+                            <td>
+
+                                <strong>Nilai Akhir</strong> =
+
+                            </td>
+
+
+                            <td>( <strong>
+                                    <?= number_format($aba['avgNilai']['section1_avg_penguji'], 2, ".", "") ?>
+                                </strong> + <strong>
+                                    <?= number_format($aba['avgNilai']['section2_avg_penguji'], 2, ".", "") ?>
+                                </strong> + <strong>
+                                    <?= number_format($aba['avgNilai']['section3_avg_penguji'], 2, ".", "") ?>
+                                </strong> + <strong>
+                                    <?= number_format($aba['avgNilai']['section4_avg_penguji'], 2, ".", "") ?>
+                                </strong> )
+                            </td>
+
+                            <td>
+
+                                = <strong>
+                                    <?= number_format($aba['avgNilai']['total_penguji'], 2, ".", "") ?>
+                                </strong>
+
+                            </td>
+
+                        </div>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <td>
+
+                            <div style="display: inline-block; float: left">
+
+                                <table>
+
+                                    <tr>
+                                        <td>Mahasiswa ini dinyatakan: </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td style="padding-left: 50px;"><input type="checkbox"
+                                                <?= $aba['avgNilai']['total_penguji'] >= 65 ? "checked" : "" ?>><strong>Lulus</strong></td>
+                                    </tr>
+
+                                    <tr>
+                                        <td style="padding-left: 50px;"><input type="checkbox"
+                                                <?= $aba['avgNilai']['total_penguji'] < 65 ? "checked" : "" ?>><strong>Tidak
+                                                Lulus</strong></td>
+                                    </tr>
+
+                                </table>
+
+                            </div>
+
+                        </td>
+
+
+
+                        <td>
+
+                            <div style="display: inline-block; float: right;">
+
+                                <table>
+
+                                    <tr>
+
+                                        <td class="text-center">Jakarta,
                                             <?= $tanggal->format('d') ?>
                                             <?= $bulanDict[$tanggal->format("m")] ?>
                                             <?= $tanggal->format("Y") ?>
@@ -1467,1457 +1200,929 @@ $today = new DateTime("now", new DateTimeZone('Asia/Jakarta'));
 
                                     </tr>
 
-                                    <tr width="100%">
+                                    <tr>
 
-                                        <td width="20%">Jam</td>
-
-                                        <td width="4%">:</td>
-
-                                        <td width="76%">
-                                            <?= $tanggal->format('H:i') ?> WIB
-                                        </td>
+                                        <td class="text-center">Ketua Komisi Penguji / Penguji Murni</td>
 
                                     </tr>
 
-                                    <tr width="100%">
+                                    <tr>
 
-                                        <td width="20%">Bertempat di</td>
+                                        <td><br><br><br><br><br></td>
 
-                                        <td width="4%">:</td>
+                                    </tr>
 
-                                        <td width="76%">
-                                            <?= preg_match('#^https?://#i', $aba['sidangSkripsi']['ruangan']) === 1 ? 'Link Zoom' : $aba['sidangSkripsi']['ruangan'] ?>
-                                        </td>
+                                    <tr>
+
+                                        <td class="text-center"><strong>(<?= $aba['penguji']['nama'] ?>)
+                                            </strong></td>
 
                                     </tr>
 
                                 </table>
 
-                            </tr>
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+            </div>
 
 
 
-                            <tr>
+            <div class="new-page"></div>
 
-                                <td>
 
-                                    <p>
 
-                                        Telah menyelengarakan Ujian Skripsi terhadap mahasiswa:
+            <div>
 
-                                    </p>
+                <td height="165" colspan="3" class="text-center">
 
+                    <p class="panel-heading">
+
+                        <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
+
+                    </p>
+
+                </td>
+
+
+
+                <table width="100%" style="border: 0" class="table-center">
+
+                    <tr>
+
+                        <td class="text-center">
+
+                            <h4>PENILAIAN UJIAN SKRIPSI</h4>
+
+                        </td>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <table width="100%" style="border: 0">
+
+                            <tr width="100%">
+
+                                <td width="20%"><strong>Nama</strong></td>
+
+                                <td width="5%">:</td>
+
+                                <td width="75%">
+                                    <?= $aba['mahasiswa']['nama'] ?>
                                 </td>
 
                             </tr>
 
+                            <tr width="100%">
 
+                                <td width="20%"><strong>NPM</strong></td>
 
-                            <tr>
+                                <td width="5%">:</td>
 
-                                <table width="80%" style="border: 0" class="table-center">
-
-                                    <tr width="100%">
-
-                                        <td width="20%">Nama</td>
-
-                                        <td width="4%">:</td>
-
-                                        <td width="76%">
-                                            <?= $aba['mahasiswa']['nama'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%">NPM</td>
-
-                                        <td width="4%">:</td>
-
-                                        <td width="76%">
-                                            <?= $aba['mahasiswa']['npm'] ?>
-                                        </td>
-
-                                    </tr>
-
-                                    <tr width="100%">
-
-                                        <td width="20%">Program Studi</td>
-
-                                        <td width="4%">:</td>
-
-                                        <td width="76%">
-                                            <?= $aba['prodi']['nama'] ?> Program Sarjana
-                                        </td>
-
-                                    </tr>
-
-                                </table>
-
-                            </tr>
-
-
-
-                            <tr>
-
-                                <td>
-
-                                    <p>Dengan judul : <strong>“<?= $aba['lastSkripsi']['judul'] ?>”</strong></p>
-
+                                <td width="75%">
+                                    <?= $aba['mahasiswa']['npm'] ?>
                                 </td>
 
                             </tr>
 
+                            <tr width="100%">
 
+                                <td width="20%"><strong>Program Studi</strong></td>
 
-                            <tr>
+                                <td width="5%">:</td>
 
-                                <td style="height: 150px" ;>
-
-                                    <p style="display: inline-block;">
-
-                                        Hasil ujian dengan kualifikasi:
-
-                                    </p>
-
-                                </td>
-
-
-
-                                <td>
-
-                                    <div class="container">
-
-                                        <div class="box text-center"><strong>
-                                                <?= $aba['sidangSkripsi']['grade'] == null ? "-" : $aba['sidangSkripsi']['grade'] ?>
-                                            </strong></div>
-
-                                        <div class="box text-center"><strong>
-                                                <?= number_format($aba['sidangSkripsi']['total_nilai'], 2, ".", "") ?>
-                                            </strong></div>
-
-                                    </div>
-
-                                </td>
-
-                            </tr>
-
-
-
-                            <br><br>
-
-
-
-                            <tr>
-
-                                <td width="100%">
-
-                                    <p style="margin-bottom: 0;" class="text-center">Jakarta,
-                                        <?= $tanggal->format('d') ?>
-                                        <?= $bulanDict[$tanggal->format("m")] ?>
-                                        <?= $tanggal->format("Y") ?>
-                                    </p>
-
-                                </td>
-
-                            </tr>
-
-
-
-                            <tr>
-
-                                <td>
-
-                                    <table width="100%" class="table-center">
-
-                                        <tr>
-
-                                            <td class="text-center">Ketua Komisi Penguji</td>
-
-                                        </tr>
-
-                                        <tr>
-
-                                            <td><br><br><br><br><br></td>
-
-                                        </tr>
-
-                                        <tr>
-
-                                            <td class="text-center"><strong>(<?= $aba['penguji']['nama'] ?>)
-                                                </strong></td>
-
-                                        </tr>
-
-                                    </table>
-
-                                </td>
-
-                            </tr>
-
-
-
-                            <br><br>
-
-
-
-                            <tr>
-
-                                <td>
-
-                                    <?php $width = ($aba['pembimbingIlmu2'] == null) ? "33%" : "25%" ?>
-
-                                    <table width="100%" class="table-center">
-
-                                        <tr>
-
-                                            <td class="text-center" width="<?= $width ?>">Penguji Murni</td>
-
-                                            <?php if ($aba['pembimbingIlmu2'] == null): ?>
-
-                                                        <td class="text-center" width="<?= $width ?>">Pembimbing Ilmu / Penguji</td>
-
-                                            <?php else: ?>
-
-                                                        <td class="text-center" width="<?= $width ?>">Pembimbing Ilmu 1 / Penguji</td>
-
-                                                        <td class="text-center" width="<?= $width ?>">Pembimbing Ilmu 2 / Penguji</td>
-
-                                            <?php endif; ?>
-
-                                            <td class="text-center" width="<?= $width ?>">Pembimbing Agama / Penguji</td>
-
-                                        </tr>
-
-                                        <tr>
-
-                                            <td><br><br><br><br><br></td>
-
-                                            <?php if ($aba['pembimbingIlmu2'] == null): ?>
-
-                                                        <td width="<?= $width ?>"><br><br><br><br><br></td>
-
-                                            <?php else: ?>
-
-                                                        <td width="<?= $width ?>"><br><br><br><br><br></td>
-
-                                                        <td width="<?= $width ?>"><br><br><br><br><br></td>
-
-                                            <?php endif; ?>
-
-                                            <td width="<?= $width ?>"><br><br><br><br><br></td>
-
-                                        </tr>
-
-                                        <tr>
-
-                                            <td class="text-center" width="<?= $width ?>"><strong>(<?= $aba['penguji']['nama'] ?>)
-                                                </strong></td>
-
-                                            <?php if ($aba['pembimbingIlmu2'] == null): ?>
-
-                                                <td class="text-center" width="<?= $width ?>"><strong>(<?= $aba['pembimbingIlmu1']['nama_dosen'] ?>)
-                                                    </strong></td>
-
-                                            <?php else: ?>
-
-                                                <td class="text-center" width="<?= $width ?>"><strong>(<?= $aba['pembimbingIlmu1']['nama_dosen'] ?>)
-                                                    </strong></td>
-
-                                                <td class="text-center" width="<?= $width ?>"><strong>(<?= $aba['pembimbingIlmu2']['nama_dosen'] ?>)
-                                                    </strong></td>
-
-                                            <?php endif; ?>
-
-                                            <td class="text-center" width="<?= $width ?>"><strong>(<?= $aba['pembimbingAgama']['nama_dosen'] ?>)
-                                                </strong></td>
-
-                                        </tr>
-
-                                    </table>
-
+                                <td width="75%">
+                                    <?= $aba['prodi']['nama'] ?> Program Sarjana
                                 </td>
 
                             </tr>
 
                         </table>
 
-                    </div>
+                    </tr>
 
 
 
-                        <div class="new-page"></div>
+                    <?php for ($i = 0; $i < 4; $i += 1): ?>
+                        <tr>
 
+                            <td>
 
+                                <p style="margin-bottom: 0"><STRONG>
+                                        <?= $i + 1 ?>.
+                                        <?= $aba['rubrikNilai'][$i * 3 + 0]['header'] ?>
+                                    </STRONG></p>
 
-                        <div>
+                                <table width="100%" style="border: 1px solid; border-collapse: collapse" class="table-center">
 
-                            <td height="165" colspan="3" class="text-center">
+                                    <tr>
 
-                                <p class="panel-heading">
+                                        <th style="border: 1px solid;width: 5%">NO</th>
 
-                                    <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
+                                        <th style="border: 1px solid;width: 70%">PERINCIAN ASPEK</th>
 
-                                </p>
+                                        <th style="border: 1px solid;width: 25%">NILAI (SKALA 0...100)</th>
 
-                            </td>
+                                    </tr>
 
+                                    <tr width="100%">
 
+                                        <td class="text-center" style="border: 1px solid;">1</td>
 
-                            <table width="100%" style="border: 0" class="table-center">
-
-                                <tr>
-
-                                    <td class="text-center">
-
-                                        <h4>PENILAIAN UJIAN SKRIPSI</h4>
-
-                                    </td>
-
-                                </tr>
-
-
-
-                                <tr>
-
-                                    <table width="100%" style="border: 0">
-
-                                        <tr width="100%">
-
-                                            <td width="20%"><strong>Nama</strong></td>
-
-                                            <td width="5%">:</td>
-
-                                            <td width="75%">
-                                                <?= $aba['mahasiswa']['nama'] ?>
-                                            </td>
-
-                                        </tr>
-
-                                        <tr width="100%">
-
-                                            <td width="20%"><strong>NPM</strong></td>
-
-                                            <td width="5%">:</td>
-
-                                            <td width="75%">
-                                                <?= $aba['mahasiswa']['npm'] ?>
-                                            </td>
-
-                                        </tr>
-
-                                        <tr width="100%">
-
-                                            <td width="20%"><strong>Program Studi</strong></td>
-
-                                            <td width="5%">:</td>
-
-                                            <td width="75%">
-                                                <?= $aba['prodi']['nama'] ?> Program Sarjana
-                                            </td>
-
-                                        </tr>
-
-                                    </table>
-
-                                </tr>
-
-
-                                <?php for ($i = 0; $i < 4; $i += 1): ?>
-                                            <tr>
-
-                                                <td>
-
-                                                    <p style="margin-bottom: 0"><STRONG>
-                                                            <?= $i + 1 ?>.
-                                                            <?= $aba['rubrikNilai'][$i * 3 + 0]['header'] ?>
-                                                        </STRONG></p>
-
-                                                    <table width="100%" style="border: 1px solid; border-collapse: collapse" class="table-center">
-
-                                                        <tr>
-
-                                                            <th style="border: 1px solid;width: 5%">NO</th>
-
-                                                            <th style="border: 1px solid;width: 70%">PERINCIAN ASPEK</th>
-
-                                                            <th style="border: 1px solid;width: 25%">NILAI (SKALA 0...100)</th>
-
-                                                        </tr>
-
-                                                        <tr width="100%">
-
-                                                            <td class="text-center" style="border: 1px solid;">1</td>
-
-                                                            <td style="border: 1px solid;">
-                                                                <?= $aba['rubrikNilai'][$i * 3 + 0]['deskripsi'] ?>
-                                                            </td>
-
-                                                            <td class="text-center" style="border: 1px solid;">
-                                                                <?= isset($aba['nilaiPenguji'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?>
-                                                            </td>
-
-                                                        </tr>
-
-                                                        <tr width="100%">
-
-                                                            <td class="text-center" style="border: 1px solid;">2</td>
-
-                                                            <td style="border: 1px solid;">
-                                                                <?= $aba['rubrikNilai'][$i * 3 + 1]['deskripsi'] ?>
-                                                            </td>
-
-                                                            <td class="text-center" style="border: 1px solid;">
-                                                                <?= isset($aba['nilaiPenguji'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?>
-                                                            </td>
-
-                                                        </tr>
-
-                                                        <tr width="100%">
-
-                                                            <td class="text-center" style="border: 1px solid;">3</td>
-
-                                                            <td style="border: 1px solid;">
-                                                                <?= $aba['rubrikNilai'][$i * 3 + 2]['deskripsi'] ?>
-                                                            </td>
-
-                                                            <td class="text-center" style="border: 1px solid;">
-                                                                <?= isset($aba['nilaiPenguji'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?>
-                                                            </td>
-
-                                                        </tr>
-
-                                                        <tr>
-
-                                                            <td colspan="3" class="text-center">
-
-                                                                <strong>NILAI: ( </strong>
-                                                                <?= isset($aba['nilaiPenguji'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?> +
-                                                                <?= isset($aba['nilaiPenguji'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?> +
-                                                                <?= isset($aba['nilaiPenguji'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPenguji'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?><strong> ) X
-                                                                    <?= $aba['rubrikNilai'][$i * 3 + 0]['bobot'] ?>% =
-                                                                    <?= number_format($aba['avgNilai']['section' . ($i + 1) . '_avg_penguji'], 2, ".", "") ?>
-                                                                </strong>
-
-                                                            </td>
-
-                                                        </tr>
-
-                                                    </table>
-
-                                                </td>
-
-                                            </tr>
-                                <?php endfor; ?>
-
-
-                                <tr style="margin: auto">
-
-                                    <div style="width: 100%; margin: 15px auto 5px;" class="text-center">
-
-                                        <td>
-
-                                            <strong>Nilai Akhir</strong> =
-
+                                        <td style="border: 1px solid;">
+                                            <?= $aba['rubrikNilai'][$i * 3 + 0]['deskripsi'] ?>
                                         </td>
 
-
-                                        <td>( <strong>
-                                                <?= number_format($aba['avgNilai']['section1_avg_penguji'], 2, ".", "") ?>
-                                            </strong> + <strong>
-                                                <?= number_format($aba['avgNilai']['section2_avg_penguji'], 2, ".", "") ?>
-                                            </strong> + <strong>
-                                                <?= number_format($aba['avgNilai']['section3_avg_penguji'], 2, ".", "") ?>
-                                            </strong> + <strong>
-                                                <?= number_format($aba['avgNilai']['section4_avg_penguji'], 2, ".", "") ?>
-                                            </strong> )
+                                        <td class="text-center" style="border: 1px solid;">
+                                            <?= isset($aba['nilaiPembimbing1'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?>
                                         </td>
 
-                                        <td>
+                                    </tr>
 
-                                            = <strong>
-                                                <?= number_format($aba['avgNilai']['total_penguji'], 2, ".", "") ?>
+                                    <tr width="100%">
+
+                                        <td class="text-center" style="border: 1px solid;">2</td>
+
+                                        <td style="border: 1px solid;">
+                                            <?= $aba['rubrikNilai'][$i * 3 + 1]['deskripsi'] ?>
+                                        </td>
+
+                                        <td class="text-center" style="border: 1px solid;">
+                                            <?= isset($aba['nilaiPembimbing1'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?>
+                                        </td>
+
+                                    </tr>
+
+                                    <tr width="100%">
+
+                                        <td class="text-center" style="border: 1px solid;">3</td>
+
+                                        <td style="border: 1px solid;">
+                                            <?= $aba['rubrikNilai'][$i * 3 + 2]['deskripsi'] ?>
+                                        </td>
+
+                                        <td class="text-center" style="border: 1px solid;">
+                                            <?= isset($aba['nilaiPembimbing1'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?>
+                                        </td>
+
+                                    </tr>
+
+                                    <tr>
+
+                                        <td colspan="3" class="text-center">
+
+                                            <strong>NILAI: ( </strong>
+                                            <?= isset($aba['nilaiPembimbing1'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?> +
+                                            <?= isset($aba['nilaiPembimbing1'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?> +
+                                            <?= isset($aba['nilaiPembimbing1'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?><strong>
+                                                ) X
+                                                <?= $aba['rubrikNilai'][$i * 3 + 0]['bobot'] ?>% =
+                                                <?= number_format($aba['avgNilai']['section' . ($i + 1) . '_avg_pembimbing1'], 2, ".", "") ?>
                                             </strong>
 
                                         </td>
 
-                                    </div>
+                                    </tr>
+
+                                </table>
+
+                            </td>
+
+                        </tr>
+                    <?php endfor; ?>
+
+
+
+                    <tr style="margin: auto">
+
+                        <div style="width: 100%; margin: 15px auto 5px;" class="text-center">
+
+                            <td>
+
+                                <strong>Nilai Akhir</strong> =
+
+                            </td>
+
+                            <td>( <strong>
+                                    <?= number_format($aba['avgNilai']['section1_avg_pembimbing1'], 2, ".", "") ?>
+                                </strong> + <strong>
+                                    <?= number_format($aba['avgNilai']['section2_avg_pembimbing1'], 2, ".", "") ?>
+                                </strong> + <strong>
+                                    <?= number_format($aba['avgNilai']['section3_avg_pembimbing1'], 2, ".", "") ?>
+                                </strong> + <strong>
+                                    <?= number_format($aba['avgNilai']['section4_avg_pembimbing1'], 2, ".", "") ?>
+                                </strong> )
+                            </td>
+
+                            <td>
+
+                                = <strong>
+                                    <?= number_format($aba['avgNilai']['total_pembimbing1'], 2, ".", "") ?>
+                                </strong>
+
+                            </td>
+
+                        </div>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <td>
+
+                            <div style="display: inline-block; float: left">
+
+                                <table>
+
+                                    <tr>
+                                        <td>Mahasiswa ini dinyatakan: </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td style="padding-left: 50px;"><input type="checkbox"
+                                                <?= $aba['avgNilai']['total_pembimbing1'] >= 65 ? "checked" : "" ?>><strong>Lulus</strong></td>
+                                    </tr>
+
+                                    <tr>
+                                        <td style="padding-left: 50px;"><input type="checkbox"
+                                                <?= $aba['avgNilai']['total_pembimbing1'] < 65 ? "checked" : "" ?>><strong>Tidak
+                                                Lulus</strong></td>
+                                    </tr>
+
+                                </table>
+
+                            </div>
+
+                        </td>
+
+
+
+                        <td>
+
+                            <div style="display: inline-block; float: right;">
+
+                                <table>
+
+                                    <tr>
+
+                                        <td class="text-center">Jakarta,
+                                            <?= $tanggal->format('d') ?>
+                                            <?= $bulanDict[$tanggal->format("m")] ?>
+                                            <?= $tanggal->format("Y") ?>
+                                        </td>
+
+                                    </tr>
+
+                                    <tr>
+
+                                        <?php if ($aba['pembimbingIlmu2'] == null): ?>
+
+                                            <td class="text-center">Pembimbing Ilmu / Penguji</td>
+
+                                        <?php else: ?>
+
+                                            <td class="text-center">Pembimbing Ilmu 1 / Penguji</td>
+
+                                        <?php endif; ?>
+
+                                    </tr>
+
+                                    <tr>
+
+                                        <td><br><br><br><br><br></td>
+
+                                    </tr>
+
+                                    <tr>
+
+                                        <td class="text-center"><strong>(<?= $aba['pembimbingIlmu1']['nama_dosen'] ?>)
+                                            </strong></td>
+
+                                    </tr>
+
+                                </table>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+            </div>
+
+
+
+            <div class="new-page"></div>
+
+
+
+            <?php if ($aba['pembimbingIlmu2'] != null): ?>
+
+                <div>
+
+                    <td height="165" colspan="3" class="text-center">
+
+                        <p class="panel-heading">
+
+                            <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
+
+                        </p>
+
+                    </td>
+
+
+
+                    <table width="100%" style="border: 0" class="table-center">
+
+                        <tr>
+
+                            <td class="text-center">
+
+                                <h4>PENILAIAN UJIAN SKRIPSI</h4>
+
+                            </td>
+
+                        </tr>
+
+
+
+                        <tr>
+
+                            <table width="100%" style="border: 0">
+
+                                <tr width="100%">
+
+                                    <td width="20%"><strong>Nama</strong></td>
+
+                                    <td width="5%">:</td>
+
+                                    <td width="75%">
+                                        <?= $aba['mahasiswa']['nama'] ?>
+                                    </td>
 
                                 </tr>
 
+                                <tr width="100%">
 
+                                    <td width="20%"><strong>NPM</strong></td>
 
-                                <tr>
+                                    <td width="5%">:</td>
 
-                                    <td>
-
-                                        <div style="display: inline-block; float: left">
-
-                                            <table>
-
-                                                <tr>
-                                                    <td>Mahasiswa ini dinyatakan: </td>
-                                                </tr>
-
-                                                <tr>
-                                                    <td style="padding-left: 50px;"><input type="checkbox"
-                                                            <?= $aba['avgNilai']['total_penguji'] >= 65 ? "checked" : "" ?>><strong>Lulus</strong></td>
-                                                </tr>
-
-                                                <tr>
-                                                    <td style="padding-left: 50px;"><input type="checkbox"
-                                                            <?= $aba['avgNilai']['total_penguji'] < 65 ? "checked" : "" ?>><strong>Tidak
-                                                            Lulus</strong></td>
-                                                </tr>
-
-                                            </table>
-
-                                        </div>
-
+                                    <td width="75%">
+                                        <?= $aba['mahasiswa']['npm'] ?>
                                     </td>
 
+                                </tr>
 
+                                <tr width="100%">
 
-                                    <td>
+                                    <td width="20%"><strong>Program Studi</strong></td>
 
-                                        <div style="display: inline-block; float: right;">
+                                    <td width="5%">:</td>
 
-                                            <table>
-
-                                                <tr>
-
-                                                    <td class="text-center">Jakarta,
-                                                        <?= $tanggal->format('d') ?>
-                                                        <?= $bulanDict[$tanggal->format("m")] ?>
-                                                        <?= $tanggal->format("Y") ?>
-                                                    </td>
-
-                                                </tr>
-
-                                                <tr>
-
-                                                    <td class="text-center">Ketua Komisi Penguji / Penguji Murni</td>
-
-                                                </tr>
-
-                                                <tr>
-
-                                                    <td><br><br><br><br><br></td>
-
-                                                </tr>
-
-                                                <tr>
-
-                                                    <td class="text-center"><strong>(<?= $aba['penguji']['nama'] ?>)
-                                                        </strong></td>
-
-                                                </tr>
-
-                                            </table>
-
-                                        </div>
-
+                                    <td width="75%">
+                                        <?= $aba['prodi']['nama'] ?> Program Sarjana
                                     </td>
 
                                 </tr>
 
                             </table>
 
-                        </div>
+                        </tr>
 
 
 
-                        <div class="new-page"></div>
+                        <?php for ($i = 0; $i < 4; $i += 1): ?>
+                            <tr>
+                                <td>
+                                    <p style="margin-bottom: 0"><STRONG>
+                                            <?= $i + 1 ?>.
+                                            <?= $aba['rubrikNilai'][$i * 3 + 0]['header'] ?>
+                                        </STRONG></p>
 
+                                    <table width="100%" style="border: 1px solid; border-collapse: collapse" class="table-center">
 
+                                        <tr>
 
-                        <div>
+                                            <th style="border: 1px solid;width: 5%">NO</th>
 
-                            <td height="165" colspan="3" class="text-center">
+                                            <th style="border: 1px solid;width: 70%">PERINCIAN ASPEK</th>
 
-                                <p class="panel-heading">
+                                            <th style="border: 1px solid;width: 25%">NILAI (SKALA 0...100)</th>
 
-                                    <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
-
-                                </p>
-
-                            </td>
-
-
-
-                            <table width="100%" style="border: 0" class="table-center">
-
-                                <tr>
-
-                                    <td class="text-center">
-
-                                        <h4>PENILAIAN UJIAN SKRIPSI</h4>
-
-                                    </td>
-
-                                </tr>
-
-
-
-                                <tr>
-
-                                    <table width="100%" style="border: 0">
+                                        </tr>
 
                                         <tr width="100%">
 
-                                            <td width="20%"><strong>Nama</strong></td>
+                                            <td class="text-center" style="border: 1px solid;">1</td>
 
-                                            <td width="5%">:</td>
+                                            <td style="border: 1px solid;">
+                                                <?= $aba['rubrikNilai'][$i * 3 + 0]['deskripsi'] ?>
+                                            </td>
 
-                                            <td width="75%">
-                                                <?= $aba['mahasiswa']['nama'] ?>
+                                            <td class="text-center" style="border: 1px solid;">
+                                                <?php if (!empty($aba['nilaiPembimbing2'])): ?>
+                                                    <?= isset($aba['nilaiPembimbing2'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?>
+                                                <?php else: ?>
+                                                    -
+                                                <?php endif; ?>
                                             </td>
 
                                         </tr>
 
                                         <tr width="100%">
 
-                                            <td width="20%"><strong>NPM</strong></td>
+                                            <td class="text-center" style="border: 1px solid;">2</td>
 
-                                            <td width="5%">:</td>
+                                            <td style="border: 1px solid;">
+                                                <?= $aba['rubrikNilai'][$i * 3 + 1]['deskripsi'] ?>
+                                            </td>
 
-                                            <td width="75%">
-                                                <?= $aba['mahasiswa']['npm'] ?>
+                                            <td class="text-center" style="border: 1px solid;">
+                                                <?php if (!empty($aba['nilaiPembimbing2'])): ?>
+                                                    <?= isset($aba['nilaiPembimbing2'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?>
+                                                <?php else: ?>
+                                                    -
+                                                <?php endif; ?>
                                             </td>
 
                                         </tr>
 
                                         <tr width="100%">
 
-                                            <td width="20%"><strong>Program Studi</strong></td>
+                                            <td class="text-center" style="border: 1px solid;">3</td>
 
-                                            <td width="5%">:</td>
+                                            <td style="border: 1px solid;">
+                                                <?= $aba['rubrikNilai'][$i * 3 + 2]['deskripsi'] ?>
+                                            </td>
 
-                                            <td width="75%">
-                                                <?= $aba['prodi']['nama'] ?> Program Sarjana
+                                            <td class="text-center" style="border: 1px solid;">
+                                                <?php if (!empty($aba['nilaiPembimbing2'])): ?>
+                                                    <?= isset($aba['nilaiPembimbing2'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?>
+                                                <?php else: ?>
+                                                    -
+                                                <?php endif; ?>
                                             </td>
 
                                         </tr>
 
-                                    </table>
-
-                                </tr>
-
-
-
-                                <?php for ($i = 0; $i < 4; $i += 1): ?>
-                                            <tr>
-
-                                                <td>
-
-                                                    <p style="margin-bottom: 0"><STRONG>
-                                                            <?= $i + 1 ?>.
-                                                            <?= $aba['rubrikNilai'][$i * 3 + 0]['header'] ?>
-                                                        </STRONG></p>
-
-                                                    <table width="100%" style="border: 1px solid; border-collapse: collapse" class="table-center">
-
-                                                        <tr>
-
-                                                            <th style="border: 1px solid;width: 5%">NO</th>
-
-                                                            <th style="border: 1px solid;width: 70%">PERINCIAN ASPEK</th>
-
-                                                            <th style="border: 1px solid;width: 25%">NILAI (SKALA 0...100)</th>
-
-                                                        </tr>
-
-                                                        <tr width="100%">
-
-                                                            <td class="text-center" style="border: 1px solid;">1</td>
-
-                                                            <td style="border: 1px solid;">
-                                                                <?= $aba['rubrikNilai'][$i * 3 + 0]['deskripsi'] ?>
-                                                            </td>
-
-                                                            <td class="text-center" style="border: 1px solid;">
-                                                                <?= isset($aba['nilaiPembimbing1'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?>
-                                                            </td>
-
-                                                        </tr>
-
-                                                        <tr width="100%">
-
-                                                            <td class="text-center" style="border: 1px solid;">2</td>
-
-                                                            <td style="border: 1px solid;">
-                                                                <?= $aba['rubrikNilai'][$i * 3 + 1]['deskripsi'] ?>
-                                                            </td>
-
-                                                            <td class="text-center" style="border: 1px solid;">
-                                                                <?= isset($aba['nilaiPembimbing1'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?>
-                                                            </td>
-
-                                                        </tr>
-
-                                                        <tr width="100%">
-
-                                                            <td class="text-center" style="border: 1px solid;">3</td>
-
-                                                            <td style="border: 1px solid;">
-                                                                <?= $aba['rubrikNilai'][$i * 3 + 2]['deskripsi'] ?>
-                                                            </td>
-
-                                                            <td class="text-center" style="border: 1px solid;">
-                                                                <?= isset($aba['nilaiPembimbing1'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?>
-                                                            </td>
-
-                                                        </tr>
-
-                                                        <tr>
-
-                                                            <td colspan="3" class="text-center">
-
-                                                                <strong>NILAI: ( </strong>
-                                                                <?= isset($aba['nilaiPembimbing1'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?> +
-                                                                <?= isset($aba['nilaiPembimbing1'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?> +
-                                                                <?= isset($aba['nilaiPembimbing1'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbing1'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?><strong>
-                                                                    ) X
-                                                                    <?= $aba['rubrikNilai'][$i * 3 + 0]['bobot'] ?>% =
-                                                                    <?= number_format($aba['avgNilai']['section' . ($i + 1) . '_avg_pembimbing1'], 2, ".", "") ?>
-                                                                </strong>
-
-                                                            </td>
-
-                                                        </tr>
-
-                                                    </table>
-
-                                                </td>
-
-                                            </tr>
-                                <?php endfor; ?>
-
-
-
-                                <tr style="margin: auto">
-
-                                    <div style="width: 100%; margin: 15px auto 5px;" class="text-center">
-
-                                        <td>
-
-                                            <strong>Nilai Akhir</strong> =
-
-                                        </td>
-
-                                        <td>( <strong>
-                                                <?= number_format($aba['avgNilai']['section1_avg_pembimbing1'], 2, ".", "") ?>
-                                            </strong> + <strong>
-                                                <?= number_format($aba['avgNilai']['section2_avg_pembimbing1'], 2, ".", "") ?>
-                                            </strong> + <strong>
-                                                <?= number_format($aba['avgNilai']['section3_avg_pembimbing1'], 2, ".", "") ?>
-                                            </strong> + <strong>
-                                                <?= number_format($aba['avgNilai']['section4_avg_pembimbing1'], 2, ".", "") ?>
-                                            </strong> )
-                                        </td>
-
-                                        <td>
-
-                                            = <strong>
-                                                <?= number_format($aba['avgNilai']['total_pembimbing1'], 2, ".", "") ?>
-                                            </strong>
-
-                                        </td>
-
-                                    </div>
-
-                                </tr>
-
-
-
-                                <tr>
-
-                                    <td>
-
-                                        <div style="display: inline-block; float: left">
-
-                                            <table>
-
-                                                <tr>
-                                                    <td>Mahasiswa ini dinyatakan: </td>
-                                                </tr>
-
-                                                <tr>
-                                                    <td style="padding-left: 50px;"><input type="checkbox"
-                                                            <?= $aba['avgNilai']['total_pembimbing1'] >= 65 ? "checked" : "" ?>><strong>Lulus</strong></td>
-                                                </tr>
-
-                                                <tr>
-                                                    <td style="padding-left: 50px;"><input type="checkbox"
-                                                            <?= $aba['avgNilai']['total_pembimbing1'] < 65 ? "checked" : "" ?>><strong>Tidak
-                                                            Lulus</strong></td>
-                                                </tr>
-
-                                            </table>
-
-                                        </div>
-
-                                    </td>
-
-
-
-                                    <td>
-
-                                        <div style="display: inline-block; float: right;">
-
-                                            <table>
-
-                                                <tr>
-
-                                                    <td class="text-center">Jakarta,
-                                                        <?= $tanggal->format('d') ?>
-                                                        <?= $bulanDict[$tanggal->format("m")] ?>
-                                                        <?= $tanggal->format("Y") ?>
-                                                    </td>
-
-                                                </tr>
-
-                                                <tr>
-
-                                                    <?php if ($aba['pembimbingIlmu2'] == null): ?>
-
-                                                                <td class="text-center">Pembimbing Ilmu / Penguji</td>
-
+                                        <tr>
+
+                                            <td colspan="3" class="text-center">
+
+                                                <strong>NILAI: ( </strong>
+                                                <?php if (!empty($aba['nilaiPembimbing2'])): ?>
+                                                    <?= isset($aba['nilaiPembimbing2'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?> +
+                                                    <?= isset($aba['nilaiPembimbing2'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?> +
+                                                    <?= isset($aba['nilaiPembimbing2'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?><strong>
                                                     <?php else: ?>
-
-                                                                <td class="text-center">Pembimbing Ilmu 1 / Penguji</td>
-
+                                                        -
                                                     <?php endif; ?>
+                                                    ) X
+                                                    <?= $aba['rubrikNilai'][$i * 3 + 0]['bobot'] ?>% =
+                                                    <?= number_format($aba['avgNilai']['section' . ($i + 1) . '_avg_pembimbing2'], 2, ".", "") ?>
+                                                    </strong>
 
-                                                </tr>
-
-                                                <tr>
-
-                                                    <td><br><br><br><br><br></td>
-
-                                                </tr>
-
-                                                <tr>
-
-                                                    <td class="text-center"><strong>(<?= $aba['pembimbingIlmu1']['nama_dosen'] ?>)
-                                                        </strong></td>
-
-                                                </tr>
-
-                                            </table>
-
-                                        </div>
-
-                                    </td>
-
-                                </tr>
-
-                            </table>
-
-                        </div>
-
-
-
-                        <div class="new-page"></div>
-
-
-
-                        <?php if ($aba['pembimbingIlmu2'] != null): ?>
-
-                                    <div>
-
-                                        <td height="165" colspan="3" class="text-center">
-
-                                            <p class="panel-heading">
-
-                                                <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
-
-                                            </p>
-
-                                        </td>
-
-
-
-                                        <table width="100%" style="border: 0" class="table-center">
-
-                                            <tr>
-
-                                                <td class="text-center">
-
-                                                    <h4>PENILAIAN UJIAN SKRIPSI</h4>
-
-                                                </td>
-
-                                            </tr>
-
-
-
-                                            <tr>
-
-                                                <table width="100%" style="border: 0">
-
-                                                    <tr width="100%">
-
-                                                        <td width="20%"><strong>Nama</strong></td>
-
-                                                        <td width="5%">:</td>
-
-                                                        <td width="75%">
-                                                            <?= $aba['mahasiswa']['nama'] ?>
-                                                        </td>
-
-                                                    </tr>
-
-                                                    <tr width="100%">
-
-                                                        <td width="20%"><strong>NPM</strong></td>
-
-                                                        <td width="5%">:</td>
-
-                                                        <td width="75%">
-                                                            <?= $aba['mahasiswa']['npm'] ?>
-                                                        </td>
-
-                                                    </tr>
-
-                                                    <tr width="100%">
-
-                                                        <td width="20%"><strong>Program Studi</strong></td>
-
-                                                        <td width="5%">:</td>
-
-                                                        <td width="75%">
-                                                            <?= $aba['prodi']['nama'] ?> Program Sarjana
-                                                        </td>
-
-                                                    </tr>
-
-                                                </table>
-
-                                            </tr>
-
-
-
-                                            <?php for ($i = 0; $i < 4; $i += 1): ?>
-                                                        <tr>
-                                                            <td>
-                                                                <p style="margin-bottom: 0"><STRONG>
-                                                                        <?= $i + 1 ?>.
-                                                                        <?= $aba['rubrikNilai'][$i * 3 + 0]['header'] ?>
-                                                                    </STRONG></p>
-
-                                                                <table width="100%" style="border: 1px solid; border-collapse: collapse" class="table-center">
-
-                                                                    <tr>
-
-                                                                        <th style="border: 1px solid;width: 5%">NO</th>
-
-                                                                        <th style="border: 1px solid;width: 70%">PERINCIAN ASPEK</th>
-
-                                                                        <th style="border: 1px solid;width: 25%">NILAI (SKALA 0...100)</th>
-
-                                                                    </tr>
-
-                                                                    <tr width="100%">
-
-                                                                        <td class="text-center" style="border: 1px solid;">1</td>
-
-                                                                        <td style="border: 1px solid;">
-                                                                            <?= $aba['rubrikNilai'][$i * 3 + 0]['deskripsi'] ?>
-                                                                        </td>
-
-                                                                        <td class="text-center" style="border: 1px solid;">
-                                                                            <?php if (!empty($aba['nilaiPembimbing2'])): ?>
-                                                                                <?= isset($aba['nilaiPembimbing2'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?>
-                                                                            <?php else: ?>
-                                                                                -
-                                                                            <?php endif; ?>
-                                                                        </td>
-
-                                                                    </tr>
-
-                                                                    <tr width="100%">
-
-                                                                        <td class="text-center" style="border: 1px solid;">2</td>
-
-                                                                        <td style="border: 1px solid;">
-                                                                            <?= $aba['rubrikNilai'][$i * 3 + 1]['deskripsi'] ?>
-                                                                        </td>
-
-                                                                        <td class="text-center" style="border: 1px solid;">
-                                                                            <?php if (!empty($aba['nilaiPembimbing2'])): ?>
-                                                                                <?= isset($aba['nilaiPembimbing2'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?>
-                                                                            <?php else: ?>
-                                                                                -
-                                                                            <?php endif; ?>
-                                                                        </td>
-
-                                                                    </tr>
-
-                                                                    <tr width="100%">
-
-                                                                        <td class="text-center" style="border: 1px solid;">3</td>
-
-                                                                        <td style="border: 1px solid;">
-                                                                            <?= $aba['rubrikNilai'][$i * 3 + 2]['deskripsi'] ?>
-                                                                        </td>
-
-                                                                        <td class="text-center" style="border: 1px solid;">
-                                                                            <?php if (!empty($aba['nilaiPembimbing2'])): ?>
-                                                                                <?= isset($aba['nilaiPembimbing2'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?>
-                                                                            <?php else: ?>
-                                                                                -
-                                                                            <?php endif; ?>
-                                                                        </td>
-
-                                                                    </tr>
-
-                                                                    <tr>
-
-                                                                        <td colspan="3" class="text-center">
-
-                                                                            <strong>NILAI: ( </strong>
-                                                                                <?php if (!empty($aba['nilaiPembimbing2'])): ?>
-                                                                                    <?= isset($aba['nilaiPembimbing2'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?> +
-                                                                                    <?= isset($aba['nilaiPembimbing2'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?> +
-                                                                                    <?= isset($aba['nilaiPembimbing2'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbing2'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?><strong>
-                                                                                <?php else: ?>
-                                                                                    -
-                                                                                <?php endif; ?>
-                                                                                ) X
-                                                                                <?= $aba['rubrikNilai'][$i * 3 + 0]['bobot'] ?>% =
-                                                                                <?= number_format($aba['avgNilai']['section' . ($i + 1) . '_avg_pembimbing2'], 2, ".", "") ?>
-                                                                            </strong>
-
-                                                                        </td>
-
-                                                                    </tr>
-
-                                                                </table>
-
-                                                            </td>
-
-                                                        </tr>
-                                            <?php endfor; ?>
-
-
-
-                                            <tr style="margin: auto">
-
-                                                <div style="width: 100%; margin: 15px auto 5px;" class="text-center">
-
-                                                    <td>
-
-                                                        <strong>Nilai Akhir</strong> =
-
-                                                    </td>
-
-                                                    <td>( <strong>
-                                                            <?= number_format($aba['avgNilai']['section1_avg_pembimbing2'], 2, ".", "") ?>
-                                                        </strong> + <strong>
-                                                            <?= number_format($aba['avgNilai']['section2_avg_pembimbing2'], 2, ".", "") ?>
-                                                        </strong> + <strong>
-                                                            <?= number_format($aba['avgNilai']['section3_avg_pembimbing2'], 2, ".", "") ?>
-                                                        </strong> + <strong>
-                                                            <?= number_format($aba['avgNilai']['section4_avg_pembimbing2'], 2, ".", "") ?>
-                                                        </strong> )
-
-                                                    </td>
-
-                                                    <td>
-
-                                                        = <strong>
-                                                            <?= number_format($aba['avgNilai']['total_pembimbing2'], 2, ".", "") ?>
-                                                        </strong>
-
-                                                    </td>
-
-                                                </div>
-
-                                            </tr>
-
-
-
-                                            <tr>
-
-                                                <td>
-
-                                                    <div style="display: inline-block; float: left">
-
-                                                        <table>
-
-                                                            <tr>
-                                                                <td>Mahasiswa ini dinyatakan: </td>
-                                                            </tr>
-
-                                                            <tr>
-                                                                <td style="padding-left: 50px;"><input type="checkbox"
-                                                                        <?= $aba['avgNilai']['total_pembimbing2'] >= 65 ? "checked" : "" ?>><strong>Lulus</strong></td>
-                                                            </tr>
-
-                                                            <tr>
-                                                                <td style="padding-left: 50px;"><input type="checkbox"
-                                                                        <?= $aba['avgNilai']['total_pembimbing2'] < 65 ? "checked" : "" ?>><strong>Tidak
-                                                                        Lulus</strong></td>
-                                                            </tr>
-
-                                                        </table>
-
-
-                                                    </div>
-
-                                                </td>
-
-
-
-                                                <td>
-
-                                                    <div style="display: inline-block; float: right;">
-
-                                                        <table>
-
-                                                            <tr>
-
-                                                                <td class="text-center">Jakarta,
-                                                                    <?= $tanggal->format('d') ?>
-                                                                    <?= $bulanDict[$tanggal->format("m")] ?>
-                                                                    <?= $tanggal->format("Y") ?>
-                                                                </td>
-
-                                                            </tr>
-
-                                                            <tr>
-
-                                                                <td class="text-center">Pembimbing Ilmu 2 / Penguji</td>
-
-                                                            </tr>
-
-                                                            <tr>
-
-                                                                <td><br><br><br><br><br></td>
-
-                                                            </tr>
-
-                                                            <tr>
-
-                                                                <td class="text-center"><strong>(<?= $aba['pembimbingIlmu2']['nama_dosen'] ?>)
-                                                                    </strong></td>
-
-                                                            </tr>
-
-                                                        </table>
-
-                                                    </div>
-
-                                                </td>
-
-                                            </tr>
-
-                                        </table>
-
-                                    </div>
-
-
-
-                                    <div class="new-page"></div>
-
-
-
-                        <?php endif; ?>
-
-
-
-
-
-                        <div>
-
-                            <td height="165" colspan="3" class="text-center">
-
-                                <p class="panel-heading">
-
-                                    <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
-
-                                </p>
-
-                            </td>
-
-
-
-                            <table width="100%" style="border: 0" class="table-center">
-
-                                <tr>
-
-                                    <td class="text-center">
-
-                                        <h4>PENILAIAN UJIAN SKRIPSI</h4>
-
-                                    </td>
-
-                                </tr>
-
-
-
-                                <tr>
-
-                                    <table width="100%" style="border: 0">
-
-                                        <tr width="100%">
-
-                                            <td width="20%"><strong>Nama</strong></td>
-
-                                            <td width="5%">:</td>
-
-                                            <td width="75%">
-                                                <?= $aba['mahasiswa']['nama'] ?>
-                                            </td>
-
-                                        </tr>
-
-                                        <tr width="100%">
-
-                                            <td width="20%"><strong>NPM</strong></td>
-
-                                            <td width="5%">:</td>
-
-                                            <td width="75%">
-                                                <?= $aba['mahasiswa']['npm'] ?>
-                                            </td>
-
-                                        </tr>
-
-                                        <tr width="100%">
-
-                                            <td width="20%"><strong>Program Studi</strong></td>
-
-                                            <td width="5%">:</td>
-
-                                            <td width="75%">
-                                                <?= $aba['prodi']['nama'] ?> Program Sarjana
                                             </td>
 
                                         </tr>
 
                                     </table>
 
-                                </tr>
+                                </td>
+
+                            </tr>
+                        <?php endfor; ?>
 
 
 
-                                <?php for ($i = 0; $i < 4; $i += 1): ?>
-                                            <tr>
-                                                <td>
-                                                    <p style="margin-bottom: 0"><STRONG>
-                                                            <?= $i + 1 ?>.
-                                                            <?= $aba['rubrikNilai'][$i * 3 + 0]['header'] ?>
-                                                        </STRONG></p>
+                        <tr style="margin: auto">
 
-                                                    <table width="100%" style="border: 1px solid; border-collapse: collapse" class="table-center">
+                            <div style="width: 100%; margin: 15px auto 5px;" class="text-center">
 
-                                                        <tr>
+                                <td>
 
-                                                            <th style="border: 1px solid;width: 5%">NO</th>
+                                    <strong>Nilai Akhir</strong> =
 
-                                                            <th style="border: 1px solid;width: 70%">PERINCIAN ASPEK</th>
+                                </td>
 
-                                                            <th style="border: 1px solid;width: 25%">NILAI (SKALA 0...100)</th>
+                                <td>( <strong>
+                                        <?= number_format($aba['avgNilai']['section1_avg_pembimbing2'], 2, ".", "") ?>
+                                    </strong> + <strong>
+                                        <?= number_format($aba['avgNilai']['section2_avg_pembimbing2'], 2, ".", "") ?>
+                                    </strong> + <strong>
+                                        <?= number_format($aba['avgNilai']['section3_avg_pembimbing2'], 2, ".", "") ?>
+                                    </strong> + <strong>
+                                        <?= number_format($aba['avgNilai']['section4_avg_pembimbing2'], 2, ".", "") ?>
+                                    </strong> )
 
-                                                        </tr>
+                                </td>
 
-                                                        <tr width="100%">
+                                <td>
 
-                                                            <td class="text-center" style="border: 1px solid;">1</td>
+                                    = <strong>
+                                        <?= number_format($aba['avgNilai']['total_pembimbing2'], 2, ".", "") ?>
+                                    </strong>
 
-                                                            <td style="border: 1px solid;">
-                                                                <?= $aba['rubrikNilai'][$i * 3 + 0]['deskripsi'] ?>
-                                                            </td>
+                                </td>
 
+                            </div>
 
-
-                                                            <td class="text-center" style="border: 1px solid;">
-                                                                <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?>
-                                                            </td>
-
-                                                        </tr>
-
-                                                        <tr width="100%">
-
-                                                            <td class="text-center" style="border: 1px solid;">2</td>
-
-                                                            <td style="border: 1px solid;">
-                                                                <?= $aba['rubrikNilai'][$i * 3 + 1]['deskripsi'] ?>
-                                                            </td>
+                        </tr>
 
 
 
-                                                            <td class="text-center" style="border: 1px solid;">
-                                                                <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?>
-                                                            </td>
+                        <tr>
 
-                                                        </tr>
+                            <td>
 
-                                                        <tr width="100%">
+                                <div style="display: inline-block; float: left">
 
-                                                            <td class="text-center" style="border: 1px solid;">3</td>
+                                    <table>
 
-                                                            <td style="border: 1px solid;">
-                                                                <?= $aba['rubrikNilai'][$i * 3 + 2]['deskripsi'] ?>
-                                                            </td>
+                                        <tr>
+                                            <td>Mahasiswa ini dinyatakan: </td>
+                                        </tr>
 
-                                                            <td class="text-center" style="border: 1px solid;">
-                                                                <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?>
-                                                            </td>
+                                        <tr>
+                                            <td style="padding-left: 50px;"><input type="checkbox"
+                                                    <?= $aba['avgNilai']['total_pembimbing2'] >= 65 ? "checked" : "" ?>><strong>Lulus</strong></td>
+                                        </tr>
 
-                                                        </tr>
+                                        <tr>
+                                            <td style="padding-left: 50px;"><input type="checkbox"
+                                                    <?= $aba['avgNilai']['total_pembimbing2'] < 65 ? "checked" : "" ?>><strong>Tidak
+                                                    Lulus</strong></td>
+                                        </tr>
 
-                                                        <tr>
+                                    </table>
 
-                                                            <td colspan="3" class="text-center">
 
-                                                                <strong>NILAI: ( </strong>
-                                                                <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?> +
-                                                                <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?> +
-                                                                <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?><strong>
-                                                                    ) X
-                                                                    <?= $aba['rubrikNilai'][$i * 3 + 0]['bobot'] ?>% =
-                                                                    <?= number_format($aba['avgNilai']['section' . ($i + 1) . '_avg_pembimbing_agama'], 2, ".", "") ?>
-                                                                </strong>
+                                </div>
 
-                                                            </td>
-
-                                                        </tr>
-
-                                                    </table>
-
-                                                </td>
-
-                                            </tr>
-                                <?php endfor; ?>
+                            </td>
 
 
 
-                                <tr style="margin: auto">
+                            <td>
 
-                                    <div style="width: 100%; margin: 15px auto 5px;" class="text-center">
+                                <div style="display: inline-block; float: right;">
 
-                                        <td>
+                                    <table>
 
-                                            <strong>Nilai Akhir</strong> =
+                                        <tr>
 
+                                            <td class="text-center">Jakarta,
+                                                <?= $tanggal->format('d') ?>
+                                                <?= $bulanDict[$tanggal->format("m")] ?>
+                                                <?= $tanggal->format("Y") ?>
+                                            </td>
+
+                                        </tr>
+
+                                        <tr>
+
+                                            <td class="text-center">Pembimbing Ilmu 2 / Penguji</td>
+
+                                        </tr>
+
+                                        <tr>
+
+                                            <td><br><br><br><br><br></td>
+
+                                        </tr>
+
+                                        <tr>
+
+                                            <td class="text-center"><strong>(<?= $aba['pembimbingIlmu2']['nama_dosen'] ?>)
+                                                </strong></td>
+
+                                        </tr>
+
+                                    </table>
+
+                                </div>
+
+                            </td>
+
+                        </tr>
+
+                    </table>
+
+                </div>
+
+
+
+                <div class="new-page"></div>
+
+
+
+            <?php endif; ?>
+
+
+
+
+
+            <div>
+
+                <td height="165" colspan="3" class="text-center">
+
+                    <p class="panel-heading">
+
+                        <img src="<?= base_url("assets/img/fti.jpg") ?>" width="157" height="62" align="absmiddle">
+
+                    </p>
+
+                </td>
+
+
+
+                <table width="100%" style="border: 0" class="table-center">
+
+                    <tr>
+
+                        <td class="text-center">
+
+                            <h4>PENILAIAN UJIAN SKRIPSI</h4>
+
+                        </td>
+
+                    </tr>
+
+
+
+                    <tr>
+
+                        <table width="100%" style="border: 0">
+
+                            <tr width="100%">
+
+                                <td width="20%"><strong>Nama</strong></td>
+
+                                <td width="5%">:</td>
+
+                                <td width="75%">
+                                    <?= $aba['mahasiswa']['nama'] ?>
+                                </td>
+
+                            </tr>
+
+                            <tr width="100%">
+
+                                <td width="20%"><strong>NPM</strong></td>
+
+                                <td width="5%">:</td>
+
+                                <td width="75%">
+                                    <?= $aba['mahasiswa']['npm'] ?>
+                                </td>
+
+                            </tr>
+
+                            <tr width="100%">
+
+                                <td width="20%"><strong>Program Studi</strong></td>
+
+                                <td width="5%">:</td>
+
+                                <td width="75%">
+                                    <?= $aba['prodi']['nama'] ?> Program Sarjana
+                                </td>
+
+                            </tr>
+
+                        </table>
+
+                    </tr>
+
+
+
+                    <?php for ($i = 0; $i < 4; $i += 1): ?>
+                        <tr>
+                            <td>
+                                <p style="margin-bottom: 0"><STRONG>
+                                        <?= $i + 1 ?>.
+                                        <?= $aba['rubrikNilai'][$i * 3 + 0]['header'] ?>
+                                    </STRONG></p>
+
+                                <table width="100%" style="border: 1px solid; border-collapse: collapse" class="table-center">
+
+                                    <tr>
+
+                                        <th style="border: 1px solid;width: 5%">NO</th>
+
+                                        <th style="border: 1px solid;width: 70%">PERINCIAN ASPEK</th>
+
+                                        <th style="border: 1px solid;width: 25%">NILAI (SKALA 0...100)</th>
+
+                                    </tr>
+
+                                    <tr width="100%">
+
+                                        <td class="text-center" style="border: 1px solid;">1</td>
+
+                                        <td style="border: 1px solid;">
+                                            <?= $aba['rubrikNilai'][$i * 3 + 0]['deskripsi'] ?>
                                         </td>
 
-                                        <td>
-                                            ( <strong>
-                                                <?= number_format($aba['avgNilai']['section1_avg_pembimbing_agama'], 2, ".", "") ?>
-                                            </strong> + <strong>
-                                                <?= number_format($aba['avgNilai']['section2_avg_pembimbing_agama'], 2, ".", "") ?>
-                                            </strong> + <strong>
-                                                <?= number_format($aba['avgNilai']['section3_avg_pembimbing_agama'], 2, ".", "") ?>
-                                            </strong> + <strong>
-                                                <?= number_format($aba['avgNilai']['section4_avg_pembimbing_agama'], 2, ".", "") ?>
-                                            </strong> )
+
+
+                                        <td class="text-center" style="border: 1px solid;">
+                                            <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?>
                                         </td>
 
-                                        <td>
+                                    </tr>
 
-                                            = <strong>
-                                                <?= number_format($aba['avgNilai']['total_pembimbing_agama'], 2, ".", "") ?>
+                                    <tr width="100%">
+
+                                        <td class="text-center" style="border: 1px solid;">2</td>
+
+                                        <td style="border: 1px solid;">
+                                            <?= $aba['rubrikNilai'][$i * 3 + 1]['deskripsi'] ?>
+                                        </td>
+
+
+
+                                        <td class="text-center" style="border: 1px solid;">
+                                            <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?>
+                                        </td>
+
+                                    </tr>
+
+                                    <tr width="100%">
+
+                                        <td class="text-center" style="border: 1px solid;">3</td>
+
+                                        <td style="border: 1px solid;">
+                                            <?= $aba['rubrikNilai'][$i * 3 + 2]['deskripsi'] ?>
+                                        </td>
+
+                                        <td class="text-center" style="border: 1px solid;">
+                                            <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?>
+                                        </td>
+
+                                    </tr>
+
+                                    <tr>
+
+                                        <td colspan="3" class="text-center">
+
+                                            <strong>NILAI: ( </strong>
+                                            <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 0]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 0]['nilai'], 2, ".", "") : "0.00" ?> +
+                                            <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 1]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 1]['nilai'], 2, ".", "") : "0.00" ?> +
+                                            <?= isset($aba['nilaiPembimbingAgama'][$i * 3 + 2]['nilai']) ? number_format($aba['nilaiPembimbingAgama'][$i * 3 + 2]['nilai'], 2, ".", "") : "0.00" ?><strong>
+                                                ) X
+                                                <?= $aba['rubrikNilai'][$i * 3 + 0]['bobot'] ?>% =
+                                                <?= number_format($aba['avgNilai']['section' . ($i + 1) . '_avg_pembimbing_agama'], 2, ".", "") ?>
                                             </strong>
 
                                         </td>
 
-                                    </div>
+                                    </tr>
 
-                                </tr>
+                                </table>
 
+                            </td>
 
-
-                                <tr>
-
-                                    <td>
-
-                                        <div style="display: inline-block; float: left">
-
-                                            <table>
-
-                                                <tr>
-                                                    <td>Mahasiswa ini dinyatakan: </td>
-                                                </tr>
-
-                                                <tr>
-                                                    <td style="padding-left: 50px;"><input type="checkbox"
-                                                            <?= $aba['avgNilai']['total_pembimbing_agama'] >= 65 ? "checked" : "" ?>><strong>Lulus</strong></td>
-                                                </tr>
-
-                                                <tr>
-                                                    <td style="padding-left: 50px;"><input type="checkbox"
-                                                            <?= $aba['avgNilai']['total_pembimbing_agama'] < 65 ? "checked" : "" ?>><strong>Tidak
-                                                            Lulus</strong></td>
-                                                </tr>
-
-                                            </table>
-
-                                        </div>
-
-                                    </td>
+                        </tr>
+                    <?php endfor; ?>
 
 
 
-                                    <td>
+                    <tr style="margin: auto">
 
-                                        <div style="display: inline-block; float: right;">
+                        <div style="width: 100%; margin: 15px auto 5px;" class="text-center">
 
-                                            <table>
+                            <td>
 
-                                                <tr>
+                                <strong>Nilai Akhir</strong> =
 
-                                                    <td class="text-center">Jakarta,
-                                                        <?= $tanggal->format('d') ?>
-                                                        <?= $bulanDict[$tanggal->format("m")] ?>
-                                                        <?= $tanggal->format("Y") ?>
-                                                    </td>
+                            </td>
 
-                                                </tr>
+                            <td>
+                                ( <strong>
+                                    <?= number_format($aba['avgNilai']['section1_avg_pembimbing_agama'], 2, ".", "") ?>
+                                </strong> + <strong>
+                                    <?= number_format($aba['avgNilai']['section2_avg_pembimbing_agama'], 2, ".", "") ?>
+                                </strong> + <strong>
+                                    <?= number_format($aba['avgNilai']['section3_avg_pembimbing_agama'], 2, ".", "") ?>
+                                </strong> + <strong>
+                                    <?= number_format($aba['avgNilai']['section4_avg_pembimbing_agama'], 2, ".", "") ?>
+                                </strong> )
+                            </td>
 
-                                                <tr>
+                            <td>
 
-                                                    <td class="text-center">Pembimbing Agama / Penguji</td>
+                                = <strong>
+                                    <?= number_format($aba['avgNilai']['total_pembimbing_agama'], 2, ".", "") ?>
+                                </strong>
 
-                                                </tr>
-
-                                                <tr>
-
-                                                    <td><br><br><br><br><br></td>
-
-                                                </tr>
-
-                                                <tr>
-
-                                                    <td class="text-center"><strong>(<?= $aba['pembimbingAgama']['nama_dosen'] ?>)
-                                                        </strong></td>
-
-                                                </tr>
-
-                                            </table>
-
-                                        </div>
-
-                                    </td>
-
-                                </tr>
-
-                            </table>
+                            </td>
 
                         </div>
-            <?php endif; ?>
 
-            <?php $counter++; ?>
+                    </tr>
 
-            <?php if ($counter <= count($arrBeritaAcara)): ?>
 
-                    <div class="new-page"></div>
 
-            <?php endif; ?>
+                    <tr>
+
+                        <td>
+
+                            <div style="display: inline-block; float: left">
+
+                                <table>
+
+                                    <tr>
+                                        <td>Mahasiswa ini dinyatakan: </td>
+                                    </tr>
+
+                                    <tr>
+                                        <td style="padding-left: 50px;"><input type="checkbox"
+                                                <?= $aba['avgNilai']['total_pembimbing_agama'] >= 65 ? "checked" : "" ?>><strong>Lulus</strong></td>
+                                    </tr>
+
+                                    <tr>
+                                        <td style="padding-left: 50px;"><input type="checkbox"
+                                                <?= $aba['avgNilai']['total_pembimbing_agama'] < 65 ? "checked" : "" ?>><strong>Tidak
+                                                Lulus</strong></td>
+                                    </tr>
+
+                                </table>
+
+                            </div>
+
+                        </td>
+
+
+
+                        <td>
+
+                            <div style="display: inline-block; float: right;">
+
+                                <table>
+
+                                    <tr>
+
+                                        <td class="text-center">Jakarta,
+                                            <?= $tanggal->format('d') ?>
+                                            <?= $bulanDict[$tanggal->format("m")] ?>
+                                            <?= $tanggal->format("Y") ?>
+                                        </td>
+
+                                    </tr>
+
+                                    <tr>
+
+                                        <td class="text-center">Pembimbing Agama / Penguji</td>
+
+                                    </tr>
+
+                                    <tr>
+
+                                        <td><br><br><br><br><br></td>
+
+                                    </tr>
+
+                                    <tr>
+
+                                        <td class="text-center"><strong>(<?= $aba['pembimbingAgama']['nama_dosen'] ?>)
+                                            </strong></td>
+
+                                    </tr>
+
+                                </table>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                </table>
+
+            </div>
+        <?php endif; ?>
+
+        <?php $counter++; ?>
+
+        <?php if ($counter <= count($arrBeritaAcara)): ?>
+
+            <div class="new-page"></div>
+
+        <?php endif; ?>
 
     <?php endforeach; ?>
 

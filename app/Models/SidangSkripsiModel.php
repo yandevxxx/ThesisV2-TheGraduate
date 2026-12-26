@@ -1,4 +1,4 @@
-<?php 
+<?php
 
 namespace App\Models;
 
@@ -8,7 +8,7 @@ use CodeIgniter\Model;
 
 
 
-class SidangSkripsiModel extends Model 
+class SidangSkripsiModel extends Model
 
 {
 
@@ -22,13 +22,14 @@ class SidangSkripsiModel extends Model
 
     protected $useSoftDeletes = false;
 
-    protected $allowedFields = ['id_skripsi', 'tanggal', 'ruangan','ketua_sidang', 'dosen_penguji', 'total_nilai', 'grade', 'status', 'klien', 'nomor_berita_acara'];
+    protected $allowedFields = ['id_skripsi', 'tanggal', 'ruangan', 'ketua_sidang', 'dosen_penguji', 'total_nilai', 'grade', 'status', 'klien', 'nomor_berita_acara'];
 
     protected $useTimestamps = false;
 
 
 
-    public function getSidangSkripsiByProdiAndKodeSemester($idProdi, $kode_semester) {
+    public function getSidangSkripsiByProdiAndKodeSemester($idProdi, $kode_semester)
+    {
 
         $db = \Config\Database::connect();
 
@@ -95,11 +96,11 @@ class SidangSkripsiModel extends Model
         $result = $db->query($sql, [$idProdi, $kode_semester]);
 
         return $result->getResultArray();
-
     }
 
 
-    public function getSidangSkripsiByKodeSemester($kode_semester) {
+    public function getSidangSkripsiByKodeSemester($kode_semester)
+    {
 
         $db = \Config\Database::connect();
 
@@ -159,12 +160,12 @@ class SidangSkripsiModel extends Model
         $result = $db->query($sql, [$kode_semester]);
 
         return $result->getResultArray();
-
     }
 
 
 
-    public function getSidangSkripsiByDateRange($idProdi, $dari, $hingga) {
+    public function getSidangSkripsiByDateRange($idProdi, $dari, $hingga)
+    {
 
         $db = \Config\Database::connect();
 
@@ -213,18 +214,17 @@ class SidangSkripsiModel extends Model
         $result = $db->query($sql, [$idProdi, $dari, $hingga]);
 
         return $result->getResultArray();
-
     }
 
 
 
-   
 
-public function getSidangSkripsiByDosenOrKlienAndKodeSemester($idDosen, $kode_semester)
-{
-    $db = \Config\Database::connect();
 
-    $sql = "SELECT
+    public function getSidangSkripsiByDosenOrKlienAndKodeSemester($idDosen, $kode_semester)
+    {
+        $db = \Config\Database::connect();
+
+        $sql = "SELECT
         ss.*,
 
         m.nama AS nama_mahasiswa,
@@ -324,23 +324,24 @@ public function getSidangSkripsiByDosenOrKlienAndKodeSemester($idDosen, $kode_se
 
         ORDER BY ss.tanggal DESC";
 
-    $result = $db->query($sql, [
-        $idDosen,
-        $idDosen,
-        $idDosen,
-        $idDosen,
-        $idDosen,
-        $idDosen,
-        $idDosen,
-        $kode_semester
-    ]);
+        $result = $db->query($sql, [
+            $idDosen,
+            $idDosen,
+            $idDosen,
+            $idDosen,
+            $idDosen,
+            $idDosen,
+            $idDosen,
+            $kode_semester
+        ]);
 
-    return $result->getResultArray();
-}
+        return $result->getResultArray();
+    }
 
 
 
-    public function getSidangSkripsiByKlienAndKodeSemester($idKlien, $kode_semester) {
+    public function getSidangSkripsiByKlienAndKodeSemester($idKlien, $kode_semester)
+    {
 
         $db = \Config\Database::connect();
 
@@ -377,10 +378,10 @@ public function getSidangSkripsiByDosenOrKlienAndKodeSemester($idDosen, $kode_se
         $result = $db->query($sql, [$idKlien, $kode_semester]);
 
         return $result->getResultArray();
-
     }
 
-    public function getSidangSkripsiByDosenDateRange($idDosen, $dari, $hingga) {
+    public function getSidangSkripsiByDosenDateRange($idDosen, $dari, $hingga)
+    {
 
         $db = \Config\Database::connect();
 
@@ -431,18 +432,17 @@ public function getSidangSkripsiByDosenOrKlienAndKodeSemester($idDosen, $kode_se
         $result = $db->query($sql, [$idDosen, $idDosen, $idDosen, $idDosen, $idDosen, $dari, $hingga]);
 
         return $result->getResultArray();
-
     }
 
 
 
-    
 
-public function getDetailSidangSkripsiById($idSidang)
-{
-    $db = \Config\Database::connect();
 
-    $sql = "SELECT
+    public function getDetailSidangSkripsiById($idSidang)
+    {
+        $db = \Config\Database::connect();
+
+        $sql = "SELECT
                 m.nama AS nama_mahasiswa,
                 m.npm,
 
@@ -605,21 +605,21 @@ public function getDetailSidangSkripsiById($idSidang)
 
             WHERE ss.id = ?";
 
-    $query = $db->query($sql, [$idSidang]);
+        $query = $db->query($sql, [$idSidang]);
 
-    return $query->getResultArray();
-}
-
-
+        return $query->getResultArray();
+    }
 
 
 
-    
-public function getJadwalByNPM($npm)
-{
-    $db = \Config\Database::connect();
 
-    $sql = "SELECT
+
+
+    public function getJadwalByNPM($npm)
+    {
+        $db = \Config\Database::connect();
+
+        $sql = "SELECT
         ss.*,
         s.judul,
 
@@ -683,15 +683,16 @@ public function getJadwalByNPM($npm)
 
         ORDER BY ss.tanggal ASC";
 
-    $result = $db->query($sql, [$npm]);
+        $result = $db->query($sql, [$npm]);
 
-    return $result->getResultArray();
-}
-
-
+        return $result->getResultArray();
+    }
 
 
-    public function getAllSidangSkripsiByProdiAndKodeSemester($id_prodi, $kode_semester) {
+
+
+    public function getAllSidangSkripsiByProdiAndKodeSemester($id_prodi, $kode_semester)
+    {
 
         $db = \Config\Database::connect();
 
@@ -718,51 +719,74 @@ public function getJadwalByNPM($npm)
         $result = $db->query($sql, [$id_prodi, $kode_semester]);
 
         return $result->getResultArray();
-
     }
 
 
 
-    public function getAllSidangSkripsiByKodeSemester($kode_semester) {
 
+    public function getAllSidangSkripsiByKodeSemester($kode_semester)
+    {
         $db = \Config\Database::connect();
 
-        $sql = "SELECT mhs.nama as nama_mahasiswa, mhs.npm as npm,
+        $sql = "SELECT
+        mhs.nama AS nama_mahasiswa,
+        mhs.npm AS npm,
+        prodi.inisial AS inisial_prodi,
+        prodi.nama AS nama_prodi,
+        skri.judul AS judul,
+        skri.id AS id_skripsi,
+        ss.id AS id_sidang,
+        ss.tanggal,
+        ss.ruangan,
+        ss.total_nilai,
+        ss.grade,
+        ss.status,
+        ss.nomor_berita_acara,
+        penguji.inisial AS inisial_penguji,
+        penguji.nama AS nama_penguji,
 
-        prodi.inisial as inisial_prodi, prodi.nama as nama_prodi,
+        (
+            SELECT COUNT(ps.id)
+            FROM penilaian_sidang ps
+            WHERE ps.id_sidang_skripsi = ss.id
+        ) AS jumlah_nilai_lama,
 
-        skri.judul as judul, skri.id as id_skripsi,
+        (
+            SELECT COUNT(psn.nilai)
+            FROM penilaian_sidang_new psn
+            WHERE psn.id_sidang_skripsi = ss.id
+        ) AS jumlah_nilai_baru
 
-        ss.tanggal, ss.ruangan, ss.total_nilai, ss.grade, ss.status,
+    FROM sidang_skripsi AS ss
 
-        penguji.inisial as inisial_penguji, penguji.nama as nama_penguji 
+    INNER JOIN skripsi AS skri
+        ON skri.id = ss.id_skripsi
 
-        from sidang_skripsi as ss
+    INNER JOIN mahasiswa AS mhs
+        ON mhs.npm = skri.npm
 
-        inner join skripsi as skri on skri.id = ss.id_skripsi
+    INNER JOIN program_studi AS prodi
+        ON prodi.id = mhs.id_prodi
 
-        inner join mahasiswa as mhs on mhs.npm = skri.npm
+    INNER JOIN dosen AS penguji
+        ON penguji.id = ss.dosen_penguji
 
-        inner join program_studi as prodi on prodi.id = mhs.id_prodi
+    WHERE skri.kode_semester = ?
 
-        inner join dosen as penguji on penguji.id = ss.dosen_penguji
-
-        where skri.kode_semester = ?
-
-        order by ss.tanggal DESC";
+    ORDER BY ss.tanggal DESC";
 
         $result = $db->query($sql, [$kode_semester]);
 
         return $result->getResultArray();
-
     }
 
 
-public function getAllSidangSkripsiByFakultasAndKodeSemester($id_fakultas, $kode_semester)
-{
-    $db = \Config\Database::connect();
 
-    $sql = "SELECT
+    public function getAllSidangSkripsiByFakultasAndKodeSemester($id_fakultas, $kode_semester)
+    {
+        $db = \Config\Database::connect();
+
+        $sql = "SELECT
         mhs.nama AS nama_mahasiswa,
         mhs.npm AS npm,
         prodi.inisial AS inisial_prodi,
@@ -794,10 +818,10 @@ public function getAllSidangSkripsiByFakultasAndKodeSemester($id_fakultas, $kode
         AND skri.kode_semester = ?
     ORDER BY ss.tanggal DESC";
 
-    $result = $db->query($sql, [$id_fakultas, $kode_semester]);
+        $result = $db->query($sql, [$id_fakultas, $kode_semester]);
 
-    return $result->getResultArray();
-}
+        return $result->getResultArray();
+    }
 
 
     /**
@@ -814,32 +838,32 @@ public function getAllSidangSkripsiByFakultasAndKodeSemester($id_fakultas, $kode
     public function isJadwalBentrok($tanggal, $ruangan, $dosenPengujiBaru, $ketuaSidangBaru, $idSkripsiBaru, $excludeIdSidang = null)
     {
         $db = \Config\Database::connect();
-        $durasiMenit = 90; 
-        
+        $durasiMenit = 90;
+
         $waktuMulaiBaru = strtotime($tanggal);
         $waktuSelesaiBaru = $waktuMulaiBaru + ($durasiMenit * 60);
-        
+
         // --- KUMPULKAN ORANG DI JADWAL BARU ---
         $participantsBaru = [];
-        if($dosenPengujiBaru) $participantsBaru[] = $dosenPengujiBaru;
-        if($ketuaSidangBaru) $participantsBaru[] = $ketuaSidangBaru; // <--- Cek Ketua juga
+        if ($dosenPengujiBaru) $participantsBaru[] = $dosenPengujiBaru;
+        if ($ketuaSidangBaru) $participantsBaru[] = $ketuaSidangBaru; // <--- Cek Ketua juga
 
         // Ambil Pembimbing
         $queryPembimbing = $db->table('pembimbing')
-                              ->select('id_dosen')
-                              ->where('id_skripsi', $idSkripsiBaru)
-                              ->get()
-                              ->getResultArray();
-        
-        foreach($queryPembimbing as $pem) {
-            if($pem['id_dosen'] != null) $participantsBaru[] = $pem['id_dosen'];
+            ->select('id_dosen')
+            ->where('id_skripsi', $idSkripsiBaru)
+            ->get()
+            ->getResultArray();
+
+        foreach ($queryPembimbing as $pem) {
+            if ($pem['id_dosen'] != null) $participantsBaru[] = $pem['id_dosen'];
         }
 
         // --- AMBIL JADWAL EKSISTING ---
         $hariH = date('Y-m-d', $waktuMulaiBaru);
         $builder = $this->builder();
         $builder->select('id, id_skripsi, tanggal, ruangan, dosen_penguji, ketua_sidang'); // Ambil ketua_sidang lama
-        $builder->like('tanggal', $hariH, 'after'); 
+        $builder->like('tanggal', $hariH, 'after');
 
         if ($excludeIdSidang) {
             $builder->where('id !=', $excludeIdSidang);
@@ -853,7 +877,7 @@ public function getAllSidangSkripsiByFakultasAndKodeSemester($id_fakultas, $kode
             $existingEnd = $existingStart + ($durasiMenit * 60);
 
             if ($waktuMulaiBaru < $existingEnd && $waktuSelesaiBaru > $existingStart) {
-                
+
                 // Cek Ruangan
                 $ruanganBaruNorm = strtolower(str_replace(['ruang ', 'ruangan '], '', strtolower($ruangan)));
                 $ruanganLamaNorm = strtolower(str_replace(['ruang ', 'ruangan '], '', strtolower($jadwal['ruangan'])));
@@ -864,18 +888,18 @@ public function getAllSidangSkripsiByFakultasAndKodeSemester($id_fakultas, $kode
 
                 // Cek Personil (Sekarang termasuk Ketua Sidang)
                 $participantsLama = [];
-                if($jadwal['dosen_penguji']) $participantsLama[] = $jadwal['dosen_penguji'];
-                if($jadwal['ketua_sidang']) $participantsLama[] = $jadwal['ketua_sidang']; // <--- Masukkan Ketua Lama
+                if ($jadwal['dosen_penguji']) $participantsLama[] = $jadwal['dosen_penguji'];
+                if ($jadwal['ketua_sidang']) $participantsLama[] = $jadwal['ketua_sidang']; // <--- Masukkan Ketua Lama
 
                 $queryPembimbingLama = $db->table('pembimbing')->select('id_dosen')->where('id_skripsi', $jadwal['id_skripsi'])->get()->getResultArray();
-                foreach($queryPembimbingLama as $pemLama) {
-                    if($pemLama['id_dosen'] != null) $participantsLama[] = $pemLama['id_dosen'];
+                foreach ($queryPembimbingLama as $pemLama) {
+                    if ($pemLama['id_dosen'] != null) $participantsLama[] = $pemLama['id_dosen'];
                 }
 
                 $bentrokOrang = array_intersect($participantsBaru, $participantsLama);
 
                 if (!empty($bentrokOrang)) {
-                    $idDosenBentrok = reset($bentrokOrang); 
+                    $idDosenBentrok = reset($bentrokOrang);
                     $dosen = $db->table('dosen')->getWhere(['id' => $idDosenBentrok])->getRowArray();
                     $namaDosen = $dosen ? $dosen['nama'] : 'Dosen';
                     return "Bentrok Dosen: " . $namaDosen . " sibuk di jadwal lain (sebagai Ketua/Penguji/Pembimbing).";

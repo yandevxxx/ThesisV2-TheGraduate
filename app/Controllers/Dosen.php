@@ -1527,114 +1527,211 @@ $daftarRubrikAktif = db_connect()
     }
 
 
+
 private function getRubrikDinamisAktif($idJenisTA, $peranPenilai, $idSidang, $idPenilai)
 {
     $db = \Config\Database::connect();
 
-    // Cari rubrik berdasarkan jenis tugas akhir mahasiswa.
-    $rubrik = $db->table('rubrik_penilaian')
-        ->where('id_jenis_tugas_akhir', $idJenisTA)
-        ->get()->getRowArray();
+    // Ambil RUBRIK YANG MEMILIKI VERSI AKTIF secara langsung.
+    // Jangan mengambil rubrik pertama lalu mencari versinya terpisah,
+    // karena jika ada lebih dari satu rubrik untuk jenis TA yang sama,
+    // controller bisa memilih rubrik yang tidak memiliki versi aktif.
+    $rubrikAktif = $db->table('rubrik_penilaian rp')
+        ->select('rp.*, rv.id_versi, rv.nomor_versi, rv.nama_versi')
+        ->join('rubrik_versi rv', 'rv.id_rubrik = rp.id_rubrik')
+        ->where('rp.id_jenis_tugas_akhir', (int) $idJenisTA)
+        ->where('LOWER(rv.status)', 'aktif')
+        ->orderBy('rv.nomor_versi', 'DESC')
+        ->orderBy('rv.id_versi', 'DESC')
+        ->get()
+        ->getRowArray();
 
-    if (!$rubrik) {
+    if (!$rubrikAktif) {
+        log_message('error', 'Rubrik aktif tidak ditemukan: ' . json_encode([
+            'id_jenis_tugas_akhir' => $idJenisTA,
+            'id_sidang' => $idSidang,
+            'peran_penilai' => $peranPenilai,
+        ]));
         throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
-            'Rubrik untuk jenis tugas akhir ini belum tersedia.'
+            'Rubrik aktif untuk jenis tugas akhir ini tidak ditemukan.'
         );
     }
 
-    // Ambil versi yang benar-benar berstatus Aktif.
-    $versi = $db->table('rubrik_versi')
-        ->where('id_rubrik', $rubrik['id_rubrik'])
-        ->where('status', 'aktif')
-        ->orderBy('nomor_versi', 'DESC')
-        ->get()->getRowArray();
+    $rubrik = $rubrikAktif;
+    $idVersi = (int) $rubrikAktif['id_versi'];
 
-    if (!$versi) {
-        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
-            'Belum ada versi rubrik yang aktif.'
-        );
-    }
+    // Normalisasi dibuat lebih toleran terhadap spasi, tanda baca, dan variasi nama peran.
+    $normalisasiPeran = static function ($peran) {
+        $peran = strtolower(trim((string) $peran));
+        return preg_replace('/[^a-z0-9]/', '', $peran);
+    };
 
-    $idVersi = (int) $versi['id_versi'];
+    $peranNormal = $normalisasiPeran($peranPenilai);
 
-    // Ambil tingkat capaian.
+    $aliasPeran = [
+        'pembimbingilmu' => ['pembimbingilmu', 'pembimbingilmu1', 'pembimbingilmu2'],
+        'pembimbingilmu1' => ['pembimbingilmu', 'pembimbingilmu1', 'pembimbingilmu2'],
+        'pembimbingilmu2' => ['pembimbingilmu', 'pembimbingilmu1', 'pembimbingilmu2'],
+        'penguji' => ['penguji', 'pengujiilmu', 'dosenpenguji'],
+        'pengujiilmu' => ['penguji', 'pengujiilmu', 'dosenpenguji'],
+        'dosenpenguji' => ['penguji', 'pengujiilmu', 'dosenpenguji'],
+        'pembimbingagama' => ['pembimbingagama', 'pengujiagama'],
+        'pengujiagama' => ['pembimbingagama', 'pengujiagama'],
+        'klien' => ['klien', 'klienmitra'],
+        'klienmitra' => ['klien', 'klienmitra'],
+    ];
+
+    $daftarPeranNormal = $aliasPeran[$peranNormal] ?? [$peranNormal];
+
+    // Ambil tingkat rubrik.
     $tingkatRubrik = $db->table('rubrik_tingkat')
         ->where('id_versi', $idVersi)
         ->orderBy('urutan', 'ASC')
-        ->get()->getResultArray();
+        ->get()
+        ->getResultArray();
 
     // Ambil konversi nilai.
     $konversi = $db->table('rubrik_konversi_nilai')
         ->where('id_versi', $idVersi)
         ->orderBy('urutan', 'ASC')
-        ->get()->getResultArray();
+        ->get()
+        ->getResultArray();
 
-    // Normalisasi peran untuk mencocokkan kelompok rubrik.
-    $aliasPeran = [
-        'Pembimbing Ilmu' => ['Pembimbing Ilmu', 'Pembimbing Ilmu 1', 'Pembimbing Ilmu 2'],
-        'Penguji' => ['Penguji', 'Penguji Ilmu', 'Dosen Penguji'],
-        'Pembimbing Agama' => ['Pembimbing Agama', 'Penguji Agama'],
-        'Klien' => ['Klien', 'Klien/Mitra', 'Klien / Mitra'],
-    ];
-
-    $daftarPeran = $aliasPeran[$peranPenilai] ?? [$peranPenilai];
-
-    $kelompokDinamis = $db->table('rubrik_kelompok')
+    // Ambil kelompok rubrik pada versi aktif.
+    $semuaKelompok = $db->table('rubrik_kelompok')
         ->where('id_versi', $idVersi)
         ->orderBy('urutan', 'ASC')
-        ->get()->getResultArray();
+        ->get()
+        ->getResultArray();
 
-    $kelompokDinamis = array_values(array_filter(
-        $kelompokDinamis,
-        function ($kelompok) use ($db, $daftarPeran) {
-            $peranKelompok = array_column(
-                $db->table('rubrik_kelompok_peran')
-                    ->select('peran_penilai')
-                    ->where('id_kelompok', $kelompok['id_kelompok'])
-                    ->get()->getResultArray(),
-                'peran_penilai'
-            );
+    $kelompokDinamis = [];
 
-            return !empty(array_intersect($daftarPeran, $peranKelompok));
+    foreach ($semuaKelompok as $kelompok) {
+        // Ambil peran yang diizinkan untuk kelompok ini.
+        $peranKelompok = $db->table('rubrik_kelompok_peran')
+            ->select('peran_penilai')
+            ->where('id_kelompok', $kelompok['id_kelompok'])
+            ->get()
+            ->getResultArray();
+
+        $peranKelompokNormal = array_map(
+            $normalisasiPeran,
+            array_column($peranKelompok, 'peran_penilai')
+        );
+
+        // Tampilkan kelompok jika salah satu alias perannya sesuai.
+        if (empty(array_intersect($daftarPeranNormal, $peranKelompokNormal))) {
+            continue;
         }
-    ));
 
-    // Ambil kriteria dan deskripsi tingkat setiap kelompok.
-    foreach ($kelompokDinamis as &$kelompok) {
+        // Ambil kriteria pada kelompok.
         $kriteria = $db->table('rubrik_kriteria')
             ->where('id_kelompok', $kelompok['id_kelompok'])
             ->orderBy('urutan', 'ASC')
-            ->get()->getResultArray();
+            ->get()
+            ->getResultArray();
 
         foreach ($kriteria as &$item) {
+            // Ambil deskripsi tingkat untuk kriteria ini.
             $deskripsi = $db->table('rubrik_deskripsi_tingkat')
                 ->where('id_kriteria', $item['id_kriteria'])
-                ->get()->getResultArray();
+                ->get()
+                ->getResultArray();
 
-            $item['deskripsi_tingkat'] = [];
-
+            $deskripsiMap = [];
             foreach ($deskripsi as $d) {
-                $item['deskripsi_tingkat'][$d['id_tingkat']] = $d['deskripsi'];
+                $deskripsiMap[$d['id_tingkat']] = $d['deskripsi'];
             }
-        }
 
+            // Format ini digunakan oleh view penilaian TI/PDSI.
+            $item['tingkat'] = [];
+            foreach ($tingkatRubrik as $tingkat) {
+                $idTingkat = $tingkat['id_tingkat'];
+                $item['tingkat'][] = array_merge($tingkat, [
+                    'deskripsi' => $deskripsiMap[$idTingkat] ?? '',
+                ]);
+            }
+
+            $item['deskripsi_tingkat'] = $deskripsiMap;
+        }
         unset($item);
+
         $kelompok['kriteria'] = $kriteria;
+
+        if (!empty($kriteria)) {
+            $kelompokDinamis[] = $kelompok;
+        }
     }
 
-    unset($kelompok);
+    // Fallback pengaman: jika peran dari data penugasan tidak cocok dengan
+    // label peran di konfigurasi rubrik, jangan tampilkan halaman rubrik kosong.
+    // Tampilkan kelompok yang memang berada pada versi aktif dan memiliki kriteria.
+    // Ini menjaga dosen tetap dapat mengisi rubrik; penyimpanan tetap memakai
+    // identitas dan peran penilai yang ditentukan controller.
+    if (empty($kelompokDinamis)) {
+        $semuaKelompokFallback = $db->table('rubrik_kelompok')
+            ->where('id_versi', $idVersi)
+            ->orderBy('urutan', 'ASC')
+            ->get()
+            ->getResultArray();
 
-    // Ambil penilaian sebelumnya dari penilai yang sedang login.
+        foreach ($semuaKelompokFallback as $kelompok) {
+            $kriteria = $db->table('rubrik_kriteria')
+                ->where('id_kelompok', $kelompok['id_kelompok'])
+                ->orderBy('urutan', 'ASC')
+                ->get()
+                ->getResultArray();
+
+            if (empty($kriteria)) {
+                continue;
+            }
+
+            foreach ($kriteria as &$item) {
+                $deskripsi = $db->table('rubrik_deskripsi_tingkat')
+                    ->where('id_kriteria', $item['id_kriteria'])
+                    ->get()
+                    ->getResultArray();
+
+                $deskripsiMap = [];
+                foreach ($deskripsi as $d) {
+                    $deskripsiMap[$d['id_tingkat']] = $d['deskripsi'];
+                }
+
+                $item['tingkat'] = [];
+                foreach ($tingkatRubrik as $tingkat) {
+                    $idTingkat = $tingkat['id_tingkat'];
+                    $item['tingkat'][] = array_merge($tingkat, [
+                        'deskripsi' => $deskripsiMap[$idTingkat] ?? '',
+                    ]);
+                }
+                $item['deskripsi_tingkat'] = $deskripsiMap;
+            }
+            unset($item);
+
+            $kelompok['kriteria'] = $kriteria;
+            $kelompokDinamis[] = $kelompok;
+        }
+
+        log_message('warning', 'Rubrik fallback ditampilkan karena peran tidak cocok. ' . json_encode([
+            'id_jenis_tugas_akhir' => $idJenisTA,
+            'id_versi' => $idVersi,
+            'peran_penilai' => $peranPenilai,
+            'jumlah_kelompok' => count($kelompokDinamis),
+        ]));
+    }
+
+    // Ambil nilai yang sudah pernah disimpan oleh penilai ini.
     $nilaiRows = $db->table('penilaian_sidang_detail')
         ->where('id_sidang_skripsi', $idSidang)
         ->where('id_penilai', $idPenilai)
         ->where('peran_penilai', $peranPenilai)
         ->where('id_versi', $idVersi)
-        ->get()->getResultArray();
+        ->get()
+        ->getResultArray();
 
     $nilaiMap = [];
     foreach ($nilaiRows as $row) {
-        $nilaiMap[$row['id_kriteria']] = $row['id_tingkat'];
+        $nilaiMap[$row['id_kriteria']] = $row;
     }
 
     return [
@@ -1647,8 +1744,6 @@ private function getRubrikDinamisAktif($idJenisTA, $peranPenilai, $idSidang, $id
     ];
 }
 
-
-    
 public function penilaianSidangSkripsiN($idSidangSkripsi)
 {
     $detailSidangSkripsi = $this->sidangSkripsiModel
@@ -1658,34 +1753,93 @@ public function penilaianSidangSkripsiN($idSidangSkripsi)
         throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
     }
 
-    // Ambil data sidang berdasarkan ID
     $sidangSkripsi = $this->sidangSkripsiModel->find($idSidangSkripsi);
-
     if (!$sidangSkripsi) {
         throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
     }
 
-    // Ambil jenis skripsi dari tabel skripsi
     $skripsi = $this->skripsiModel->find($sidangSkripsi['id_skripsi']);
-
-    if (!$skripsi || !isset($skripsi['jenis'])) {
+    if (!$skripsi || empty($skripsi['npm'])) {
         throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
     }
 
-    if (strtoupper(trim($skripsi['jenis'])) == 'SKRIPSI REGULER') {
-    return $this->penilaianSidangNonProyek(
-        $idSidangSkripsi,
-        $detailSidangSkripsi,
-        $skripsi
-    );
-    } else {
-        return $this->penilaianSidangProyek(
-            $idSidangSkripsi,
-            $detailSidangSkripsi
+    // PENTING: id_jenis_tugas_akhir berada di tabel mahasiswa, BUKAN skripsi.
+    // Hubungkan skripsi ke mahasiswa melalui NPM.
+    $mahasiswa = $this->mahasiswaModel->find($skripsi['npm']);
+    if (!$mahasiswa) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+            'Data mahasiswa untuk skripsi ini tidak ditemukan.'
         );
     }
-}
 
+    $idJenisTA = (int) ($mahasiswa['id_jenis_tugas_akhir'] ?? 0);
+
+    // Fallback untuk data mahasiswa lama yang belum memiliki id_jenis_tugas_akhir.
+    // Pencarian dibatasi berdasarkan prodi mahasiswa agar tidak mengambil jenis TA prodi lain.
+    if ($idJenisTA <= 0 && !empty($mahasiswa['id_prodi'])) {
+        $namaJenis = trim((string) ($skripsi['jenis'] ?? ''));
+        $namaJenisNormal = strtolower($namaJenis);
+        if ($namaJenisNormal === 'skripsi reguler') {
+            $namaJenis = 'Skripsi';
+        } elseif ($namaJenisNormal === 'publikasi ilmiah') {
+            $namaJenis = 'Publikasi';
+        }
+
+        $jenisTA = db_connect()->table('jenis_tugas_akhir')
+            ->select('id_jenis_tugas_akhir')
+            ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+            ->where('LOWER(nama_jenis_tugas_akhir)', strtolower($namaJenis))
+            ->where('status', 'aktif')
+            ->get()
+            ->getRowArray();
+
+        $idJenisTA = (int) ($jenisTA['id_jenis_tugas_akhir'] ?? 0);
+    }
+
+    // Tentukan prodi berdasarkan mahasiswa pemilik skripsi.
+    // Jalur TI menggunakan rubrik dinamis langsung, tanpa menu pemilihan rubrik lama.
+    $prodiMahasiswa = !empty($mahasiswa['id_prodi'])
+        ? $this->prodiModel->find($mahasiswa['id_prodi'])
+        : null;
+    $inisialProdiMahasiswa = strtolower(trim((string) ($prodiMahasiswa['inisial'] ?? '')));
+    $isProdiTI = in_array($inisialProdiMahasiswa, ['ti', 'teknik informatika'], true);
+
+    // Teruskan ID jenis TA hasil relasi mahasiswa ke seluruh proses rubrik.
+    $skripsi['id_jenis_tugas_akhir'] = $idJenisTA;
+    $skripsi['_mahasiswa'] = $mahasiswa;
+    $skripsi['_inisial_prodi_mahasiswa'] = $inisialProdiMahasiswa;
+
+    $memilikiRubrikDinamisAktif = false;
+    if ($idJenisTA > 0) {
+        $rubrikAktif = db_connect()->table('rubrik_penilaian rp')
+            ->select('rp.id_rubrik')
+            ->join('rubrik_versi rv', 'rv.id_rubrik = rp.id_rubrik')
+            ->where('rp.id_jenis_tugas_akhir', $idJenisTA)
+            ->where('LOWER(rv.status)', 'aktif')
+            ->limit(1)
+            ->get()
+            ->getRowArray();
+
+        $memilikiRubrikDinamisAktif = !empty($rubrikAktif);
+    }
+
+    if (
+        $isProdiTI
+        || strtoupper(trim((string) ($skripsi['jenis'] ?? ''))) === 'SKRIPSI REGULER'
+        || $memilikiRubrikDinamisAktif
+    ) {
+        return $this->penilaianSidangNonProyek(
+            $idSidangSkripsi,
+            $detailSidangSkripsi,
+            $skripsi
+        );
+    }
+
+    return $this->penilaianSidangProyek(
+        $idSidangSkripsi,
+        $detailSidangSkripsi
+    );
+}
 
     private function penilaianSidangNonProyek($idSidangSkripsi, $detailSidangSkripsi, $skripsi)
     {
@@ -1729,7 +1883,16 @@ public function penilaianSidangSkripsiN($idSidangSkripsi)
         // menggunakan kelompokDinamis, tingkatRubrik, dan konversi.
         $rubrik = [];
 
+        // Tampilan TI/PDSI mengikuti prodi MAHASISWA pemilik skripsi,
+        // bukan prodi dosen yang sedang login.
+        $mahasiswa = $skripsi['_mahasiswa'] ?? null;
+        $inisialProdi = strtolower(trim((string) (
+            $skripsi['_inisial_prodi_mahasiswa'] ?? ''
+        )));
+
         $data = [
+            'inisialProdi' => $inisialProdi,
+            'jenisRubrik' => 'Skripsi',
             'title' => 'Penilaian Sidang Skripsi',
             'dataAkun' => $dataAkun,
             'detailSidangSkripsi' => $detailSidangSkripsi[0],

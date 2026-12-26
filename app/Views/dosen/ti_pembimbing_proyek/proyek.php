@@ -94,8 +94,10 @@ $infoFields = [
 .pembimbing-proyek-ti .visibility-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pembimbing-proyek-ti .visibility-status{font-size:10px;font-weight:700;padding:5px 9px;border-radius:20px}
 .pembimbing-proyek-ti .visibility-status.is-visible{background:#e8f7ef;color:#16834b}
-.pembimbing-proyek-ti .visibility-status.is-hidden{background:#fff0f0;color:#b54747}
-.pembimbing-proyek-ti .visibility-btn{font-size:10px;border-radius:6px;padding:6px 10px}
+.pembimbing-proyek-ti .visibility-status.is-hidden{background:#fff3d6;color:#9a6700}
+.pembimbing-proyek-ti .visibility-btn{font-size:10px;border-radius:6px;padding:7px 12px;background:#244fce;border:1px solid #244fce;color:#fff}
+.pembimbing-proyek-ti .visibility-btn:hover{background:#1d43b4;border-color:#1d43b4;color:#fff}
+.pembimbing-proyek-ti .visibility-btn i{margin-right:5px}
 @media(max-width:767px){.pembimbing-proyek-ti .rubric-content{grid-template-columns:1fr;margin-right:0}.pembimbing-proyek-ti .rubric-input{position:static;justify-content:flex-end;margin-top:7px}.pembimbing-proyek-ti .bottom-actions{width:100%}.pembimbing-proyek-ti .bottom-actions .btn{flex:1}}
 
 .pembimbing-proyek-ti .dokumen-mahasiswa{border:1px solid #e7ebf1;border-radius:10px;box-shadow:0 2px 8px rgba(25,45,75,.035);overflow:hidden}
@@ -137,7 +139,8 @@ $infoFields = [
                     <form action="<?= base_url('dosen/penilaianSidangSkripsi/' . $idSidangVisibilitas . '/visibilitas') ?>" method="post" class="d-inline">
                         <?= csrf_field() ?>
                         <input type="hidden" name="ditampilkan" value="<?= $statusVisibilitasNilai === 1 ? 0 : 1 ?>">
-                        <button type="submit" class="btn btn-outline-primary visibility-btn">
+                        <button type="submit" class="btn visibility-btn">
+                            <i class="fas <?= $statusVisibilitasNilai === 1 ? 'fa-eye-slash' : 'fa-eye' ?>"></i>
                             <?= $statusVisibilitasNilai === 1 ? 'Sembunyikan Rincian' : 'Tampilkan Rincian' ?>
                         </button>
                     </form>

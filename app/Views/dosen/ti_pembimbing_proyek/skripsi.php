@@ -116,8 +116,10 @@ $infoFields = [
 .pembimbing-skripsi-ti .visibility-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pembimbing-skripsi-ti .visibility-status{font-size:10px;font-weight:700;padding:5px 9px;border-radius:20px}
 .pembimbing-skripsi-ti .visibility-status.is-visible{background:#e8f7ef;color:#16834b}
-.pembimbing-skripsi-ti .visibility-status.is-hidden{background:#fff0f0;color:#b54747}
-.pembimbing-skripsi-ti .visibility-btn{font-size:10px;border-radius:6px;padding:7px 11px}
+.pembimbing-skripsi-ti .visibility-status.is-hidden{background:#fff4d6;color:#946200}
+.pembimbing-skripsi-ti .visibility-btn{font-size:10px;border-radius:6px;padding:7px 11px;background:#2454c5;border:1px solid #2454c5;color:#fff}
+.pembimbing-skripsi-ti .visibility-btn:hover{background:#1d43b4;border-color:#1d43b4;color:#fff}
+.pembimbing-skripsi-ti .visibility-btn:focus{box-shadow:0 0 0 .2rem rgba(36,84,197,.2)}
 
 </style>
 
@@ -146,12 +148,12 @@ $infoFields = [
                 </div>
                 <div class="visibility-actions">
                     <span class="visibility-status <?= $statusVisibilitasNilai === 1 ? 'is-visible' : 'is-hidden' ?>">
-                        <?= $statusVisibilitasNilai === 1 ? 'Rincian Ditampilkan' : 'Rincian Disembunyikan' ?>
+                        <?= $statusVisibilitasNilai === 1 ? 'Saat ini: Ditampilkan' : 'Saat ini: Disembunyikan' ?>
                     </span>
                     <form action="<?= base_url('dosen/penilaianSidangSkripsi/' . $idSidangVisibilitas . '/visibilitas') ?>" method="post" class="m-0">
                         <?= csrf_field() ?>
                         <input type="hidden" name="ditampilkan" value="<?= $statusVisibilitasNilai === 1 ? 0 : 1 ?>">
-                        <button type="submit" class="btn <?= $statusVisibilitasNilai === 1 ? 'btn-outline-danger' : 'btn-outline-success' ?> visibility-btn">
+                        <button type="submit" class="btn btn-primary visibility-btn">
                             <i class="fas <?= $statusVisibilitasNilai === 1 ? 'fa-eye-slash' : 'fa-eye' ?> mr-1"></i>
                             <?= $statusVisibilitasNilai === 1 ? 'Sembunyikan Rincian' : 'Tampilkan Rincian' ?>
                         </button>

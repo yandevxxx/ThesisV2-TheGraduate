@@ -106,21 +106,29 @@ curl -fsSL https://getcomposer.org/download/latest-stable/composer.phar.sha256su
 
 Baris terakhir harus menampilkan `composer.phar: OK`.
 
-### 4.3 Akses git (hanya baca)
+### 4.3 Mengambil kode
+
+Selama repo GitHub berstatus **publik**, cukup:
+
+```bash
+cd ~/thegraduate
+git clone -b sprint-5-Attainable-staging https://github.com/yandevxxx/ThesisV2-TheGraduate.git staging
+git clone https://github.com/yandevxxx/ThesisV2-TheGraduate.git production
+git -C staging config core.fileMode false
+git -C production config core.fileMode false
+```
+
+Bila repo diubah menjadi **privat**, server memerlukan deploy key (hanya baca):
 
 ```bash
 ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
 cat ~/.ssh/id_ed25519.pub
 ```
 
-Tempel kunci itu di GitHub: repo → Settings → Deploy keys → Add deploy key. **Jangan** centang "Allow write access". Lalu:
+Tempel kunci itu di GitHub: repo → Settings → Deploy keys → Add deploy key. **Jangan** centang "Allow write access". Lalu ganti alamat repo di tiap folder:
 
 ```bash
-cd ~/thegraduate
-git clone -b sprint-5-Attainable-staging git@github.com:yandevxxx/ThesisV2-TheGraduate.git staging
-git clone git@github.com:yandevxxx/ThesisV2-TheGraduate.git production
-git -C staging config core.fileMode false
-git -C production config core.fileMode false
+git -C ~/thegraduate/staging remote set-url origin git@github.com:yandevxxx/ThesisV2-TheGraduate.git
 ```
 
 Folder `production` baru bisa di-deploy setelah `deploy/deploy.sh` versi cPanel masuk ke `main` (bagian 3, langkah 2). Bila di-clone sebelum itu, jalankan `git pull` di dalamnya setelah merge.
@@ -170,7 +178,7 @@ mysql --defaults-extra-file=$HOME/.my-staging.cnf thegradu_staging < ~/awal.sql
 rm ~/awal.sql
 ```
 
-Tabel `migrations` harus ikut diekspor. Server memakai MariaDB 10.11. Bila impor gagal dengan `Unknown collation: 'utf8mb4_0900_ai_ci'`, jalankan `sed -i 's/utf8mb4_0900_ai_ci/utf8mb4_general_ci/g' ~/awal.sql`, kosongkan database, lalu impor ulang. Untuk production, hapus dulu akun dan data uji dari salinannya. File `.sql` jangan di-commit.
+Tabel `migrations` harus ikut diekspor. Server memakai MariaDB 10.11. Bila impor gagal dengan `Unknown collation: 'utf8mb4_0900_ai_ci'`, jalankan `sed -i 's/utf8mb4_0900_ai_ci/utf8mb4_general_ci/g' ~/awal.sql`, kosongkan database, lalu impor ulang. Bila gagal dengan `regexp_like() cannot be used in the CHECK clause`, ubah barisnya menjadi ``CHECK (`npm` regexp '^[0-9]{10}$')``. Untuk production, hapus dulu akun dan data uji dari salinannya. File `.sql` jangan di-commit.
 
 ### 4.6 File `.env`
 
@@ -188,6 +196,7 @@ Isi data database dan email, lalu sesuaikan nilai berikut:
 | `app.baseURL` | `'https://staging.thegraduatev2.my.id/'` | `'https://app.thegraduatev2.my.id/'` |
 | `app.forceGlobalSecureRequests` | `true` | `true` |
 | `cookie.secure` | `true` | `true` |
+| `app.sessionSavePath` | `'/home/thegradu/thegraduate/staging/writable/session'` | `'/home/thegradu/thegraduate/production/writable/session'` |
 | `database.default.database` | `thegradu_staging` | `thegradu_prod` |
 | `database.default.username` | `thegradu_staging` | `thegradu_prod` |
 | `authsecurity.loginDecaySeconds` | `300` | `300` |
@@ -210,7 +219,11 @@ done
 
 Setelah itu jalankan deploy pertama seperti di bagian 2. Deploy memeriksa halaman login lewat HTTPS, jadi DNS dan AutoSSL harus sudah aktif.
 
-### 4.8 Cron dan cadangan
+### 4.8 Akun uji di staging
+
+Riwayat repo ini pernah memuat kata sandi akun uji. Setiap kali database lokal diimpor ulang ke staging, **ganti dulu kata sandi akun uji di staging**, karena kata sandi lama ikut terbawa. Kata sandi yang berlaku sekarang ada di `~/.akun-staging` di server; jangan dimasukkan ke git.
+
+### 4.9 Cron dan cadangan
 
 cPanel → **Cron Jobs**. Hanya untuk production; staging tidak perlu, agar tidak mengirim email otomatis. Cek jam server dengan `date`, lalu sesuaikan bila bukan WIB.
 

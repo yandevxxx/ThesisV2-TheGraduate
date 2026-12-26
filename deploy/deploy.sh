@@ -40,7 +40,9 @@ pasang_kode() {
 
 # Berhasil bila .htaccess hanya berbeda pada blok milik cPanel.
 htaccess_bersih() {
-    diff -qB <(git show "HEAD:$HTACCESS") <(sed -E "/$AWAL_BLOK/,/$AKHIR_BLOK/d" "$HTACCESS") >/dev/null
+    # Tanpa <(...), karena /dev/fd tidak tersedia di hosting.
+    [[ "$(git show "HEAD:$HTACCESS" | sed -E '/^[[:space:]]*$/d')" \
+        == "$(sed -E -e "/$AWAL_BLOK/,/$AKHIR_BLOK/d" -e '/^[[:space:]]*$/d' "$HTACCESS")" ]]
 }
 
 # Seluruh proses ada di dalam fungsi agar bash sudah membaca semuanya

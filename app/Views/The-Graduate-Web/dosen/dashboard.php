@@ -15,7 +15,6 @@ $selectedSemester = (string) ($selectedSemester ?? 'SEMUA');
 $daftarSemester   = $daftarSemester ?? [];
 $warna            = ['pembimbing1' => 'primary', 'pembimbing2' => 'info', 'pembimbing_agama' => 'success', 'dosen_penguji' => 'warning'];
 $ikon             = ['pembimbing1' => 'fa-chalkboard-teacher', 'pembimbing2' => 'fa-user-friends', 'pembimbing_agama' => 'fa-mosque', 'dosen_penguji' => 'fa-gavel'];
-$badgeBiodata     = ['DISETUJUI' => 'success', 'MENUNGGU' => 'warning', 'DITOLAK' => 'danger'];
 $tanggal          = static function (?string $t): string {
     $ts = ($t === null || $t === '' || str_starts_with($t, '0000')) ? false : strtotime($t);
 
@@ -98,21 +97,15 @@ $tanggal          = static function (?string $t): string {
                         <th>Program Studi</th>
                         <th>Judul Tugas Akhir</th>
                         <th>Semester Kelulusan</th>
-                        <th>Status Biodata</th>
-                        <th>Status Wisuda</th>
                         <th>Tgl. Wisuda</th>
                         <th style="min-width: 200px;">Berkas</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if ($daftar === []) : ?>
-                        <tr><td colspan="10" class="text-center text-muted py-5">Belum ada mahasiswa yang memilih Anda sebagai <?= esc(BimbinganDosen::PERAN[$peranAktif]) ?> pada filter ini.</td></tr>
+                        <tr><td colspan="8" class="text-center text-muted py-5">Belum ada mahasiswa yang memilih Anda sebagai <?= esc(BimbinganDosen::PERAN[$peranAktif]) ?> pada filter ini.</td></tr>
                     <?php endif; ?>
                     <?php foreach ($daftar as $i => $m) : ?>
-                        <?php
-                        $stBio             = strtoupper((string) ($m['status_biodata'] ?? ''));
-                        [$labelWis, $wWis] = BimbinganDosen::statusWisuda($m);
-                        ?>
                         <tr>
                             <td class="text-center"><?= $i + 1 ?></td>
                             <td><?= esc($m['npm']) ?></td>
@@ -123,8 +116,6 @@ $tanggal          = static function (?string $t): string {
                                 <?php if (! empty($m['jenis_tugas_akhir'])) : ?><div class="small text-muted"><?= esc($m['jenis_tugas_akhir']) ?></div><?php endif; ?>
                             </td>
                             <td class="text-center"><?= esc(SemesterGraduateModel::formatNama(null, ($m['kode_semester'] ?? '') !== '' ? $m['kode_semester'] : '-')) ?></td>
-                            <td class="text-center"><span class="badge badge-<?= $badgeBiodata[$stBio] ?? 'secondary' ?>"><?= esc($stBio !== '' ? ucfirst(strtolower($stBio)) : '-') ?></span></td>
-                            <td class="text-center"><span class="badge badge-<?= $wWis ?>"><?= esc($labelWis) ?></span></td>
                             <td class="text-center"><?= esc($tanggal($m['tanggal_wisuda'] ?? null)) ?></td>
                             <td>
                                 <?php $berkasAda = ($petaBerkas ?? [])[(string) $m['npm']] ?? []; ?>

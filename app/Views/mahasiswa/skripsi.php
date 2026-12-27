@@ -30,7 +30,7 @@ if (!array_key_exists($tabAktif, $daftarTab)) {
 <?php endif; ?>
 
 <h1 class="h3 mb-3 text-gray-800">
-    <?= esc($title ?? 'Kelola Skripsi'); ?>
+    <?= esc($title ?? 'Kelola Tugas Akhir'); ?>
 </h1>
 
 <ul class="nav nav-tabs mb-3" id="skripsiTabs" role="tablist">
@@ -162,7 +162,11 @@ if (!array_key_exists($tabAktif, $daftarTab)) {
          role="tabpanel"
          aria-labelledby="tab-dokumen-persyaratan">
 
-        <?= $this->include('mahasiswa/Partials/dokumen_persyaratan_sidang_akhir'); ?>
+        <?= view('mahasiswa/Partials/dokumen_persyaratan_sidang_akhir', [
+            'daftarPersyaratan' => $daftarPersyaratan ?? [],
+            'verifikasiBerkasFisik' => $verifikasiBerkasFisik ?? null,
+            'detailVerifikasiBerkasFisik' => $detailVerifikasiBerkasFisik ?? [],
+        ]); ?>
 
     </div>
 

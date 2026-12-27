@@ -209,7 +209,7 @@
 
                         </tr>
 
-                        <?php
+                    <?php
 
                         $counter++;
 

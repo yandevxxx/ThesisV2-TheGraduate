@@ -1,10 +1,19 @@
 
 <?php
 $daftarPersyaratan = $daftarPersyaratan ?? [];
+$detailVerifikasiBerkasFisik = $detailVerifikasiBerkasFisik ?? [];
+$verifikasiBerkasFisik = $verifikasiBerkasFisik ?? null;
 
 $persyaratanAktif = array_filter($daftarPersyaratan, function ($item) {
     return (int) ($item['aktif'] ?? 0) === 1;
 });
+
+// Membuat daftar status berdasarkan nama berkas
+$statusBerkas = [];
+
+foreach ($detailVerifikasiBerkasFisik as $detail) {
+    $statusBerkas[$detail['nama_berkas']] = (int) ($detail['is_lengkap'] ?? 0);
+}
 ?>
 
 <div class="card shadow mb-4">
@@ -31,14 +40,43 @@ $persyaratanAktif = array_filter($daftarPersyaratan, function ($item) {
         <?php if (!empty($persyaratanAktif)) : ?>
             <div class="list-group mb-3">
                 <?php foreach (array_values($persyaratanAktif) as $index => $item) : ?>
-                    <div class="list-group-item d-flex align-items-start">
-                        <span class="badge badge-primary mr-3 mt-1">
-                            <?= $index + 1 ?>
-                        </span>
+                    <?php
+                    $namaBerkas = $item['nama_berkas'];
+                    $sudahDiperiksa = array_key_exists($namaBerkas, $statusBerkas);
+                    $isLengkap = $sudahDiperiksa && $statusBerkas[$namaBerkas] === 1;
+                    ?>
 
-                        <span class="font-weight-bold text-gray-800">
-                            <?= esc($item['nama_berkas']) ?>
-                        </span>
+                    <div class="list-group-item d-flex justify-content-between align-items-center flex-wrap">
+                        <div class="d-flex align-items-start mr-3">
+                            <span class="badge badge-primary mr-3 mt-1">
+                                <?= $index + 1 ?>
+                            </span>
+
+                            <span class="font-weight-bold text-gray-800">
+                                <?= esc($namaBerkas) ?>
+                            </span>
+                        </div>
+
+                        <div class="mt-2 mt-md-0">
+                            <?php if (!$verifikasiBerkasFisik || ($verifikasiBerkasFisik['status_verifikasi'] ?? '') === 'PROSES' && !$sudahDiperiksa) : ?>
+                                <span class="badge badge-secondary">
+                                    <i class="fas fa-clock mr-1"></i>
+                                    Belum diperiksa
+                                </span>
+
+                            <?php elseif ($isLengkap) : ?>
+                                <span class="badge badge-success">
+                                    <i class="fas fa-check-circle mr-1"></i>
+                                    Lengkap
+                                </span>
+
+                            <?php else : ?>
+                                <span class="badge badge-danger">
+                                    <i class="fas fa-times-circle mr-1"></i>
+                                    Belum lengkap
+                                </span>
+                            <?php endif; ?>
+                        </div>
                     </div>
                 <?php endforeach; ?>
             </div>

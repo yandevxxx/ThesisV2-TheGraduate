@@ -114,6 +114,7 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('semesterDelete/(:segment)', 'SemesterController::delete/$1');
     $routes->post('semesterDelete', 'SemesterController::delete');
 
+
     // Menu halaman & modul operasional The Graduate
     // B-70 s.d. B-76: berkas mahasiswa terplot (unggah Staf; lihat/unduh Staf & Dosen).
     $routes->get('berkas', 'BerkasMahasiswaController::index');
@@ -319,6 +320,12 @@ $routes->get(
     'Kaprodi::detailSidangSkripsi/$1'
 );
 
+// Halaman daftar penilaian sidang
+$routes->get(
+    'kaprodi/penilaian-sidang',
+    'Kaprodi::penilaianSidang'
+);
+
 
 // Halaman daftar mata kuliah
 $routes->get('Kaprodi/mataKuliah', 'Kaprodi::mataKuliah');
@@ -408,44 +415,154 @@ $routes->delete(
 // ROUTE KELOLA JENIS TUGAS AKHIR KAPRODI
 // ==========================================
 
-// Halaman jenis tugas akhir
+// Halaman Jenis Tugas Akhir
 $routes->get(
     'Kaprodi/jenisTugasAkhir',
     'Kaprodi::jenisTugasAkhir'
 );
 
-// API GET: Mengambil daftar jenis tugas akhir berdasarkan prodi
+// API GET
 $routes->get(
     'api/kaprodi/jenis-tugas-akhir',
     'Kaprodi::apiJenisTugasAkhir'
 );
 
-// API POST: Menambahkan jenis tugas akhir
+// API POST: Tambah
 $routes->post(
     'api/kaprodi/jenis-tugas-akhir',
     'Kaprodi::apiSimpanJenisTugasAkhir'
 );
 
-// API PUT: Mengubah jenis tugas akhir
+// API PUT: Edit
 $routes->put(
     'api/kaprodi/jenis-tugas-akhir/(:num)',
     'Kaprodi::apiUpdateJenisTugasAkhir/$1'
 );
 
+// API PUT: Aktifkan / Nonaktifkan
+$routes->put(
+    'api/kaprodi/jenis-tugas-akhir/(:num)/status',
+    'Kaprodi::apiUbahStatusJenisTugasAkhir/$1'
+);
 
-// API DELETE: Menghapus jenis tugas akhir dengan pemeriksaan relasi
+// API DELETE: Hapus
 $routes->delete(
     'api/kaprodi/jenis-tugas-akhir/(:num)',
     'Kaprodi::apiHapusJenisTugasAkhir/$1'
 );
-
 // ==========================================
 // ROUTE RUBRIK PENILAIAN KAPRODI
 // ==========================================
 
+// Halaman Rubrik Penilaian
 $routes->get(
     'Kaprodi/rubrik',
     'Kaprodi::rubrik'
+);
+
+// Membuat rubrik awal untuk jenis tugas akhir
+$routes->post(
+    'api/kaprodi/rubrik/buat',
+    'Kaprodi::apiBuatRubrikAwal'
+);
+
+// HALAMAN TAMBAH KRITERIA
+$routes->get(
+    'Kaprodi/rubrik/kriteria/tambah/(:num)',
+    'Kaprodi::formKriteriaRubrik/$1'
+);
+
+// HALAMAN EDIT KRITERIA
+$routes->get(
+    'Kaprodi/rubrik/kriteria/edit/(:num)',
+    'Kaprodi::formKriteriaRubrik/0/$1'
+);
+
+// Menyimpan rentang skor tingkat penilaian
+$routes->post(
+    'api/kaprodi/rubrik/tingkat',
+    'Kaprodi::apiSimpanTingkatRubrik'
+);
+
+// CRUD KELOMPOK
+$routes->post(
+    'api/kaprodi/rubrik/kelompok',
+    'Kaprodi::apiSimpanKelompokRubrik'
+);
+
+$routes->post(
+    'api/kaprodi/rubrik/kelompok/(:num)',
+    'Kaprodi::apiUpdateKelompokRubrik/$1'
+);
+
+$routes->delete(
+    'api/kaprodi/rubrik/kelompok/(:num)',
+    'Kaprodi::apiHapusKelompokRubrik/$1'
+);
+
+// CRUD KRITERIA
+$routes->post(
+    'api/kaprodi/rubrik/kriteria',
+    'Kaprodi::apiSimpanKriteriaRubrik'
+);
+
+$routes->post(
+    'api/kaprodi/rubrik/kriteria/(:num)',
+    'Kaprodi::apiUpdateKriteriaRubrik/$1'
+);
+
+$routes->delete(
+    'api/kaprodi/rubrik/kriteria/(:num)',
+    'Kaprodi::apiHapusKriteriaRubrik/$1'
+);
+
+// Menonaktifkan rubrik aktif (mengarsipkan versi aktif, tanpa menghapus riwayat)
+$routes->post(
+    'api/kaprodi/rubrik/nonaktifkan/(:num)',
+    'Kaprodi::apiNonaktifkanRubrik/$1'
+);
+
+// Mengaktifkan kembali rubrik yang sebelumnya diarsipkan
+$routes->post(
+    'api/kaprodi/rubrik/aktifkan/(:num)',
+    'Kaprodi::apiAktifkanRubrik/$1'
+);
+
+// Menghapus rubrik yang seluruh versinya masih draft dan belum direferensikan
+$routes->delete(
+    'api/kaprodi/rubrik/(:num)',
+    'Kaprodi::apiHapusRubrik/$1'
+);
+
+// VERSI DAN KONVERSI
+$routes->post(
+    'api/kaprodi/rubrik/versi',
+    'Kaprodi::apiBuatVersiRubrik'
+);
+
+$routes->post(
+    'api/kaprodi/rubrik/konversi',
+    'Kaprodi::apiSimpanKonversiRubrik'
+);
+
+
+// ROUTE DOSEN - DAFTAR PENGUJI DAN PENILAIAN SIDANG
+// Didefinisikan eksplisit agar tidak bergantung pada AutoRoute.
+$routes->get('dosen/pengujiSidangSkripsi', 'Dosen::pengujiSidangSkripsi');
+$routes->get('dosen/penilaianSidangSkripsiN/(:num)', 'Dosen::penilaianSidangSkripsiN/$1');
+$routes->get('dosen/penilaianSidangSkripsi/(:num)', 'Dosen::penilaianSidangSkripsi/$1');
+
+// Kompatibilitas URL lama dari tombol Penilaian yang masih tersimpan/cache.
+// Parameter kedua (jenis rubrik lama) tidak dipakai; controller membaca jenis TA dari database.
+$routes->get(
+    'dosen/pilihRubrikPenilaian/(:num)/(:segment)',
+    'Dosen::penilaianSidangSkripsiN/$1'
+);
+
+// POST: Mengubah visibilitas hasil penilaian milik dosen/klien yang sedang login
+$routes->post(
+    'dosen/penilaianSidangSkripsi/(:num)/visibilitas',
+    'Dosen::ubahVisibilitasHasilPenilaian/$1'
 );
 
 

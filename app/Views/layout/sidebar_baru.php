@@ -12,6 +12,7 @@ if ($session) {
         $roles = [strtolower($session['role'])];
     }
 }
+
 ?>
 
 <?php

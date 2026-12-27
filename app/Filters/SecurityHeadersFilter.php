@@ -110,6 +110,10 @@ class SecurityHeadersFilter implements FilterInterface
             $response->setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
         }
 
+        if (! (bool) (config('App')->CSPEnabled ?? true)) {
+            return;
+        }
+
         $hasCsp = method_exists($response, 'hasHeader')
             ? ($response->hasHeader('Content-Security-Policy') || $response->hasHeader('Content-Security-Policy-Report-Only'))
             : false;

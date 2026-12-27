@@ -176,6 +176,7 @@ final class ConfigurationAndSecretsTest extends CIUnitTestCase
 
         $appConfig          = new App();
         $appConfig->baseURL = 'http://localhost:8080/';
+        $appConfig->CSPEnabled = true;
         Factories::injectMock('config', 'App', $appConfig);
 
         $secConfig                     = new Security();
@@ -243,5 +244,27 @@ final class ConfigurationAndSecretsTest extends CIUnitTestCase
         $this->assertSame('https://portal-fe.kampus.test', $trustedResp->getHeaderLine('Access-Control-Allow-Origin'));
         $this->assertNotSame('*', $trustedResp->getHeaderLine('Access-Control-Allow-Origin'));
         $this->assertSame('Origin', $trustedResp->getHeaderLine('Vary'));
+    }
+
+    public function testSecurityHeadersFilterRespectsDisabledCsp(): void
+    {
+        $appConfig             = new App();
+        $appConfig->baseURL    = 'http://localhost:8080/';
+        $appConfig->CSPEnabled = false;
+        Factories::injectMock('config', 'App', $appConfig);
+        Factories::injectMock('config', 'ContentSecurityPolicy', new \Config\ContentSecurityPolicy());
+
+        $request = new IncomingRequest(
+            $appConfig,
+            new URI('http://localhost:8080/dosen/index'),
+            null,
+            new UserAgent()
+        );
+        $response = new Response($appConfig);
+
+        (new SecurityHeadersFilter())->after($request, $response);
+
+        $this->assertFalse($response->hasHeader('Content-Security-Policy'));
+        $this->assertSame('nosniff', $response->getHeaderLine('X-Content-Type-Options'));
     }
 }

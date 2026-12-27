@@ -113,6 +113,13 @@
         </a>
     </li>
 
+    <li class="nav-item <?= (uri_string() === 'graduate/prediksi_cumlaude') ? 'active' : '' ?>">
+        <a class="nav-link py-2" href="<?= base_url('graduate/prediksi_cumlaude') ?>">
+            <i class="fas fa-fw fa-award"></i>
+            <span>Prediksi Wisudawan Cumlaude</span>
+        </a>
+    </li>
+
     <hr class="sidebar-divider d-none d-md-block">
 
     <!-- Sidebar Toggler (Sidebar) -->

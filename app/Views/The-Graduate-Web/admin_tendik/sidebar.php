@@ -180,6 +180,15 @@ $showSkYudisium = \App\Libraries\AccessControl::hasAnyRole($sidebarRoles, ['tend
     </li>
     <?php endif; ?>
 
+    <?php if (\App\Libraries\AccessControl::menuVisible('prediksi_cumlaude', $sidebarRoles)) : ?>
+    <li class="nav-item <?= (uri_string() === 'graduate/prediksi_cumlaude') ? 'active' : '' ?>">
+        <a class="nav-link py-2" href="<?= base_url('graduate/prediksi_cumlaude') ?>">
+            <i class="fas fa-fw fa-award"></i>
+            <span>Prediksi Wisudawan Cumlaude</span>
+        </a>
+    </li>
+    <?php endif; ?>
+
     <li class="nav-item <?= (uri_string() === 'graduate/pengambilan_ijazah_verifikasi') ? 'active' : '' ?>">
         <a class="nav-link py-2" href="<?= base_url('graduate/pengambilan_ijazah_verifikasi') ?>">
             <i class="fas fa-fw fa-book-open"></i>

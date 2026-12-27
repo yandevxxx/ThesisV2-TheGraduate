@@ -286,6 +286,10 @@ class Rbac extends BaseConfig
         'masastudicontroller' => [
             'index' => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
         ],
+        // B-66: prediksi wisudawan cum laude; Staf melihat semua prodi, Prodi melihat prodinya sendiri.
+        'cumlaudecontroller' => [
+            'index' => ['admin', 'tendik', 'staf', 'prodi', 'kaprodi'],
+        ],
         'pendaftaranwisudacontroller' => [
             '*'                           => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
             'index'                       => ['admin', 'tendik', 'staf', 'fakultas', 'mahasiswa'],
@@ -438,5 +442,6 @@ class Rbac extends BaseConfig
         'tracer_studi_lanjutan'        => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
         'status_ijazah'                => ['admin', 'tendik', 'staf', 'fakultas'],
         'masa_studi'                   => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
+        'prediksi_cumlaude'            => ['admin', 'tendik', 'staf', 'kaprodi', 'prodi'],
     ];
 }

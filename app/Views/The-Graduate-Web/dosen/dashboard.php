@@ -96,6 +96,7 @@ $tanggal          = static function (?string $t): string {
                         <th>Nama Lengkap</th>
                         <th>Program Studi</th>
                         <th>Judul Tugas Akhir</th>
+                        <th>Jenis Tugas Akhir</th>
                         <th>Semester Kelulusan</th>
                         <th>Tgl. Wisuda</th>
                         <th style="min-width: 200px;">Berkas</th>
@@ -103,7 +104,7 @@ $tanggal          = static function (?string $t): string {
                 </thead>
                 <tbody>
                     <?php if ($daftar === []) : ?>
-                        <tr><td colspan="8" class="text-center text-muted py-5">Belum ada mahasiswa yang memilih Anda sebagai <?= esc(BimbinganDosen::PERAN[$peranAktif]) ?> pada filter ini.</td></tr>
+                        <tr><td colspan="9" class="text-center text-muted py-5">Belum ada mahasiswa yang memilih Anda sebagai <?= esc(BimbinganDosen::PERAN[$peranAktif]) ?> pada filter ini.</td></tr>
                     <?php endif; ?>
                     <?php foreach ($daftar as $i => $m) : ?>
                         <tr>
@@ -111,10 +112,8 @@ $tanggal          = static function (?string $t): string {
                             <td><?= esc($m['npm']) ?></td>
                             <td class="font-weight-bold text-gray-800"><?= esc($m['nama']) ?></td>
                             <td><?= esc(($m['prodi'] ?? '') !== '' ? $m['prodi'] : '-') ?></td>
-                            <td>
-                                <?= esc(($m['judul_skripsi'] ?? '') !== '' ? $m['judul_skripsi'] : '-') ?>
-                                <?php if (! empty($m['jenis_tugas_akhir'])) : ?><div class="small text-muted"><?= esc($m['jenis_tugas_akhir']) ?></div><?php endif; ?>
-                            </td>
+                            <td><?= esc(($m['judul_skripsi'] ?? '') !== '' ? $m['judul_skripsi'] : '-') ?></td>
+                            <td class="text-center"><?= esc(($m['jenis_tugas_akhir'] ?? '') !== '' ? $m['jenis_tugas_akhir'] : '-') ?></td>
                             <td class="text-center"><?= esc(SemesterGraduateModel::formatNama(null, ($m['kode_semester'] ?? '') !== '' ? $m['kode_semester'] : '-')) ?></td>
                             <td class="text-center"><?= esc($tanggal($m['tanggal_wisuda'] ?? null)) ?></td>
                             <td>

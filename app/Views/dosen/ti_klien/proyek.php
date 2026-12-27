@@ -46,38 +46,39 @@ $infoFields = [
 .klien-proyek-ti .page-subtitle{font-size:11px;color:#778397;margin-bottom:10px}
 .klien-proyek-ti .card{border:1px solid #e7ebf1;border-radius:10px;box-shadow:0 2px 8px rgba(25,45,75,.035)}
 .klien-proyek-ti .card-header{background:#fff;border-bottom:1px solid #edf0f4;border-radius:10px 10px 0 0;font-weight:700;color:#26364d}
-.klien-proyek-ti .soft-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:600}
+.klien-proyek-ti .soft-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:12px;font-weight:600}
 .klien-proyek-ti .badge-blue{background:#eaf2ff;color:#2762ae}
 .klien-proyek-ti .badge-green{background:#e8f7ef;color:#16834b}
-.klien-proyek-ti .field-label{font-size:10px;color:#68768a;font-weight:600;margin-bottom:4px}
-.klien-proyek-ti .form-control{font-size:11px;border:1px solid #e4e9f0;border-radius:6px;color:#344054;min-height:31px;padding:6px 9px}
+.klien-proyek-ti .field-label{font-size:13px;color:#68768a;font-weight:600;margin-bottom:4px}
+.klien-proyek-ti .form-control{font-size:14px;border:1px solid #e4e9f0;border-radius:6px;color:#344054;min-height:31px;padding:6px 9px}
 .klien-proyek-ti .form-control:disabled{background:#fbfcfe;color:#475467;opacity:1}
 .klien-proyek-ti textarea.form-control{min-height:58px;resize:vertical}
 .klien-proyek-ti .info-card .card-body{padding:14px 16px 9px}
 .klien-proyek-ti .rubric-card .card-body{padding:12px 14px}
 .klien-proyek-ti .rubric-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.klien-proyek-ti .rubric-title{font-size:12px;font-weight:700;color:#26364d}
-.klien-proyek-ti .rubric-meta{font-size:10px;color:#7b8798}
+.klien-proyek-ti .rubric-title{font-size:15px;font-weight:700;color:#26364d}
+.klien-proyek-ti .rubric-meta{font-size:12px;color:#7b8798}
 .klien-proyek-ti .rubric-item{padding:11px 2px;border-bottom:1px solid #edf0f4}
 .klien-proyek-ti .rubric-item:last-child{border-bottom:0;padding-bottom:3px}
 .klien-proyek-ti .rubric-item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px}
-.klien-proyek-ti .rubric-no{font-weight:700;color:#2866b2;font-size:10px}
-.klien-proyek-ti .rubric-name{font-size:11px;font-weight:600;color:#344054;margin-bottom:7px}
+.klien-proyek-ti .rubric-no{font-weight:700;color:#2866b2;font-size:14px}
+.klien-proyek-ti .rubric-name{font-size:15px;font-weight:600;color:#344054;margin-bottom:7px}
 .klien-proyek-ti .rubric-content{display:grid;grid-template-columns:1.05fr 1.05fr .72fr;gap:7px;margin-right:150px}
-.klien-proyek-ti .level-box{padding:7px 8px;border-radius:5px;min-height:49px;font-size:9px;line-height:1.35}
-.klien-proyek-ti .level-box strong{display:block;font-size:9px;margin-bottom:3px}
+.klien-proyek-ti .level-box{padding:7px 8px;border-radius:5px;min-height:49px;font-size:12px;line-height:1.4}
+.klien-proyek-ti .level-box strong{display:block;font-size:12px;margin-bottom:3px}
 .klien-proyek-ti .level-high{background:#e9f8f0;border:1px solid #d7f0e2;color:#286b4b}
 .klien-proyek-ti .level-mid{background:#edf5ff;border:1px solid #dceafe;color:#315d91}
 .klien-proyek-ti .level-low{background:#fff0f0;border:1px solid #f9dddd;color:#a24a4a}
 .klien-proyek-ti .rubric-item-main{position:relative}
 .klien-proyek-ti .rubric-input{position:absolute;right:0;top:0;display:flex;align-items:center;gap:7px}
-.klien-proyek-ti .rubric-input small{font-size:9px;color:#778397;white-space:nowrap}
-.klien-proyek-ti .rubric-input input{width:70px;height:29px;text-align:center;font-weight:700;padding:3px}
-.klien-proyek-ti .predicate-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:9px;white-space:nowrap}
+.klien-proyek-ti .rubric-input small{font-size:14px;color:#778397;white-space:nowrap}
+.klien-proyek-ti .rubric-input input{width:80px;height:29px;text-align:center;font-weight:700;padding:3px;font-size:14px}
+.klien-proyek-ti .predicate-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:14px;white-space:nowrap}
 .klien-proyek-ti .predicate-high{background:#e6f7ed;color:#16834b}
 .klien-proyek-ti .predicate-mid{background:#eaf2ff;color:#2762ae}
 .klien-proyek-ti .predicate-low{background:#fff0f0;color:#b54747}
 .klien-proyek-ti .bottom-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.klien-proyek-ti .bottom-actions .btn{font-size:14px;padding:9px 16px}
 .klien-proyek-ti .btn{font-size:10px;border-radius:6px;padding:7px 12px}
 .klien-proyek-ti .btn-primary{background:#244fce;border-color:#244fce}
 .klien-proyek-ti .dokumen-mahasiswa{margin-bottom:18px}
@@ -106,7 +107,7 @@ $infoFields = [
 
 <div class="klien-proyek-ti">
     <div class="mb-3">
-        <a href="<?= base_url('dosen/pengujiSidangSkripsi') ?>" class="text-muted d-inline-block mb-2" style="font-size:10px">
+        <a href="<?= base_url('dosen/pengujiSidangSkripsi') ?>" class="text-muted d-inline-block mb-2" style="font-size:14px">
             <i class="fas fa-arrow-left mr-1"></i> Kembali ke Jadwal Sidang
         </a>
         <h1 class="page-heading">Form Penilaian Proyek — Klien</h1>
@@ -177,7 +178,7 @@ $infoFields = [
                 $kriteriaGrup = $grup['kriteria'] ?? [];
                 $bobotKelompok = (float) ($grup['bobot'] ?? 0);
                 ?>
-                <div class="card rubric-card mb-3">
+                <div class="card rubric-card mb-3" data-group-weight="<?= esc($bobotKelompok) ?>">
                     <div class="card-header py-3">
                         <div class="rubric-top">
                             <div class="rubric-title">
@@ -256,6 +257,55 @@ $infoFields = [
                     </div>
                 </div>
             <?php endforeach; ?>
+
+            <div class="row mb-3">
+                <div class="col-lg-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header py-3"><i class="fas fa-calculator text-primary mr-1"></i> Rekap Total Nilai</div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table summary-table">
+                                    <thead><tr><th>Kelompok Penilaian</th><th class="text-center">Bobot</th><th class="text-center">Rata-rata</th><th class="text-right">Kontribusi</th></tr></thead>
+                                    <tbody>
+                                        <tr>
+                                            <td class="font-weight-bold">Total Nilai Akhir</td>
+                                            <td class="text-center font-weight-bold">0,00%</td>
+                                            <td class="text-center">—</td>
+                                            <td class="text-right summary-number">0,00</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mt-4">
+                                <small class="text-muted">Konversi Nilai Akhir</small>
+                                <div><strong>0,00</strong> <span class="grade-pill grade-low ml-1">Menunggu nilai</span></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 mb-3">
+                    <div class="card h-100">
+                        <div class="card-header py-3"><i class="far fa-clock text-primary mr-1"></i> Konversi Nilai</div>
+                        <div class="card-body">
+                            <div class="table-responsive">
+                                <table class="table table-bordered conversion-table mb-0">
+                                    <thead><tr><th>Rentang Skor (Skala 100)</th><th>Angka (Skala 4)</th><th>Huruf</th><th>Arti / Status</th></tr></thead>
+                                    <tbody>
+                                        <?php foreach ($konversi as $barisKonversi): ?>
+                                            <tr>
+                                                <td><?= $fmt($barisKonversi['skor_min'] ?? 0) ?> – <?= $fmt($barisKonversi['skor_max'] ?? 0) ?></td>
+                                                <td><?= esc($barisKonversi['nilai_angka'] ?? '-') ?></td>
+                                                <td><?= esc($barisKonversi['nilai_huruf'] ?? '-') ?></td>
+                                                <td><?= esc($barisKonversi['status_kelulusan'] ?? '-') ?></td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
 
             <!-- Dokumen mahasiswa ditampilkan sebelum tombol simpan penilaian. -->
             <div class="card dokumen-mahasiswa mb-3">
@@ -395,5 +445,5 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
-
+<script src="<?= base_url('assets/js/dosen/rekapNilaiRubrikTi.js') ?>" defer></script>
 <?= $this->endSection(); ?>

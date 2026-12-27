@@ -1870,7 +1870,6 @@ public function penilaianSidangSkripsiN($idSidangSkripsi)
     $idSidangSkripsi,
     $dataAkun['id']
 );
-
         $nilaiSebelumnya = $this->penilaianSidangNewModel
             ->getPreviousNilaiSidang($idSidangSkripsi, $dataAkun['id'], $peran);
 
@@ -1911,6 +1910,232 @@ public function penilaianSidangSkripsiN($idSidangSkripsi)
         ];
 
         return view('dosen/penilaian_sidang_non_proyek', $data);
+    }
+
+    private function getRekapNilaiRubrikDinamis(
+        $idSidang,
+        $idVersi,
+        $peranSaatIni,
+        array $kelompokSaatIni,
+        array $detailSidang,
+        $jenisSkripsi
+    )
+    {
+        $db = db_connect();
+        $normalisasiPeran = static function ($peran) {
+            return preg_replace('/[^a-z0-9]/', '', strtolower(trim((string) $peran)));
+        };
+        $aliasPeran = static function ($peran) use ($normalisasiPeran) {
+            $normal = $normalisasiPeran($peran);
+            $alias = [
+                'pembimbingilmu' => ['pembimbingilmu', 'pembimbingilmu1', 'pembimbingilmu2'],
+                'pembimbingilmu1' => ['pembimbingilmu', 'pembimbingilmu1', 'pembimbingilmu2'],
+                'pembimbingilmu2' => ['pembimbingilmu', 'pembimbingilmu1', 'pembimbingilmu2'],
+                'penguji' => ['penguji', 'pengujiilmu', 'dosenpenguji'],
+                'pengujiilmu' => ['penguji', 'pengujiilmu', 'dosenpenguji'],
+                'dosenpenguji' => ['penguji', 'pengujiilmu', 'dosenpenguji'],
+                'pembimbingagama' => ['pembimbingagama', 'pengujiagama'],
+                'pengujiagama' => ['pembimbingagama', 'pengujiagama'],
+                'klien' => ['klien', 'klienmitra'],
+                'klienmitra' => ['klien', 'klienmitra'],
+            ];
+
+            return $alias[$normal] ?? [$normal];
+        };
+
+        $peranSaatIni = trim((string) $peranSaatIni);
+        $aliasSaatIni = $aliasPeran($peranSaatIni);
+        $peranDiharapkan = [];
+        if (strtoupper(trim((string) $jenisSkripsi)) === 'SKRIPSI REGULER') {
+            foreach ($this->pembimbingModel->getAllPembimbingByIdSkripsi(
+                (int) ($detailSidang['id_skripsi'] ?? 0)
+            ) as $pembimbing) {
+                $role = trim((string) ($pembimbing['role'] ?? ''));
+                if ($role !== '') {
+                    $peranDiharapkan[$role] = $role;
+                }
+            }
+        } elseif (
+            !empty($detailSidang['id_pembimbing1'])
+            || !empty($detailSidang['id_pembimbing2'])
+        ) {
+            $peranDiharapkan['Pembimbing Ilmu'] = 'Pembimbing Ilmu';
+        }
+
+        if (!empty($detailSidang['id_pembimbing_agama'])) {
+            $peranDiharapkan['Pembimbing Agama'] = 'Pembimbing Agama';
+        }
+        if (!empty($detailSidang['dosen_penguji'])) {
+            $peranDiharapkan['Penguji'] = 'Penguji';
+        }
+        if (!empty($detailSidang['id_klien'])) {
+            $peranDiharapkan['Klien'] = 'Klien';
+        }
+        $peranDiharapkan[$peranSaatIni] = $peranSaatIni;
+
+        $jumlahPeranKeluarga = [];
+        foreach ($peranDiharapkan as $role) {
+            $keluarga = implode('|', $aliasPeran($role));
+            $jumlahPeranKeluarga[$keluarga] = ($jumlahPeranKeluarga[$keluarga] ?? 0) + 1;
+        }
+
+        $kelompokPeran = [];
+        $aliasPeranTersimpan = [];
+        $rubrikPeran = $db->table('rubrik_kelompok rk')
+            ->select('rk.id_kelompok, rk.bobot, rkp.peran_penilai')
+            ->join('rubrik_kelompok_peran rkp', 'rkp.id_kelompok = rk.id_kelompok')
+            ->where('rk.id_versi', $idVersi)
+            ->get()
+            ->getResultArray();
+
+        foreach ($rubrikPeran as $rubrik) {
+            $peranRubrik = trim((string) $rubrik['peran_penilai']);
+            if ($peranRubrik === '') {
+                continue;
+            }
+
+            $aliasRubrik = $aliasPeran($peranRubrik);
+            $peranCocok = [];
+            foreach ($peranDiharapkan as $role) {
+                if ($normalisasiPeran($role) === $normalisasiPeran($peranRubrik)) {
+                    $peranCocok[] = $role;
+                }
+            }
+            if (!$peranCocok) {
+                foreach ($peranDiharapkan as $role) {
+                    if (array_intersect($aliasPeran($role), $aliasRubrik)) {
+                        $peranCocok[] = $role;
+                    }
+                }
+            }
+
+            if (!$peranCocok) {
+                continue;
+            }
+
+            $idKelompok = (int) $rubrik['id_kelompok'];
+            foreach ($peranCocok as $role) {
+                $peranKey = $normalisasiPeran($role) === $normalisasiPeran($peranSaatIni)
+                    ? $peranSaatIni
+                    : $role;
+                $keluarga = implode('|', $aliasPeran($role));
+                $pembagiBobot = max(1, $jumlahPeranKeluarga[$keluarga] ?? 1);
+                $kelompokPeran[$peranKey][$idKelompok] =
+                    (float) ($rubrik['bobot'] ?? 0) / $pembagiBobot;
+                $aliasPeranTersimpan[$peranKey] = array_values(array_unique(array_merge(
+                    $aliasPeranTersimpan[$peranKey] ?? [],
+                    $aliasRubrik,
+                    $aliasPeran($role)
+                )));
+            }
+        }
+
+        if (empty($kelompokPeran[$peranSaatIni])) {
+            foreach ($kelompokSaatIni as $kelompok) {
+                $idKelompok = (int) ($kelompok['id_kelompok'] ?? 0);
+                if ($idKelompok > 0) {
+                    $kelompokPeran[$peranSaatIni][$idKelompok] =
+                        (float) ($kelompok['bobot'] ?? 0);
+                }
+            }
+            $aliasPeranTersimpan[$peranSaatIni] = $aliasSaatIni;
+        }
+
+        $idKelompokAktif = [];
+        foreach ($kelompokPeran as $bobotKelompok) {
+            $idKelompokAktif = array_merge($idKelompokAktif, array_keys($bobotKelompok));
+        }
+        $idKelompokAktif = array_values(array_unique(array_map('intval', $idKelompokAktif)));
+        $jumlahKriteriaPerKelompok = [];
+        if ($idKelompokAktif) {
+            $kriteriaAktif = $db->table('rubrik_kriteria')
+                ->select('id_kelompok, COUNT(*) AS jumlah')
+                ->whereIn('id_kelompok', $idKelompokAktif)
+                ->groupBy('id_kelompok')
+                ->get()
+                ->getResultArray();
+            foreach ($kriteriaAktif as $kriteria) {
+                $jumlahKriteriaPerKelompok[(int) $kriteria['id_kelompok']] =
+                    (int) $kriteria['jumlah'];
+            }
+        }
+
+        $nilaiTersimpan = [];
+        if ($idKelompokAktif) {
+            $nilaiTersimpan = $db->table('penilaian_sidang_detail psd')
+                ->select('psd.id_penilai, psd.peran_penilai, psd.id_kriteria, psd.nilai, rkr.id_kelompok')
+                ->join('rubrik_kriteria rkr', 'rkr.id_kriteria = psd.id_kriteria')
+                ->where('psd.id_sidang_skripsi', (int) $idSidang)
+                ->where('psd.id_versi', (int) $idVersi)
+                ->whereIn('rkr.id_kelompok', $idKelompokAktif)
+                ->get()
+                ->getResultArray();
+        }
+
+        $bobotPeran = [];
+        $rekapPeran = [];
+        foreach ($kelompokPeran as $peranKey => $bobotKelompok) {
+            $bobotPeran[$peranKey] = array_sum($bobotKelompok);
+            $nilaiPerKelompok = [];
+            $aliasPeranKey = $aliasPeranTersimpan[$peranKey] ?? $aliasPeran($peranKey);
+            $nilaiPersisPeran = array_filter(
+                $nilaiTersimpan,
+                static fn($nilai) => $normalisasiPeran($nilai['peran_penilai']) === $normalisasiPeran($peranKey)
+            );
+            $keluargaPeran = implode('|', $aliasPeran($peranKey));
+            $gunakanAliasNilai = ($jumlahPeranKeluarga[$keluargaPeran] ?? 1) === 1;
+
+            foreach ($nilaiTersimpan as $nilai) {
+                $peranNilaiNormal = $normalisasiPeran($nilai['peran_penilai']);
+                if (
+                    (
+                        $nilaiPersisPeran
+                            ? $peranNilaiNormal !== $normalisasiPeran($peranKey)
+                            : (!$gunakanAliasNilai || !in_array($peranNilaiNormal, $aliasPeranKey, true))
+                    )
+                    || !isset($bobotKelompok[(int) $nilai['id_kelompok']])
+                ) {
+                    continue;
+                }
+
+                $nilaiPerKelompok[(int) $nilai['id_kelompok']][(int) $nilai['id_kriteria']][] =
+                    (float) $nilai['nilai'];
+            }
+
+            $totalKontribusi = 0;
+            $totalBobot = 0;
+            $lengkap = !empty($bobotKelompok);
+            foreach ($bobotKelompok as $idKelompok => $bobot) {
+                $jumlahKriteria = $jumlahKriteriaPerKelompok[$idKelompok] ?? 0;
+                $nilaiKriteria = $nilaiPerKelompok[$idKelompok] ?? [];
+                if ($jumlahKriteria <= 0 || count($nilaiKriteria) < $jumlahKriteria) {
+                    $lengkap = false;
+                    break;
+                }
+
+                $semuaNilai = [];
+                foreach ($nilaiKriteria as $nilaiPerKriteria) {
+                    $semuaNilai = array_merge($semuaNilai, $nilaiPerKriteria);
+                }
+                if (!$semuaNilai) {
+                    $lengkap = false;
+                    break;
+                }
+
+                $rataKelompok = array_sum($semuaNilai) / count($semuaNilai);
+                $totalKontribusi += $rataKelompok * (float) $bobot / 100;
+                $totalBobot += (float) $bobot;
+            }
+
+            $rekapPeran[$peranKey] = $lengkap && $totalBobot > 0
+                ? round($totalKontribusi / $totalBobot * 100, 2)
+                : null;
+        }
+
+        return [
+            'bobotPeran' => $bobotPeran,
+            'rekapPeran' => $rekapPeran,
+        ];
     }
 
     private function penilaianSidangProyek($idSidangSkripsi, $detailSidangSkripsi)
@@ -2133,6 +2358,170 @@ public function penilaianSidangSkripsiN($idSidangSkripsi)
         return redirect()->back();
     }
 
+    private function simpanPenilaianRubrikDinamis(array $nilaiKriteria)
+    {
+        $sessionUser = session()->get('user_session');
+        $idSidang = (int) $this->request->getPost('id_sidang_skripsi');
+        $idPenilai = (int) ($sessionUser['id'] ?? 0);
+        $peranPenilai = $this->resolvePeranPenilaiVisibilitas($idSidang);
+
+        if ($idSidang <= 0 || $idPenilai <= 0 || $peranPenilai === null) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $sidang = $this->sidangSkripsiModel->find($idSidang);
+        $skripsi = $sidang ? $this->skripsiModel->find($sidang['id_skripsi']) : null;
+        $mahasiswa = $skripsi && !empty($skripsi['npm'])
+            ? $this->mahasiswaModel->find($skripsi['npm'])
+            : null;
+
+        if (!$mahasiswa) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+        }
+
+        $idJenisTA = (int) ($mahasiswa['id_jenis_tugas_akhir'] ?? 0);
+        if ($idJenisTA <= 0 && !empty($mahasiswa['id_prodi'])) {
+            $namaJenis = trim((string) ($skripsi['jenis'] ?? ''));
+            if (strtolower($namaJenis) === 'skripsi reguler') {
+                $namaJenis = 'Skripsi';
+            } elseif (strtolower($namaJenis) === 'publikasi ilmiah') {
+                $namaJenis = 'Publikasi';
+            }
+
+            $jenisTA = db_connect()->table('jenis_tugas_akhir')
+                ->select('id_jenis_tugas_akhir')
+                ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+                ->where('LOWER(nama_jenis_tugas_akhir)', strtolower($namaJenis))
+                ->where('status', 'aktif')
+                ->get()
+                ->getRowArray();
+
+            $idJenisTA = (int) ($jenisTA['id_jenis_tugas_akhir'] ?? 0);
+        }
+
+        if ($idJenisTA <= 0) {
+            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+                'Jenis tugas akhir untuk rubrik ini tidak ditemukan.'
+            );
+        }
+
+        $rubrik = $this->getRubrikDinamisAktif(
+            $idJenisTA,
+            $peranPenilai,
+            $idSidang,
+            $idPenilai
+        );
+
+        $kriteriaAktif = [];
+        foreach ($rubrik['kelompokDinamis'] as $kelompok) {
+            foreach (($kelompok['kriteria'] ?? []) as $kriteria) {
+                $kriteriaAktif[(int) $kriteria['id_kriteria']] = $kriteria;
+            }
+        }
+
+        if (!$kriteriaAktif || count($nilaiKriteria) !== count($kriteriaAktif)) {
+            session()->setFlashdata('message', [
+                'icon' => 'error',
+                'title' => 'Penilaian Belum Lengkap',
+                'text' => 'Periksa kembali nilai pada semua kriteria rubrik sebelum menyimpan.',
+            ]);
+            return redirect()->back()->withInput();
+        }
+
+        $nilaiTersimpan = [];
+        foreach ($kriteriaAktif as $idKriteria => $kriteria) {
+            if (!array_key_exists($idKriteria, $nilaiKriteria)) {
+                session()->setFlashdata('message', [
+                    'icon' => 'error',
+                    'title' => 'Penilaian Belum Lengkap',
+                    'text' => 'Nilai untuk setiap kriteria rubrik wajib diisi.',
+                ]);
+                return redirect()->back()->withInput();
+            }
+
+            $nilai = trim((string) $nilaiKriteria[$idKriteria]);
+            if ($nilai === '' || !is_numeric($nilai) || (float) $nilai < 0 || (float) $nilai > 100) {
+                session()->setFlashdata('message', [
+                    'icon' => 'error',
+                    'title' => 'Nilai Tidak Valid',
+                    'text' => 'Masukkan nilai angka antara 0 dan 100 pada setiap kriteria.',
+                ]);
+                return redirect()->back()->withInput();
+            }
+
+            $idTingkat = null;
+            foreach (($kriteria['tingkat'] ?? []) as $tingkat) {
+                $minimum = (float) ($tingkat['skor_min'] ?? 0);
+                $maksimum = (float) ($tingkat['skor_max'] ?? 100);
+                if ((float) $nilai >= $minimum && (float) $nilai <= $maksimum) {
+                    $idTingkat = (int) ($tingkat['id_tingkat'] ?? 0);
+                    break;
+                }
+            }
+
+            if (!$idTingkat) {
+                session()->setFlashdata('message', [
+                    'icon' => 'error',
+                    'title' => 'Nilai Di Luar Rentang Rubrik',
+                    'text' => 'Nilai yang dimasukkan harus sesuai dengan rentang tingkat pada rubrik.',
+                ]);
+                return redirect()->back()->withInput();
+            }
+
+            $nilaiTersimpan[] = [
+                'id_sidang_skripsi' => $idSidang,
+                'id_penilai' => $idPenilai,
+                'peran_penilai' => $peranPenilai,
+                'id_versi' => (int) $rubrik['idVersi'],
+                'id_kriteria' => $idKriteria,
+                'id_tingkat' => $idTingkat,
+                'nilai' => (float) $nilai,
+            ];
+        }
+
+        $db = db_connect();
+        $detailModel = new \App\Models\PenilaianSidangDetailModel();
+        $db->transBegin();
+
+        foreach ($nilaiTersimpan as $nilai) {
+            if ($detailModel->simpanNilaiKriteria($nilai) === false) {
+                $db->transRollback();
+                log_message('error', 'Gagal menyimpan nilai rubrik dinamis: ' . json_encode([
+                    'id_sidang_skripsi' => $idSidang,
+                    'id_penilai' => $idPenilai,
+                    'peran_penilai' => $peranPenilai,
+                    'id_kriteria' => $nilai['id_kriteria'],
+                ]));
+                session()->setFlashdata('message', [
+                    'icon' => 'error',
+                    'title' => 'Simpan Penilaian Gagal',
+                    'text' => 'Penilaian tidak berhasil disimpan. Silakan coba kembali.',
+                ]);
+                return redirect()->back()->withInput();
+            }
+        }
+
+        if (!$db->transStatus()) {
+            $db->transRollback();
+            log_message('error', 'Transaksi penyimpanan rubrik dinamis gagal untuk sidang ' . $idSidang);
+            session()->setFlashdata('message', [
+                'icon' => 'error',
+                'title' => 'Simpan Penilaian Gagal',
+                'text' => 'Penilaian tidak berhasil disimpan. Silakan coba kembali.',
+            ]);
+            return redirect()->back()->withInput();
+        }
+
+        $db->transCommit();
+        session()->setFlashdata('message', [
+            'icon' => 'success',
+            'title' => 'Penilaian Berhasil Disimpan',
+            'text' => 'Nilai rubrik berhasil disimpan.',
+        ]);
+
+        return redirect()->back();
+    }
+
     public function insertNilaiSidangSkripsiN()
     {
         //autentikasi
@@ -2141,6 +2530,16 @@ public function penilaianSidangSkripsiN($idSidangSkripsi)
         //buat mencegah access langsung dari link
         if ($this->request->getMethod() != 'post') {
             return redirect()->back();
+        }
+
+        $nilaiKriteria = $this->request->getPost('nilai_kriteria');
+        if (
+            is_array($nilaiKriteria)
+            || $this->request->getPost('id_jenis_tugas_akhir') !== null
+        ) {
+            return $this->simpanPenilaianRubrikDinamis(
+                is_array($nilaiKriteria) ? $nilaiKriteria : []
+            );
         }
 
         $peranPenilai = $this->request->getPost("peran_penilai");

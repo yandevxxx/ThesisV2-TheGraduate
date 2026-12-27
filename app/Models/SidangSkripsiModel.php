@@ -457,6 +457,9 @@ class SidangSkripsiModel extends Model
 
                 ss.*,
                 ss.tanggal AS tanggal_sidang,
+                pengajuan.file_draft_final,
+                pengajuan.file_form_bimbingan,
+                pengajuan.file_persyaratan_sidang,
 
                 COALESCE(
                 NULLIF(TRIM(k.nama), ''),
@@ -581,6 +584,16 @@ class SidangSkripsiModel extends Model
 
             LEFT JOIN dosen ketua
                 ON ketua.id = ss.ketua_sidang
+
+            LEFT JOIN pengajuan_sidang pengajuan
+                ON pengajuan.id = (
+                    SELECT ps.id
+                    FROM pengajuan_sidang ps
+                    WHERE ps.id_skripsi = s.id
+                      AND ps.status = 'DISETUJUI'
+                    ORDER BY ps.tanggal_pengajuan DESC, ps.id DESC
+                    LIMIT 1
+                )
 
             LEFT JOIN pembimbing p1
                 ON p1.id_skripsi = s.id

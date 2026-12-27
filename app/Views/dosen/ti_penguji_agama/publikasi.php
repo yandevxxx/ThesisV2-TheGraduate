@@ -59,43 +59,44 @@ $fmt = static fn($value) => number_format((float) $value, 2, ',', '.');
 .publikasi-pembimbing .page-subtitle{font-size:11px;color:#778397;max-width:850px;margin-bottom:9px}
 .publikasi-pembimbing .card{border:1px solid #e7ebf1;border-radius:10px;box-shadow:0 2px 8px rgba(25,45,75,.035)}
 .publikasi-pembimbing .card-header{background:#fff;border-bottom:1px solid #edf0f4;border-radius:10px 10px 0 0;font-weight:700;color:#26364d}
-.publikasi-pembimbing .soft-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:600}
+.publikasi-pembimbing .soft-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:12px;font-weight:600}
 .publikasi-pembimbing .badge-blue{background:#eaf2ff;color:#2762ae}
 .publikasi-pembimbing .badge-green{background:#e8f7ef;color:#16834b}
-.publikasi-pembimbing .field-label{font-size:10px;color:#68768a;font-weight:600;margin-bottom:4px}
-.publikasi-pembimbing .form-control{font-size:11px;border:1px solid #e4e9f0;border-radius:6px;color:#344054;min-height:31px;padding:6px 9px}
+.publikasi-pembimbing .field-label{font-size:13px;color:#68768a;font-weight:600;margin-bottom:4px}
+.publikasi-pembimbing .form-control{font-size:14px;border:1px solid #e4e9f0;border-radius:6px;color:#344054;min-height:31px;padding:6px 9px}
 .publikasi-pembimbing .form-control:disabled{background:#fbfcfe;color:#475467;opacity:1}
 .publikasi-pembimbing textarea.form-control{min-height:58px;resize:vertical}
 .publikasi-pembimbing .info-card .card-body,.publikasi-pembimbing .rubric-card .card-body{padding:13px 15px}
 .publikasi-pembimbing .rubric-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.publikasi-pembimbing .rubric-title{font-size:12px;font-weight:700;color:#26364d}
-.publikasi-pembimbing .rubric-meta{font-size:10px;color:#7b8798}
+.publikasi-pembimbing .rubric-title{font-size:15px;font-weight:700;color:#26364d}
+.publikasi-pembimbing .rubric-meta{font-size:12px;color:#7b8798}
 .publikasi-pembimbing .rubric-item{padding:11px 2px;border-bottom:1px solid #edf0f4}
 .publikasi-pembimbing .rubric-item:last-child{border-bottom:0}
 .publikasi-pembimbing .rubric-item-main{position:relative}
 .publikasi-pembimbing .rubric-item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px}
-.publikasi-pembimbing .rubric-no{font-weight:700;color:#2866b2;font-size:10px}
-.publikasi-pembimbing .rubric-code{font-size:9px;color:#667085}
-.publikasi-pembimbing .rubric-name{font-size:11px;font-weight:600;color:#344054;margin-bottom:7px}
+.publikasi-pembimbing .rubric-no{font-weight:700;color:#2866b2;font-size:14px}
+.publikasi-pembimbing .rubric-code{font-size:14px;color:#667085}
+.publikasi-pembimbing .rubric-name{font-size:15px;font-weight:600;color:#344054;margin-bottom:7px}
 .publikasi-pembimbing .rubric-content{display:grid;grid-template-columns:1.05fr 1.05fr .72fr;gap:7px;margin-right:145px}
-.publikasi-pembimbing .level-box{padding:7px 8px;border-radius:5px;min-height:49px;font-size:9px;line-height:1.35}
-.publikasi-pembimbing .level-box strong{display:block;font-size:9px;margin-bottom:3px}
+.publikasi-pembimbing .level-box{padding:7px 8px;border-radius:5px;min-height:49px;font-size:12px;line-height:1.4}
+.publikasi-pembimbing .level-box strong{display:block;font-size:12px;margin-bottom:3px}
 .publikasi-pembimbing .level-high{background:#e9f8f0;border:1px solid #d7f0e2;color:#286b4b}
 .publikasi-pembimbing .level-mid{background:#edf5ff;border:1px solid #dceafe;color:#315d91}
 .publikasi-pembimbing .level-low{background:#fff0f0;border:1px solid #f9dddd;color:#a24a4a}
 .publikasi-pembimbing .rubric-input{position:absolute;right:0;top:0;display:flex;align-items:center;gap:8px}
-.publikasi-pembimbing .rubric-input small{font-size:9px;color:#778397;white-space:nowrap}
-.publikasi-pembimbing .rubric-input input{width:70px;height:29px;text-align:center;font-weight:700;padding:3px}
-.publikasi-pembimbing .predicate-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:9px;white-space:nowrap}
+.publikasi-pembimbing .rubric-input small{font-size:14px;color:#778397;white-space:nowrap}
+.publikasi-pembimbing .rubric-input input{width:80px;height:29px;text-align:center;font-weight:700;padding:3px;font-size:14px}
+.publikasi-pembimbing .predicate-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:14px;white-space:nowrap}
 .publikasi-pembimbing .predicate-high{background:#e6f7ed;color:#16834b}
 .publikasi-pembimbing .predicate-mid{background:#eaf2ff;color:#2762ae}
 .publikasi-pembimbing .predicate-low{background:#fff0f0;color:#b54747}
 .publikasi-pembimbing .summary-number{font-size:16px;font-weight:700;color:#2454c5}
-.publikasi-pembimbing .summary-table td,.publikasi-pembimbing .summary-table th,.publikasi-pembimbing .conversion-table td,.publikasi-pembimbing .conversion-table th{font-size:9px;padding:6px;vertical-align:middle}
+.publikasi-pembimbing .summary-table td,.publikasi-pembimbing .summary-table th,.publikasi-pembimbing .conversion-table td,.publikasi-pembimbing .conversion-table th{font-size:12px;padding:6px;vertical-align:middle}
 .publikasi-pembimbing .summary-table th,.publikasi-pembimbing .conversion-table th{background:#fafbfd;color:#68768a;border-top:0}
 .publikasi-pembimbing .predicate-legend{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.publikasi-pembimbing .predicate-legend small{font-size:9px;color:#68768a}
+.publikasi-pembimbing .predicate-legend small{font-size:12px;color:#68768a}
 .publikasi-pembimbing .bottom-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.publikasi-pembimbing .bottom-actions .btn{font-size:14px;padding:9px 16px}
 .publikasi-pembimbing .btn{font-size:10px;border-radius:6px;padding:7px 12px}
 .publikasi-pembimbing .btn-primary{background:#244fce;border-color:#244fce}
 @media(max-width:767px){
@@ -127,7 +128,7 @@ $fmt = static fn($value) => number_format((float) $value, 2, ',', '.');
 
 <div class="publikasi-pembimbing">
     <div class="mb-3">
-        <a href="<?= base_url('dosen/pengujiSidangSkripsi') ?>" class="text-muted d-inline-block mb-2" style="font-size:10px">
+        <a href="<?= base_url('dosen/pengujiSidangSkripsi') ?>" class="text-muted d-inline-block mb-2" style="font-size:14px">
             <i class="fas fa-arrow-left mr-1"></i> Kembali ke Jadwal Sidang
         </a>
         <h1 class="page-heading">Form Penilaian Publikasi Ilmiah — <?= esc($peranPenilai) ?></h1>
@@ -195,8 +196,11 @@ $fmt = static fn($value) => number_format((float) $value, 2, ',', '.');
             <input type="hidden" name="id_jenis_tugas_akhir" value="<?= $idJenis ?>">
 
             <?php foreach ($kelompokDinamis as $index => $kelompokItem): ?>
-                <?php $kriteriaList = $kelompokItem['kriteria'] ?? []; ?>
-                <div class="card rubric-card mb-3">
+                <?php
+                $kriteriaList = $kelompokItem['kriteria'] ?? [];
+                $bobotKelompok = (float) ($kelompokItem['bobot'] ?? 0);
+                ?>
+                <div class="card rubric-card mb-3" data-group-weight="<?= esc($bobotKelompok) ?>">
                     <div class="card-header py-3">
                         <div class="rubric-top">
                             <div class="rubric-title">
@@ -518,4 +522,5 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
+<script src="<?= base_url('assets/js/dosen/rekapNilaiRubrikTi.js') ?>" defer></script>
 <?= $this->endSection(); ?>

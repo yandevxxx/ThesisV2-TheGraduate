@@ -18,6 +18,8 @@ $hasilAkhir = is_array($hasilAkhir ?? null) ? $hasilAkhir : [];
 $nilaiAkhir = $hasilAkhir['nilai'] ?? null;
 $predikat = $hasilAkhir['predikat'] ?? null;
 $status = $hasilAkhir['status'] ?? null;
+$statusTampilan = ($tampilkanDetailPenilaian ?? false) ? ($status ?? 'Belum tersedia') : 'Belum tersedia';
+$statusRingkasan = ($tampilkanDetailPenilaian ?? false) ? ($status ?? 'Status belum tersedia') : 'Status belum tersedia';
 
 $jenisTugasAkhir = trim((string) ($detail['jenis'] ?? 'Publikasi Ilmiah'));
 $jenisTugasAkhir = preg_replace('/^sidang\s+/i', '', $jenisTugasAkhir);
@@ -159,7 +161,7 @@ foreach ($kelompokPenilai as $item) {
                 <small>/100</small>
                 <b><?= esc($predikat ?? '-'); ?></b>
             </div>
-            <em><?= esc($status ?? 'Belum tersedia'); ?></em>
+            <em><?= esc($statusTampilan); ?></em>
         </div>
     </section>
 
@@ -242,7 +244,7 @@ foreach ($kelompokPenilai as $item) {
     <div class="hsp-result-note">
         <?php if ($nilaiAkhir !== null && $nilaiAkhir !== '') : ?>
             <strong><?= esc($detail['mahasiswa'] ?? '-'); ?></strong>
-            dinyatakan <b><?= esc($status ?? 'Status belum tersedia'); ?></b>
+            dinyatakan <b><?= esc($statusRingkasan); ?></b>
             dengan nilai akhir
             <strong><?= esc($formatNilai($nilaiAkhir)); ?> (<?= esc($predikat ?? '-'); ?>)</strong>
         <?php else : ?>

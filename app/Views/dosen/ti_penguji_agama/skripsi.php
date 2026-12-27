@@ -51,49 +51,50 @@ $infoFields = [
 .pembimbing-skripsi-ti .page-subtitle{font-size:11px;color:#778397;max-width:850px;margin-bottom:9px}
 .pembimbing-skripsi-ti .card{border:1px solid #e7ebf1;border-radius:10px;box-shadow:0 2px 8px rgba(25,45,75,.035)}
 .pembimbing-skripsi-ti .card-header{background:#fff;border-bottom:1px solid #edf0f4;border-radius:10px 10px 0 0;font-weight:700;color:#26364d}
-.pembimbing-skripsi-ti .soft-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:600}
+.pembimbing-skripsi-ti .soft-badge{display:inline-block;padding:4px 8px;border-radius:20px;font-size:12px;font-weight:600}
 .pembimbing-skripsi-ti .badge-blue{background:#eaf2ff;color:#2762ae}
 .pembimbing-skripsi-ti .badge-green{background:#e8f7ef;color:#16834b}
-.pembimbing-skripsi-ti .field-label{font-size:10px;color:#68768a;font-weight:600;margin-bottom:4px}
-.pembimbing-skripsi-ti .form-control{font-size:11px;border:1px solid #e4e9f0;border-radius:6px;color:#344054;min-height:31px;padding:6px 9px}
+.pembimbing-skripsi-ti .field-label{font-size:13px;color:#68768a;font-weight:600;margin-bottom:4px}
+.pembimbing-skripsi-ti .form-control{font-size:14px;border:1px solid #e4e9f0;border-radius:6px;color:#344054;min-height:31px;padding:6px 9px}
 .pembimbing-skripsi-ti .form-control:disabled{background:#fbfcfe;color:#475467;opacity:1}
 .pembimbing-skripsi-ti textarea.form-control{min-height:65px;resize:vertical}
 .pembimbing-skripsi-ti .info-card .card-body{padding:14px 16px 9px}
 .pembimbing-skripsi-ti .rubric-card .card-body{padding:12px 14px}
 .pembimbing-skripsi-ti .rubric-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.pembimbing-skripsi-ti .rubric-title{font-size:12px;font-weight:700;color:#26364d}
-.pembimbing-skripsi-ti .rubric-meta{font-size:10px;color:#7b8798}
+.pembimbing-skripsi-ti .rubric-title{font-size:15px;font-weight:700;color:#26364d}
+.pembimbing-skripsi-ti .rubric-meta{font-size:12px;color:#7b8798}
 .pembimbing-skripsi-ti .rubric-item{padding:10px 2px 11px;border-bottom:1px solid #edf0f4}
 .pembimbing-skripsi-ti .rubric-item:last-child{border-bottom:0;padding-bottom:3px}
 .pembimbing-skripsi-ti .rubric-item-head{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:4px}
-.pembimbing-skripsi-ti .rubric-no{font-weight:700;color:#2866b2;font-size:10px}
-.pembimbing-skripsi-ti .rubric-code{font-size:9px;color:#667085}
-.pembimbing-skripsi-ti .rubric-weight{font-size:9px;color:#2866b2;background:#edf4ff;padding:2px 6px;border-radius:10px;font-weight:600}
-.pembimbing-skripsi-ti .rubric-name{font-size:11px;font-weight:600;color:#344054;margin-bottom:7px}
+.pembimbing-skripsi-ti .rubric-no{font-weight:700;color:#2866b2;font-size:14px}
+.pembimbing-skripsi-ti .rubric-code{font-size:14px;color:#667085}
+.pembimbing-skripsi-ti .rubric-weight{font-size:12px;color:#2866b2;background:#edf4ff;padding:2px 6px;border-radius:10px;font-weight:600}
+.pembimbing-skripsi-ti .rubric-name{font-size:15px;font-weight:600;color:#344054;margin-bottom:7px}
 .pembimbing-skripsi-ti .rubric-content{display:grid;grid-template-columns:1.05fr 1.05fr .72fr;gap:7px;margin-right:145px}
-.pembimbing-skripsi-ti .level-box{padding:7px 8px;border-radius:5px;min-height:49px;font-size:9px;line-height:1.35}
-.pembimbing-skripsi-ti .level-box strong{display:block;font-size:9px;margin-bottom:3px}
+.pembimbing-skripsi-ti .level-box{padding:7px 8px;border-radius:5px;min-height:49px;font-size:12px;line-height:1.4}
+.pembimbing-skripsi-ti .level-box strong{display:block;font-size:12px;margin-bottom:3px}
 .pembimbing-skripsi-ti .level-high{background:#e9f8f0;border:1px solid #d7f0e2;color:#286b4b}
 .pembimbing-skripsi-ti .level-mid{background:#edf5ff;border:1px solid #dceafe;color:#315d91}
 .pembimbing-skripsi-ti .level-low{background:#fff0f0;border:1px solid #f9dddd;color:#a24a4a}
 .pembimbing-skripsi-ti .rubric-input{position:absolute;right:0;top:0;display:flex;align-items:center;gap:8px}
-.pembimbing-skripsi-ti .rubric-input small{font-size:9px;color:#778397;white-space:nowrap}
-.pembimbing-skripsi-ti .rubric-input input{width:62px;height:28px;text-align:center;font-weight:700;padding:3px}
+.pembimbing-skripsi-ti .rubric-input small{font-size:14px;color:#778397;white-space:nowrap}
+.pembimbing-skripsi-ti .rubric-input input{width:80px;height:28px;text-align:center;font-weight:700;padding:3px;font-size:14px}
 .pembimbing-skripsi-ti .rubric-item-main{position:relative}
-.pembimbing-skripsi-ti .grade-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:9px;white-space:nowrap}
+.pembimbing-skripsi-ti .grade-pill{display:inline-block;padding:3px 7px;border-radius:20px;font-size:14px;white-space:nowrap}
 .pembimbing-skripsi-ti .grade-high{background:#e6f7ed;color:#16834b}
 .pembimbing-skripsi-ti .grade-mid{background:#eaf2ff;color:#2762ae}
 .pembimbing-skripsi-ti .grade-low{background:#fff0f0;color:#b54747}
 .pembimbing-skripsi-ti .summary-number{font-size:16px;font-weight:700;color:#2454c5}
-.pembimbing-skripsi-ti .summary-table td,.pembimbing-skripsi-ti .summary-table th{font-size:10px;padding:7px 5px;vertical-align:middle}
+.pembimbing-skripsi-ti .summary-table td,.pembimbing-skripsi-ti .summary-table th{font-size:12px;padding:7px 5px;vertical-align:middle}
 .pembimbing-skripsi-ti .summary-table th{color:#748094;font-weight:600;border-top:0}
-.pembimbing-skripsi-ti .conversion-table td,.pembimbing-skripsi-ti .conversion-table th{font-size:9px;padding:5px 6px;vertical-align:middle}
+.pembimbing-skripsi-ti .conversion-table td,.pembimbing-skripsi-ti .conversion-table th{font-size:12px;padding:5px 6px;vertical-align:middle}
 .pembimbing-skripsi-ti .conversion-table th{background:#fafbfd;color:#68768a;border-top:0}
 .pembimbing-skripsi-ti .pass{color:#16834b;font-weight:600}
 .pembimbing-skripsi-ti .fail{color:#c0392b;font-weight:600}
 .pembimbing-skripsi-ti .predicate-legend{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.pembimbing-skripsi-ti .predicate-legend small{font-size:9px;color:#68768a}
+.pembimbing-skripsi-ti .predicate-legend small{font-size:12px;color:#68768a}
 .pembimbing-skripsi-ti .bottom-actions{display:flex;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+.pembimbing-skripsi-ti .bottom-actions .btn{font-size:14px;padding:9px 16px}
 .pembimbing-skripsi-ti .btn{font-size:10px;border-radius:6px;padding:7px 12px}
 .pembimbing-skripsi-ti .btn-primary{background:#244fce;border-color:#244fce}
 .pembimbing-skripsi-ti .btn-primary:hover{background:#1d43b4;border-color:#1d43b4}
@@ -122,7 +123,7 @@ $infoFields = [
 
 <div class="pembimbing-skripsi-ti">
     <div class="mb-3">
-        <a href="<?= base_url('dosen/pengujiSidangSkripsi') ?>" class="text-muted d-inline-block mb-2" style="font-size:10px">
+        <a href="<?= base_url('dosen/pengujiSidangSkripsi') ?>" class="text-muted d-inline-block mb-2" style="font-size:14px">
             <i class="fas fa-arrow-left mr-1"></i> Kembali ke Jadwal Sidang
         </a>
         <h1 class="page-heading">Form Penilaian Skripsi — Pembimbing Agama</h1>
@@ -396,9 +397,9 @@ $infoFields = [
     </div>
 
     <div class="d-flex justify-content-between align-items-center flex-wrap mb-4">
-        <small class="text-muted">Bobot dan rentang kelulusan mengikuti konfigurasi rubrik Kaprodi.</small>
+        <small class="text-muted" style="font-size:14px">Bobot dan rentang kelulusan mengikuti konfigurasi rubrik Kaprodi.</small>
         <div class="bottom-actions mt-2">
-            <button type="submit" name="aksi_penilaian" value="draft" class="btn btn-light border"><i class="fas fa-save mr-1"></i> Simpan Draft</button>
+            <a href="<?= base_url('dosen/pengujiSidangSkripsi') ?>" class="btn btn-light border"><i class="fas fa-arrow-left mr-1"></i> Kembali</a>
             <button type="submit" name="aksi_penilaian" value="final" class="btn btn-primary"><i class="fas fa-check-circle mr-1"></i> Simpan Nilai Skripsi</button>
         </div>
     </div>
@@ -537,4 +538,5 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 });
 </script>
+<script src="<?= base_url('assets/js/dosen/rekapNilaiRubrikTi.js') ?>" defer></script>
 <?= $this->endSection(); ?>

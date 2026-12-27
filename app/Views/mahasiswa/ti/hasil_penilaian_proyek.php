@@ -119,6 +119,8 @@ foreach ($kelompokPenilai as $kategori => $item) {
 $totalNilai = $hasilAkhir['nilai'] ?? null;
 $predikat = $hasilAkhir['predikat'] ?? null;
 $status = $hasilAkhir['status'] ?? null;
+$statusTampilan = ($tampilkanDetailPenilaian ?? false) ? ($status ?? 'Belum tersedia') : 'Belum tersedia';
+$statusRingkasan = ($tampilkanDetailPenilaian ?? false) ? ($status ?? 'Status belum tersedia') : 'Status belum tersedia';
 $totalBobot = array_sum(array_map(static fn ($item) => (float) ($item['bobot'] ?? 0), $penilai));
 $jumlahPenilaiTerisi = count(array_filter(
     $penilai,
@@ -157,7 +159,7 @@ $jumlahPenilaiTerisi = count(array_filter(
                 <small>/100</small>
                 <b><?= esc($predikat ?? '-'); ?></b>
             </div>
-            <em><?= esc($status ?? 'Belum ditetapkan'); ?></em>
+            <em><?= esc($statusTampilan); ?></em>
         </div>
     </section>
 
@@ -232,7 +234,7 @@ $jumlahPenilaiTerisi = count(array_filter(
 
     <div class="hp-result-note">
         <strong><?= esc($detail['mahasiswa'] ?? '-'); ?></strong> dinyatakan
-        <b><?= esc($status ?? 'Belum ditetapkan'); ?></b> dengan nilai akhir
+        <b><?= esc($statusRingkasan); ?></b> dengan nilai akhir
         <strong><?= esc($formatNilai($totalNilai)); ?><?= $predikat ? ' (' . esc($predikat) . ')' : ''; ?></strong>
     </div>
 </div>

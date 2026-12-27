@@ -11,6 +11,8 @@ $hasilAkhir = is_array($hasilAkhir ?? null) ? $hasilAkhir : [];
 $nilaiAkhir = $hasilAkhir['nilai'] ?? null;
 $predikat = $hasilAkhir['predikat'] ?? null;
 $status = $hasilAkhir['status'] ?? null;
+$statusTampilan = ($tampilkanDetailPenilaian ?? false) ? ($status ?? 'Belum tersedia') : 'Belum tersedia';
+$statusRingkasan = ($tampilkanDetailPenilaian ?? false) ? ($status ?? 'Status belum tersedia') : 'Status belum tersedia';
 
 $formatNilai = static function ($nilai, int $desimal = 2) {
     return ($nilai === null || $nilai === '')
@@ -141,7 +143,7 @@ $cariNilaiKelompok = static function (array $daftar, string $key) use ($kelompok
                 <small>/100</small>
                 <b><?= esc($predikat ?? '-'); ?></b>
             </div>
-            <em><?= esc($status ?? 'Belum tersedia'); ?></em>
+            <em><?= esc($statusTampilan); ?></em>
         </div>
     </section>
 
@@ -220,7 +222,7 @@ $cariNilaiKelompok = static function (array $daftar, string $key) use ($kelompok
     <div class="hpd-result-note">
         <?php if ($nilaiAkhir !== null && $nilaiAkhir !== '') : ?>
             <strong><?= esc($detailProyek['mahasiswa'] ?? '-' ?? '-'); ?></strong> dinyatakan
-            <b><?= esc($status ?? 'Status belum tersedia'); ?></b> dengan nilai akhir
+            <b><?= esc($statusRingkasan); ?></b> dengan nilai akhir
             <strong><?= esc($formatNilai($nilaiAkhir)); ?> (<?= esc($predikat ?? '-'); ?>)</strong>
         <?php else : ?>
             Hasil akhir belum tersedia.

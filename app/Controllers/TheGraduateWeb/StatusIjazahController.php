@@ -283,6 +283,111 @@ class StatusIjazahController extends BaseController
     }
 
     /**
+     * B-82 - Kirim pengingat ambil ijazah ke Gmail lulusan (satuan maupun beberapa sekaligus)
+     * yang belum mengambil ijazah, serta catat tanggal pengingat terakhir per lulusan.
+     */
+    public function kirimPengingat()
+    {
+        $userData = session()->get('user_session');
+        if (! $userData) {
+            return redirect()->to(base_url('auth/login'))->with('error', 'Silakan login terlebih dahulu.');
+        }
+
+        $roles = PortalRouter::normalizeRoles($userData);
+        if (! AccessControl::hasAnyRole($roles, self::ROLE_UBAH)) {
+            return AccessControl::forbiddenResponse($this->request, 'Hanya Staf yang dapat mengirim pengingat pengambilan ijazah.', $roles);
+        }
+
+        $rawNpms = $this->request->getPost('npms');
+        if (! is_array($rawNpms)) {
+            $single  = trim((string) ($this->request->getPost('npm') ?? $rawNpms ?? ''));
+            $rawNpms = $single !== '' ? [$single] : [];
+        }
+
+        $npms = [];
+        foreach ($rawNpms as $item) {
+            $val = trim((string) $item);
+            if ($val !== '' && ! in_array($val, $npms, true)) {
+                $npms[] = $val;
+            }
+        }
+
+        if ($npms === []) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Belum Ada Lulusan Dipilih',
+                'text'  => 'Pilih minimal satu lulusan yang belum mengambil ijazah sebelum mengirim pengingat.',
+            ]);
+
+            return redirect()->to($this->buildRedirectStatusIjazah());
+        }
+
+        $catatan = trim((string) ($this->request->getPost('catatan') ?? ''));
+        if (mb_strlen($catatan, 'UTF-8') > 500 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', $catatan)) {
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Catatan Tidak Valid',
+                'text'  => 'Catatan tambahan maksimal 500 karakter.',
+            ]);
+
+            return redirect()->to($this->buildRedirectStatusIjazah());
+        }
+
+        $semuaLulusan = [];
+        foreach (self::daftarLulusan() as $l) {
+            $semuaLulusan[(string) $l['npm']] = $l;
+        }
+
+        $model        = new StatusIjazahModel();
+        $berhasil     = 0;
+        $dilewati     = 0;
+        $gagalEmail   = 0;
+        $waktuSekarang = date('Y-m-d H:i:s');
+
+        foreach ($npms as $npm) {
+            $lulusan = $semuaLulusan[$npm] ?? null;
+            if ($lulusan === null || ($lulusan['status_ijazah'] ?? '') === StatusIjazahModel::SUDAH_DIAMBIL) {
+                $dilewati++;
+                continue;
+            }
+
+            $hasil = $this->kirimEmailPengingatAmbilIjazah($lulusan, $catatan);
+            if (! empty($hasil['status'])) {
+                $model->catatPengingat($npm, $waktuSekarang);
+                $berhasil++;
+            } else {
+                $gagalEmail++;
+            }
+        }
+
+        if ($berhasil > 0) {
+            $ringkas = "Pengingat pengambilan ijazah berhasil dikirim ke {$berhasil} lulusan.";
+            if ($gagalEmail > 0) {
+                $ringkas .= " {$gagalEmail} gagal dikirim (email tidak ditemukan atau kendala SMTP).";
+            }
+            if ($dilewati > 0) {
+                $ringkas .= " {$dilewati} dilewati karena sudah mengambil ijazah atau tidak valid.";
+            }
+            session()->setFlashdata('message', [
+                'icon'  => $gagalEmail > 0 ? 'warning' : 'success',
+                'title' => 'Pengingat Terkirim',
+                'text'  => $ringkas,
+            ]);
+        } else {
+            $pesan = $gagalEmail > 0
+                ? "Gagal mengirim pengingat ke {$gagalEmail} lulusan (email tidak ditemukan atau kendala SMTP)."
+                : 'Tidak ada pengingat yang dikirim karena lulusan terpilih sudah mengambil ijazah atau tidak ditemukan.';
+            session()->setFlashdata('message', [
+                'icon'  => 'warning',
+                'title' => 'Pengingat Tidak Terkirim',
+                'text'  => $pesan,
+            ]);
+        }
+
+        return redirect()->to($this->buildRedirectStatusIjazah());
+    }
+
+    /**
      * Lulusan (wisudawan disetujui) beserta status form pengambilan (B-46a), status ijazah, dan riwayatnya.
      *
      * @return list<array{npm: string, nama: string, prodi: string, kode_semester: string, tanggal_wisuda: string,
@@ -338,13 +443,106 @@ class StatusIjazahController extends BaseController
                 'tanggal_wisuda'    => (string) ($row['tanggal_wisuda'] ?? ''),
                 'status_form'       => $statusForm[$npm] ?? '',
                 'status_ijazah'     => isset(StatusIjazahModel::LABEL[$st['status'] ?? '']) ? $st['status'] : StatusIjazahModel::BELUM_SIAP,
-                'dicatat_oleh_nama' => (string) ($st['dicatat_oleh_nama'] ?? ''),
-                'dicatat_pada'      => (string) ($st['dicatat_pada'] ?? ''),
-                'riwayat'           => $riwayat[$npm] ?? [],
+                'dicatat_oleh_nama'       => (string) ($st['dicatat_oleh_nama'] ?? ''),
+                'dicatat_pada'            => (string) ($st['dicatat_pada'] ?? ''),
+                'pengingat_terakhir_pada' => (string) ($st['pengingat_terakhir_pada'] ?? ''),
+                'riwayat'                 => $riwayat[$npm] ?? [],
             ];
         }
 
         return $hasil;
+    }
+
+    /**
+     * B-82 - Kirim email pengingat ambil ijazah ke Gmail lulusan yang belum mengambil ijazah.
+     *
+     * @return array{status: bool, message: string, email: string|null}
+     */
+    protected function kirimEmailPengingatAmbilIjazah(array $lulusan, string $catatanStaf = ''): array
+    {
+        $emailTujuan = $this->resolveEmailMahasiswa($lulusan);
+        if ($emailTujuan === null) {
+            return [
+                'status'  => false,
+                'message' => 'Email lulusan tidak ditemukan.',
+                'email'   => null,
+            ];
+        }
+
+        $nama         = (string) ($lulusan['nama'] ?? 'Lulusan');
+        $npm          = (string) ($lulusan['npm'] ?? '-');
+        $prodi        = (string) ($lulusan['prodi'] ?? '-');
+        $kodeSemester = trim((string) ($lulusan['kode_semester'] ?? ''));
+        $statusLabel  = StatusIjazahModel::label((string) ($lulusan['status_ijazah'] ?? StatusIjazahModel::BELUM_SIAP));
+
+        $infoPengambilan = (new InfoPengambilanIjazahModel())->getByKodeSemester($kodeSemester);
+        $periodeLabel    = $this->resolveLabelPeriode($kodeSemester);
+
+        try {
+            $pesanHtml = view('emails/pengingat_ambil_ijazah', [
+                'nama'               => $nama,
+                'npm'                => $npm,
+                'prodi'              => $prodi,
+                'periode_label'      => $periodeLabel,
+                'status_label'       => $statusLabel,
+                'tgl_pengingat'      => date('d F Y'),
+                'lokasi'             => (string) ($infoPengambilan['lokasi'] ?? ''),
+                'jadwal_pengambilan' => (string) ($infoPengambilan['jadwal_pengambilan'] ?? ''),
+                'dokumen_dibawa'     => (string) ($infoPengambilan['dokumen_dibawa'] ?? ''),
+                'catatan_staf'       => $catatanStaf,
+            ]);
+
+            $subject = 'Pengingat Pengambilan Ijazah - ' . $nama;
+
+            $email         = \Config\Services::email();
+            $email->clear(true);
+            $emailConfig   = config('Email');
+            $pengirimEmail = ! empty($emailConfig->fromEmail)
+                ? $emailConfig->fromEmail
+                : (! empty($emailConfig->SMTPUser) ? $emailConfig->SMTPUser : 'no-reply@yarsi.ac.id');
+
+            $email->setFrom($pengirimEmail, 'Layanan Pengambilan Ijazah The Graduate');
+            $email->setTo($emailTujuan);
+            $email->setSubject($subject);
+            $email->setMessage($pesanHtml);
+
+            if (! $email->send()) {
+                log_message('error', '[PengingatAmbilIjazah] Gagal kirim email ke ' . $emailTujuan);
+
+                return [
+                    'status'  => false,
+                    'message' => 'Gagal mengirim email melalui SMTP.',
+                    'email'   => $emailTujuan,
+                ];
+            }
+
+            return [
+                'status'  => true,
+                'message' => 'Pengingat pengambilan ijazah berhasil dikirim.',
+                'email'   => $emailTujuan,
+            ];
+        } catch (\Throwable $e) {
+            log_message('error', '[PengingatAmbilIjazah] Exception kirim email ke ' . $emailTujuan . ': ' . $e->getMessage());
+
+            return [
+                'status'  => false,
+                'message' => 'Gagal mengirim email pengingat pengambilan ijazah.',
+                'email'   => $emailTujuan,
+            ];
+        }
+    }
+
+    private function buildRedirectStatusIjazah(): string
+    {
+        $params = [];
+        foreach (['semester', 'status', 'cari'] as $key) {
+            $val = trim((string) ($this->request->getPost('filter_' . $key) ?? ''));
+            if ($val !== '') {
+                $params[$key] = $val;
+            }
+        }
+
+        return base_url(self::ROUTE) . ($params !== [] ? '?' . http_build_query($params) : '');
     }
 
     /**

@@ -266,6 +266,7 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('status_ijazah', 'StatusIjazahController::simpan');
     $routes->get('status_ijazah/ekspor', 'StatusIjazahController::eksporRekap');
     $routes->post('status_ijazah/info_pengambilan', 'StatusIjazahController::simpanInfoPengambilan');
+    $routes->post('status_ijazah/pengingat', 'StatusIjazahController::kirimPengingat');
     $routes->post('data_tambahan', 'DataTambahanController::simpan');
     $routes->get('sk_yudisium', 'SkYudisiumController::index');
     $routes->get('skYudisiumDownloadTemplate', 'SkYudisiumController::downloadTemplate');

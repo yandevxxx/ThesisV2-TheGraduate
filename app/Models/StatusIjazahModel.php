@@ -26,7 +26,7 @@ class StatusIjazahModel extends Model
     protected $primaryKey       = 'id';
     protected $useAutoIncrement = true;
     protected $returnType       = 'array';
-    protected $allowedFields    = ['npm', 'status', 'dicatat_oleh_id', 'dicatat_oleh_nama', 'dicatat_pada'];
+    protected $allowedFields    = ['npm', 'status', 'dicatat_oleh_id', 'dicatat_oleh_nama', 'dicatat_pada', 'pengingat_terakhir_pada'];
     protected $useTimestamps    = true;
 
     public static function label(?string $status): string
@@ -138,6 +138,34 @@ class StatusIjazahModel extends Model
             $this->db->transRollback(); // aman walau CI sudah rollback otomatis (DBDebug = true)
 
             throw new \RuntimeException('Transaksi status ijazah gagal untuk NPM ' . $npm, 0, $e);
+        }
+    }
+
+    /**
+     * B-82 - Catat tanggal pengingat ambil ijazah terakhir per lulusan.
+     * Bila lulusan belum memiliki baris di status_ijazah (status implisit Belum Siap),
+     * buat baris baru agar tanggal pengingat tetap tersimpan.
+     */
+    public function catatPengingat(string $npm, ?string $waktu = null): void
+    {
+        $npm = trim($npm);
+        if ($npm === '' || ! $this->db->tableExists($this->table) || ! $this->db->fieldExists('pengingat_terakhir_pada', $this->table)) {
+            return;
+        }
+
+        $sekarang = $waktu ?? date('Y-m-d H:i:s');
+        $lama     = $this->getByNpm($npm);
+
+        if ($lama === null) {
+            $this->insert([
+                'npm'                     => $npm,
+                'status'                  => self::BELUM_SIAP,
+                'pengingat_terakhir_pada' => $sekarang,
+            ]);
+        } else {
+            $this->update((int) $lama['id'], [
+                'pengingat_terakhir_pada' => $sekarang,
+            ]);
         }
     }
 

@@ -273,6 +273,7 @@ class Rbac extends BaseConfig
             'simpan'                => ['admin', 'tendik', 'staf'],
             'eksporrekap'           => ['admin', 'tendik', 'staf', 'fakultas'],
             'simpaninfopengambilan' => ['admin', 'tendik', 'staf'],
+            'kirimpengingat'        => ['admin', 'tendik', 'staf'],
         ],
         // B-70 s.d. B-76: Dosen hanya berkas mahasiswa bimbingan/ujiannya (dibatasi di controller).
         'berkasmahasiswacontroller' => [

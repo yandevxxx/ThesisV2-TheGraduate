@@ -255,10 +255,28 @@ $formatDateTime = static function (?string $dt): string {
             </form>
         </div>
 
+        <?php if ($canUbah) : ?>
+        <!-- Toolbar B-82: Kirim Pengingat Ambil Ijazah (Massal) -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between bg-light border rounded px-3 py-2 mb-3" id="toolbarPengingatIjazah">
+            <div class="small text-gray-700 mb-1 mb-sm-0">
+                <i class="fas fa-bell text-warning mr-1"></i>
+                <strong id="jmlPengingatTerpilih">0</strong> lulusan belum mengambil ijazah dipilih untuk pengingat email.
+            </div>
+            <button type="button" class="btn btn-sm btn-warning text-dark font-weight-bold text-nowrap" id="btnKirimPengingatMassal" disabled>
+                <i class="fas fa-paper-plane fa-xs mr-1"></i> Kirim Pengingat Terpilih
+            </button>
+        </div>
+        <?php endif; ?>
+
         <div class="table-responsive">
             <table class="table table-bordered table-hover mb-0" width="100%" cellspacing="0">
                 <thead class="thead-light">
                     <tr>
+                        <?php if ($canUbah) : ?>
+                            <th class="text-center" style="width: 38px;">
+                                <input type="checkbox" id="checkAllPengingat" title="Pilih semua lulusan yang belum mengambil ijazah">
+                            </th>
+                        <?php endif; ?>
                         <th class="text-center" style="width: 50px;">No</th>
                         <th style="width: 120px;">NPM</th>
                         <th>Nama Lulusan</th>
@@ -267,13 +285,14 @@ $formatDateTime = static function (?string $dt): string {
                         <th class="text-center text-nowrap" style="width: 120px;">Tgl Wisuda</th>
                         <th class="text-center text-nowrap" style="width: 150px;">Form Pengambilan</th>
                         <th class="text-nowrap" style="width: 200px;">Status Ijazah</th>
-                        <th class="text-center text-nowrap" style="width: 110px;">Aksi</th>
+                        <th class="text-center text-nowrap" style="width: 145px;">Pengingat Terakhir</th>
+                        <th class="text-center text-nowrap" style="width: 150px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     <?php if ($lulusanList === []) : ?>
                         <tr>
-                            <td colspan="9" class="text-center text-muted py-5">
+                            <td colspan="<?= $canUbah ? 11 : 10 ?>" class="text-center text-muted py-5">
                                 <i class="fas fa-folder-open fa-2x d-block mb-2 text-gray-400"></i>
                                 Belum ada lulusan berstatus Wisudawan<?= $hasActiveFilter ? ' sesuai filter yang dipilih' : '' ?>.
                             </td>
@@ -281,9 +300,11 @@ $formatDateTime = static function (?string $dt): string {
                     <?php else : ?>
                         <?php foreach ($lulusanList as $idx => $item) : ?>
                             <?php
-                            $stIjazah = $item['status_ijazah'];
-                            $form     = $badgeForm[$item['status_form']] ?? ['badge-light border text-muted', 'Belum Mengisi'];
-                            $riwayat  = array_map(static fn (array $r): array => [
+                            $stIjazah       = $item['status_ijazah'];
+                            $belumDiambil   = ($stIjazah !== StatusIjazahModel::SUDAH_DIAMBIL);
+                            $pengingatPada  = (string) ($item['pengingat_terakhir_pada'] ?? '');
+                            $form           = $badgeForm[$item['status_form']] ?? ['badge-light border text-muted', 'Belum Mengisi'];
+                            $riwayat        = array_map(static fn (array $r): array => [
                                 'pada' => $formatDateTime($r['dicatat_pada'] ?? null),
                                 'dari' => ($r['status_lama'] ?? null) !== null ? StatusIjazahModel::label($r['status_lama']) : '-',
                                 'ke'   => StatusIjazahModel::label($r['status_baru'] ?? null),
@@ -291,6 +312,17 @@ $formatDateTime = static function (?string $dt): string {
                             ], $item['riwayat']);
                             ?>
                             <tr>
+                                <?php if ($canUbah) : ?>
+                                    <td class="text-center align-middle">
+                                        <?php if ($belumDiambil) : ?>
+                                            <input type="checkbox" class="cb-pengingat-ijazah"
+                                                   value="<?= esc($item['npm'], 'attr') ?>"
+                                                   data-nama="<?= esc($item['nama'] ?: $item['npm'], 'attr') ?>">
+                                        <?php else : ?>
+                                            <span class="text-muted small" title="Ijazah sudah diambil">-</span>
+                                        <?php endif; ?>
+                                    </td>
+                                <?php endif; ?>
                                 <td class="text-center align-middle font-weight-bold"><?= $idx + 1 ?></td>
                                 <td class="align-middle text-nowrap font-weight-bold text-gray-900"><?= esc($item['npm']) ?></td>
                                 <td class="align-middle text-gray-900"><?= esc($item['nama'] ?: '-') ?></td>
@@ -310,6 +342,9 @@ $formatDateTime = static function (?string $dt): string {
                                         </div>
                                     <?php endif; ?>
                                 </td>
+                                <td class="text-center align-middle text-nowrap small">
+                                    <?= $pengingatPada !== '' ? esc($formatDateTime($pengingatPada)) : '<span class="text-muted">-</span>' ?>
+                                </td>
                                 <td class="text-center align-middle text-nowrap">
                                     <button type="button" class="btn btn-sm btn-primary text-nowrap btn-status-ijazah"
                                             data-npm="<?= esc($item['npm'], 'attr') ?>"
@@ -322,6 +357,15 @@ $formatDateTime = static function (?string $dt): string {
                                             data-riwayat="<?= esc((string) json_encode($riwayat), 'attr') ?>">
                                         <i class="fas fa-<?= $canUbah ? 'edit' : 'history' ?> fa-xs mr-1"></i> <?= $canUbah ? 'Ubah' : 'Riwayat' ?>
                                     </button>
+                                    <?php if ($canUbah && $belumDiambil) : ?>
+                                        <button type="button"
+                                                class="btn btn-sm btn-outline-warning text-dark text-nowrap ml-1 btn-kirim-pengingat-satuan"
+                                                data-npm="<?= esc($item['npm'], 'attr') ?>"
+                                                data-nama="<?= esc($item['nama'] ?: $item['npm'], 'attr') ?>"
+                                                title="Kirim pengingat ambil ijazah ke Gmail lulusan ini">
+                                            <i class="fas fa-bell fa-xs"></i>
+                                        </button>
+                                    <?php endif; ?>
                                 </td>
                             </tr>
                         <?php endforeach; ?>
@@ -417,6 +461,50 @@ $formatDateTime = static function (?string $dt): string {
     </div>
 </div>
 
+<?php if ($canUbah) : ?>
+<!-- Modal B-82: Konfirmasi Kirim Pengingat Ambil Ijazah -->
+<div class="modal fade" id="modalKirimPengingatIjazah" tabindex="-1" role="dialog" aria-labelledby="modalKirimPengingatLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning text-dark">
+                <h5 class="modal-title font-weight-bold" id="modalKirimPengingatLabel">
+                    <i class="fas fa-bell mr-2"></i>Kirim Pengingat Ambil Ijazah
+                </h5>
+                <button type="button" class="close text-dark" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form method="post" action="<?= base_url('graduate/status_ijazah/pengingat') ?>" id="formKirimPengingatIjazah">
+                <?= csrf_field() ?>
+                <input type="hidden" name="filter_semester" value="<?= esc($filterSemester, 'attr') ?>">
+                <input type="hidden" name="filter_status" value="<?= esc($filterStatus, 'attr') ?>">
+                <input type="hidden" name="filter_cari" value="<?= esc($kataCari, 'attr') ?>">
+                <div id="pengingatNpmsContainer"></div>
+
+                <div class="modal-body">
+                    <div class="alert alert-light border small mb-3" id="pengingatRingkasanTarget">
+                        Email pengingat pengambilan ijazah akan langsung dikirim ke Gmail lulusan terpilih.
+                    </div>
+                    <div class="form-group mb-0">
+                        <label for="pengingatCatatan" class="font-weight-bold small text-gray-700">
+                            Catatan Tambahan (Opsional)
+                        </label>
+                        <textarea class="form-control form-control-sm" id="pengingatCatatan" name="catatan" rows="3" maxlength="500"
+                                  placeholder="Misal: Mohon segera mengambil ijazah sebelum akhir bulan..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-sm btn-secondary" data-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-sm btn-warning text-dark font-weight-bold">
+                        <i class="fas fa-paper-plane mr-1"></i> Ya, Kirim Pengingat
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
 <?= $this->endSection(); ?>
 
 <?= $this->section("scripts"); ?>
@@ -494,6 +582,58 @@ $(function () {
         });
 
         $('#modalStatusIjazah').modal('show');
+    });
+
+    // B-82: Pilih lulusan & kirim pengingat ambil ijazah (satuan maupun massal)
+    function syncPengingatToolbar() {
+        var $all = $('.cb-pengingat-ijazah');
+        var $checked = $all.filter(':checked');
+        $('#jmlPengingatTerpilih').text($checked.length);
+        $('#btnKirimPengingatMassal').prop('disabled', $checked.length === 0);
+        if ($all.length > 0) {
+            $('#checkAllPengingat').prop('checked', $checked.length === $all.length);
+        }
+    }
+
+    function bukaModalPengingat(items) {
+        if (! items.length) {
+            return;
+        }
+        var $container = $('#pengingatNpmsContainer').empty();
+        $.each(items, function (_, item) {
+            $container.append($('<input>', { type: 'hidden', name: 'npms[]', value: item.npm }));
+        });
+
+        var ringkas = items.length === 1
+            ? 'Email pengingat pengambilan ijazah akan langsung dikirim ke Gmail <strong>' + $('<div>').text(items[0].nama).html() + '</strong> (' + $('<div>').text(items[0].npm).html() + ').'
+            : 'Email pengingat pengambilan ijazah akan langsung dikirim ke Gmail <strong>' + items.length + ' lulusan terpilih</strong>.';
+
+        $('#pengingatRingkasanTarget').html(ringkas);
+        $('#pengingatCatatan').val('');
+        $('#modalKirimPengingatIjazah').modal('show');
+    }
+
+    $('#checkAllPengingat').on('change', function () {
+        $('.cb-pengingat-ijazah').prop('checked', $(this).is(':checked'));
+        syncPengingatToolbar();
+    });
+
+    $(document).on('change', '.cb-pengingat-ijazah', syncPengingatToolbar);
+
+    $('#btnKirimPengingatMassal').on('click', function () {
+        var items = [];
+        $('.cb-pengingat-ijazah:checked').each(function () {
+            items.push({ npm: $(this).val(), nama: ($(this).data('nama') || $(this).val()).toString() });
+        });
+        bukaModalPengingat(items);
+    });
+
+    $(document).on('click', '.btn-kirim-pengingat-satuan', function () {
+        var $btn = $(this);
+        bukaModalPengingat([{
+            npm: ($btn.data('npm') || '').toString(),
+            nama: ($btn.data('nama') || $btn.data('npm') || '').toString()
+        }]);
     });
 });
 </script>

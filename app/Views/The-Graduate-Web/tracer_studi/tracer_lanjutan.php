@@ -32,7 +32,7 @@ $flashText    = is_array($flashMessage) ? ($flashMessage['text'] ?? '') : '';
     <div class="d-flex align-items-center">
         <i class="fas fa-info-circle fa-lg text-info mr-3"></i>
         <div>
-            Tracer Study Lanjutan diisi wisudawan melalui <strong>Google Form</strong>. Tautan yang disimpan di sini
+            Tracer Study Lanjutan diisi wisudawan melalui <strong>tautan formulir online</strong> (misalnya dari website YARSI, Google Form, atau platform kuesioner lainnya). Tautan yang disimpan di sini
             otomatis disertakan pada setiap email notifikasi Tracer Study Lanjutan, baik yang dikirim terjadwal
             (2 tahun sejak SK Yudisium atau jadwal kustom) maupun yang dikirim manual dari halaman
             <a href="<?= base_url('graduate/mahasiswa_wisudawan') ?>" class="font-weight-bold">Mahasiswa Wisudawan</a>.
@@ -40,11 +40,11 @@ $flashText    = is_array($flashMessage) ? ($flashMessage['text'] ?? '') : '';
     </div>
 </div>
 
-<!-- Card B-38: Tautan Google Form Tracer Study Lanjutan -->
+<!-- Card B-38: Tautan Form Tracer Study Lanjutan -->
 <div class="card shadow mb-4">
     <div class="card-header py-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between">
         <h6 class="m-0 font-weight-bold text-primary">
-            <i class="fab fa-google mr-1"></i> Tautan Google Form Tracer Study Lanjutan
+            <i class="fas fa-link mr-1"></i> Tautan Form Tracer Study Lanjutan
         </h6>
         <?php if ($tautanTracerLanjutan !== ''): ?>
             <span class="badge badge-success px-2 py-1 mt-2 mt-md-0"><i class="fas fa-check-circle mr-1"></i> Tautan Aktif Tersimpan</span>
@@ -55,7 +55,7 @@ $flashText    = is_array($flashMessage) ? ($flashMessage['text'] ?? '') : '';
     <div class="card-body">
         <form method="post" action="<?= base_url('graduate/tracer_studi_lanjutan/tautan') ?>" id="formTautanTracerLanjutan">
             <?= csrf_field() ?>
-            <label class="font-weight-bold text-gray-700 small mb-1" for="inputTautanTracer">URL Google Form</label>
+            <label class="font-weight-bold text-gray-700 small mb-1" for="inputTautanTracer">URL Form Tracer Study Lanjutan</label>
             <div class="input-group">
                 <div class="input-group-prepend">
                     <span class="input-group-text bg-light"><i class="fas fa-link text-info"></i></span>
@@ -65,7 +65,7 @@ $flashText    = is_array($flashMessage) ? ($flashMessage['text'] ?? '') : '';
                        id="inputTautanTracer"
                        name="tautan_tracer_lanjutan"
                        value="<?= esc($tautanInputValue, 'attr') ?>"
-                       placeholder="https://forms.gle/... atau https://docs.google.com/forms/d/e/.../viewform"
+                       placeholder="https://tracer.yarsi.ac.id/... atau tautan form lainnya"
                        maxlength="500"
                        required>
                 <div class="input-group-append">
@@ -74,7 +74,7 @@ $flashText    = is_array($flashMessage) ? ($flashMessage['text'] ?? '') : '';
                        rel="noopener noreferrer"
                        id="btnUjiTautanTracer"
                        class="btn btn-outline-info <?= $tautanInputValue === '' ? 'disabled' : '' ?>"
-                       title="Buka tautan Google Form di tab baru untuk mengecek apakah form aktif &amp; benar">
+                       title="Buka tautan form di tab baru untuk mengecek apakah form aktif &amp; benar">
                         <i class="fas fa-external-link-alt mr-1"></i> Uji Tautan
                     </a>
                     <button type="submit" class="btn btn-primary font-weight-bold">
@@ -83,7 +83,7 @@ $flashText    = is_array($flashMessage) ? ($flashMessage['text'] ?? '') : '';
                 </div>
             </div>
             <small class="form-text text-muted mt-2">
-                Hanya tautan Google Form resmi (<code>forms.gle</code> atau <code>docs.google.com/forms</code>) yang diterima.
+                Masukkan tautan formulir online yang valid (misalnya dari website YARSI, Google Form, atau platform survei lainnya).
                 Klik <strong>Uji Tautan</strong> untuk memastikan form dapat dibuka sebelum disimpan.
                 <?php if (! empty($tautanDiperbaruiPada) && strtotime((string) $tautanDiperbaruiPada)): ?>
                     <br>Terakhir diperbarui: <?= esc(date('d/m/Y H:i', strtotime((string) $tautanDiperbaruiPada))) ?>.

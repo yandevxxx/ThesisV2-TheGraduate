@@ -256,7 +256,7 @@ $formatDate = static function (?string $date): string {
                 </div>
                 <?php if (! empty($tautanTracerLanjutan)): ?>
                 <div class="alert alert-info border-left-info small py-2 px-3 mb-3">
-                    <div class="font-weight-bold mb-1"><i class="fas fa-link mr-1"></i> Tautan Google Form yang akan disertakan:</div>
+                    <div class="font-weight-bold mb-1"><i class="fas fa-link mr-1"></i> Tautan form yang akan disertakan:</div>
                     <a href="<?= esc($tautanTracerLanjutan, 'attr') ?>" target="_blank" rel="noopener noreferrer" class="text-break font-weight-bold">
                         <?= esc($tautanTracerLanjutan) ?> <i class="fas fa-external-link-alt fa-xs ml-1"></i>
                     </a>
@@ -264,7 +264,7 @@ $formatDate = static function (?string $date): string {
                 <?php else: ?>
                 <div class="alert alert-warning border-left-warning small py-2 px-3 mb-3">
                     <i class="fas fa-exclamation-triangle mr-1"></i>
-                    <strong>Perhatian:</strong> Tautan Google Form belum diatur. Email tetap dapat dikirim, namun belum menyertakan tombol link Google Form.
+                    <strong>Perhatian:</strong> Tautan form Tracer Study Lanjutan belum diatur. Email tetap dapat dikirim, namun belum menyertakan tombol tautan form.
                 </div>
                 <?php endif; ?>
                 <div class="form-group mb-3">

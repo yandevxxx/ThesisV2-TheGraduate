@@ -99,7 +99,7 @@ final class SimpanTautanTracerLanjutanControllerTest extends CIUnitTestCase
 
         $this->assertInstanceOf(RedirectResponse::class, $res);
         $this->assertSame('https://forms.gle/AbCdEf123456', $this->tautanTersimpan());
-        $this->assertSame('Tautan Google Form Tersimpan', $this->flash()['title'] ?? null);
+        $this->assertSame('Tautan Form Tersimpan', $this->flash()['title'] ?? null);
         $this->assertSame('success', $this->flash()['icon'] ?? null);
 
         $row = $this->barisPengaturan();
@@ -129,7 +129,7 @@ final class SimpanTautanTracerLanjutanControllerTest extends CIUnitTestCase
 
         $this->assertInstanceOf(RedirectResponse::class, $res);
         $this->assertSame(base_url('graduate/tracer_studi_lanjutan'), $res->getHeaderLine('Location'));
-        $this->assertSame('Tautan Google Form Tidak Valid', $this->flash()['title'] ?? null);
+        $this->assertSame('Tautan Form Tidak Valid', $this->flash()['title'] ?? null);
         $this->assertSame('warning', $this->flash()['icon'] ?? null);
         $this->assertSame(self::URL_LAMA, $this->tautanTersimpan(), 'Tautan lama tidak boleh tertimpa: ' . $url);
     }
@@ -139,12 +139,12 @@ final class SimpanTautanTracerLanjutanControllerTest extends CIUnitTestCase
         return [
             'kosong'             => [''],
             'spasi saja'         => ['   '],
-            'domain lain'        => ['https://evil.com/forms/d/e/123'],
-            'google sheets'      => ['https://docs.google.com/spreadsheets/d/123'],
             'javascript scheme'  => ['javascript:alert(1)'],
-            'forms.gle pendek'   => ['https://forms.gle/ab'],
-            'mengandung spasi'   => ['https://forms.gle/Ab Cd123'],
-            'terlalu panjang'    => ['https://docs.google.com/forms/d/' . str_repeat('a', 500)],
+            'data scheme'        => ['data:text/html,abc'],
+            'ftp scheme'         => ['ftp://tracer.yarsi.ac.id/form'],
+            'tanpa domain valid' => ['bukan-url'],
+            'mengandung spasi'   => ['https://tracer.yarsi.ac.id/form lanjutan'],
+            'terlalu panjang'    => ['https://tracer.yarsi.ac.id/form/' . str_repeat('a', 500)],
         ];
     }
 
@@ -154,19 +154,22 @@ final class SimpanTautanTracerLanjutanControllerTest extends CIUnitTestCase
 
         $this->controller([])->simpanTautanLanjutan();
 
-        $this->assertSame('Tautan Google Form Tidak Valid', $this->flash()['title'] ?? null);
+        $this->assertSame('Tautan Form Tidak Valid', $this->flash()['title'] ?? null);
         $this->assertNull($this->tautanTersimpan());
     }
 
-    public function testUrlDinormalisasiKeHttpsSebelumDisimpan(): void
+    public function testUrlBerbagaiDomainDanSkemaDapatDisimpan(): void
     {
         $this->setActor(['tendik']);
 
-        $this->controller(['tautan_tracer_lanjutan' => '  http://forms.gle/AbCdEf123456  '])->simpanTautanLanjutan();
-        $this->assertSame('https://forms.gle/AbCdEf123456', $this->tautanTersimpan());
+        $this->controller(['tautan_tracer_lanjutan' => '  https://tracer.yarsi.ac.id/kuesioner  '])->simpanTautanLanjutan();
+        $this->assertSame('https://tracer.yarsi.ac.id/kuesioner', $this->tautanTersimpan());
 
-        $this->controller(['tautan_tracer_lanjutan' => 'docs.google.com/forms/d/e/1FAIpQLScNormal/viewform'])->simpanTautanLanjutan();
-        $this->assertSame('https://docs.google.com/forms/d/e/1FAIpQLScNormal/viewform', $this->tautanTersimpan());
+        $this->controller(['tautan_tracer_lanjutan' => 'http://yarsi.ac.id/tracer'])->simpanTautanLanjutan();
+        $this->assertSame('http://yarsi.ac.id/tracer', $this->tautanTersimpan());
+
+        $this->controller(['tautan_tracer_lanjutan' => 'tracer.yarsi.ac.id/alumni/form'])->simpanTautanLanjutan();
+        $this->assertSame('https://tracer.yarsi.ac.id/alumni/form', $this->tautanTersimpan());
     }
 
     public function testPembaruanMenimpaSatuBarisDanMencatatPengubahTerakhir(): void

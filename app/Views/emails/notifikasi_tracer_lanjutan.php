@@ -61,7 +61,7 @@
                                 </p>
                                 <a href="<?= esc($tautan_form, 'attr') ?>" target="_blank" rel="noopener noreferrer"
                                    style="display: inline-block; background-color: #1d4ed8; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 11px 22px; border-radius: 8px;">
-                                    Isi Google Form Tracer Study Lanjutan
+                                    Isi Form Tracer Study Lanjutan
                                 </a>
                                 <p style="margin: 12px 0 0 0; font-size: 12px; color: #475569; word-break: break-all;">
                                     Atau buka langsung tautan: <a href="<?= esc($tautan_form, 'attr') ?>" style="color: #1d4ed8;"><?= esc($tautan_form) ?></a>

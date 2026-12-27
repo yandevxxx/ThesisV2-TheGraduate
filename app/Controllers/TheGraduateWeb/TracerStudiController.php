@@ -80,7 +80,7 @@ class TracerStudiController extends BaseController
     }
 
     /**
-     * B-38 - Menyimpan / memperbarui tautan Google Form Tracer Study Lanjutan.
+     * B-38 - Menyimpan / memperbarui tautan form Tracer Study Lanjutan.
      */
     public function simpanTautanLanjutan()
     {
@@ -90,7 +90,7 @@ class TracerStudiController extends BaseController
         }
 
         $redirect = base_url('graduate/tracer_studi_lanjutan');
-        $check    = GraduateInputValidator::validateGoogleFormUrl(
+        $check    = GraduateInputValidator::validateTracerLanjutanUrl(
             (string) $this->currentRequest()->getPost('tautan_tracer_lanjutan'),
             true
         );
@@ -98,7 +98,7 @@ class TracerStudiController extends BaseController
         if (! $check['valid']) {
             session()->setFlashdata('message', [
                 'icon'  => 'warning',
-                'title' => 'Tautan Google Form Tidak Valid',
+                'title' => 'Tautan Form Tidak Valid',
                 'text'  => (string) $check['error'],
             ]);
 
@@ -120,15 +120,15 @@ class TracerStudiController extends BaseController
 
             session()->setFlashdata('message', [
                 'icon'  => 'success',
-                'title' => 'Tautan Google Form Tersimpan',
-                'text'  => 'Tautan Google Form Tracer Study Lanjutan berhasil disimpan dan akan otomatis disertakan pada email notifikasi wisudawan.',
+                'title' => 'Tautan Form Tersimpan',
+                'text'  => 'Tautan form Tracer Study Lanjutan berhasil disimpan dan akan otomatis disertakan pada email notifikasi wisudawan.',
             ]);
         } catch (\Throwable $e) {
             log_message('error', '[SimpanTautanTracerLanjutan] ' . $e->getMessage());
             session()->setFlashdata('message', [
                 'icon'  => 'error',
                 'title' => 'Gagal Menyimpan Tautan',
-                'text'  => 'Terjadi kesalahan sistem saat menyimpan tautan Google Form. Silakan coba lagi.',
+                'text'  => 'Terjadi kesalahan sistem saat menyimpan tautan form. Silakan coba lagi.',
             ]);
         }
 

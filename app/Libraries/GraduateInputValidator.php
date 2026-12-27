@@ -660,11 +660,12 @@ final class GraduateInputValidator
     }
 
     /**
-     * B-38: Validasi URL Google Form resmi (https://forms.gle/... atau https://docs.google.com/forms/...).
+     * B-38: Validasi URL form Tracer Study Lanjutan (bisa dari website YARSI, Google Form,
+     * atau platform kuesioner online lainnya selama berupa URL HTTP/HTTPS yang valid).
      *
      * @return array{valid: bool, value: string, error: string|null}
      */
-    public static function validateGoogleFormUrl(?string $raw, bool $required = true): array
+    public static function validateTracerLanjutanUrl(?string $raw, bool $required = true): array
     {
         $clean = trim((string) $raw);
 
@@ -673,47 +674,53 @@ final class GraduateInputValidator
                 return ['valid' => true, 'value' => '', 'error' => null];
             }
 
-            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form wajib diisi.'];
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan form Tracer Study Lanjutan wajib diisi.'];
         }
 
         if (preg_match('/[\x00-\x1F\x7F\s]/', $clean)) {
-            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form tidak boleh mengandung spasi atau karakter kontrol.'];
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan form tidak boleh mengandung spasi atau karakter kontrol.'];
         }
 
         if (mb_strlen($clean, 'UTF-8') > 500) {
-            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form maksimal 500 karakter.'];
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan form maksimal 500 karakter.'];
         }
 
-        if (! preg_match('#^https?://#i', $clean)) {
+        // Tolak skema eksplisit selain http/https (mis. javascript:, data:, file:, ftp:)
+        if (preg_match('/^([a-zA-Z][a-zA-Z0-9+.-]*):/', $clean, $schemeMatch)) {
+            $rawScheme = strtolower($schemeMatch[1]);
+            if (! in_array($rawScheme, ['http', 'https'], true)) {
+                return ['valid' => false, 'value' => '', 'error' => 'Tautan form harus menggunakan protokol HTTP atau HTTPS.'];
+            }
+        } else {
             $clean = 'https://' . ltrim($clean, '/');
-        } elseif (stripos($clean, 'http://') === 0) {
-            $clean = 'https://' . substr($clean, 7);
         }
 
         if (! filter_var($clean, FILTER_VALIDATE_URL)) {
-            return ['valid' => false, 'value' => '', 'error' => 'Format tautan Google Form tidak valid.'];
+            return ['valid' => false, 'value' => '', 'error' => 'Format tautan form tidak valid.'];
         }
 
         $parts  = parse_url($clean);
         $scheme = strtolower((string) ($parts['scheme'] ?? ''));
         $host   = strtolower((string) ($parts['host'] ?? ''));
-        $path   = (string) ($parts['path'] ?? '');
 
-        if ($scheme !== 'https') {
-            return ['valid' => false, 'value' => '', 'error' => 'Tautan Google Form harus menggunakan protokol HTTPS.'];
+        if (! in_array($scheme, ['http', 'https'], true)) {
+            return ['valid' => false, 'value' => '', 'error' => 'Tautan form harus menggunakan protokol HTTP atau HTTPS.'];
         }
 
-        $isFormsGle  = ($host === 'forms.gle' && strlen(trim($path, '/')) >= 4);
-        $isDocsForms = ($host === 'docs.google.com' && strpos($path, '/forms/') === 0 && strlen(trim($path, '/')) > 6);
-
-        if (! $isFormsGle && ! $isDocsForms) {
-            return [
-                'valid' => false,
-                'value' => '',
-                'error' => 'Tautan harus berupa URL Google Form resmi (https://forms.gle/... atau https://docs.google.com/forms/...).',
-            ];
+        if ($host === '' || strpos($host, '.') === false || ! preg_match('/^[a-z0-9.-]+\.[a-z]{2,}$/', $host)) {
+            return ['valid' => false, 'value' => '', 'error' => 'Domain pada tautan form tidak valid.'];
         }
 
         return ['valid' => true, 'value' => $clean, 'error' => null];
+    }
+
+    /**
+     * Alias kompatibilitas untuk validateTracerLanjutanUrl().
+     *
+     * @return array{valid: bool, value: string, error: string|null}
+     */
+    public static function validateGoogleFormUrl(?string $raw, bool $required = true): array
+    {
+        return self::validateTracerLanjutanUrl($raw, $required);
     }
 }

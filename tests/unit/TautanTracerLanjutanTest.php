@@ -93,25 +93,38 @@ final class TautanTracerLanjutanTest extends CIUnitTestCase
         parent::tearDown();
     }
 
-    public function testValidasiUrlGoogleForm(): void
+    public function testValidasiUrlTracerLanjutan(): void
     {
-        $valid1 = GraduateInputValidator::validateGoogleFormUrl('https://forms.gle/AbCdEf123456');
+        $valid1 = GraduateInputValidator::validateTracerLanjutanUrl('https://forms.gle/AbCdEf123456');
         $this->assertTrue($valid1['valid']);
         $this->assertSame('https://forms.gle/AbCdEf123456', $valid1['value']);
 
-        $valid2 = GraduateInputValidator::validateGoogleFormUrl('docs.google.com/forms/d/e/1FAIpQLScExample/viewform');
+        $valid2 = GraduateInputValidator::validateTracerLanjutanUrl('docs.google.com/forms/d/e/1FAIpQLScExample/viewform');
         $this->assertTrue($valid2['valid']);
         $this->assertSame('https://docs.google.com/forms/d/e/1FAIpQLScExample/viewform', $valid2['value']);
+
+        $validYarsi = GraduateInputValidator::validateTracerLanjutanUrl('https://tracer.yarsi.ac.id/kuesioner-lanjutan');
+        $this->assertTrue($validYarsi['valid']);
+        $this->assertSame('https://tracer.yarsi.ac.id/kuesioner-lanjutan', $validYarsi['value']);
+
+        $validHttp = GraduateInputValidator::validateTracerLanjutanUrl('http://yarsi.ac.id/tracer-study');
+        $this->assertTrue($validHttp['valid']);
+        $this->assertSame('http://yarsi.ac.id/tracer-study', $validHttp['value']);
+
+        $validTanpaSkema = GraduateInputValidator::validateGoogleFormUrl('tracer.yarsi.ac.id/form');
+        $this->assertTrue($validTanpaSkema['valid']);
+        $this->assertSame('https://tracer.yarsi.ac.id/form', $validTanpaSkema['value']);
 
         foreach ([
             '',
             '   ',
-            'https://evil.com/forms/d/e/123',
-            'https://docs.google.com/spreadsheets/d/123',
             'javascript:alert(1)',
-            'https://forms.gle/ab',
+            'data:text/html,<script>alert(1)</script>',
+            'ftp://tracer.yarsi.ac.id/form',
+            'https://tracer.yarsi.ac.id/form dengan spasi',
+            'bukan-url-valid',
         ] as $bad) {
-            $res = GraduateInputValidator::validateGoogleFormUrl($bad);
+            $res = GraduateInputValidator::validateTracerLanjutanUrl($bad);
             $this->assertFalse($res['valid'], 'URL harus ditolak: ' . $bad);
         }
     }
@@ -136,13 +149,13 @@ final class TautanTracerLanjutanTest extends CIUnitTestCase
         ])->simpanTautanLanjutan();
         $this->assertSame('https://forms.gle/AbCdEf123456', (new PengaturanGraduateModel())->getTautanTracerLanjutan());
 
-        // Prodi perbarui tautan
+        // Prodi perbarui tautan (bisa memakai website YARSI atau link form lain)
         $this->setActor(['prodi']);
         $this->tracerController([
-            'tautan_tracer_lanjutan' => 'https://docs.google.com/forms/d/e/1FAIpQLScUpdated/viewform',
+            'tautan_tracer_lanjutan' => 'https://tracer.yarsi.ac.id/lanjutan',
         ])->simpanTautanLanjutan();
         $this->assertSame(
-            'https://docs.google.com/forms/d/e/1FAIpQLScUpdated/viewform',
+            'https://tracer.yarsi.ac.id/lanjutan',
             (new PengaturanGraduateModel())->getTautanTracerLanjutan()
         );
     }
@@ -163,7 +176,7 @@ final class TautanTracerLanjutanTest extends CIUnitTestCase
         $this->assertSame(['alumni.gform@gmail.com'], $captured->recipients);
         $this->assertCount(1, $captured->messages);
         $this->assertStringContainsString($url, $captured->messages[0]);
-        $this->assertStringContainsString('Isi Google Form Tracer Study Lanjutan', $captured->messages[0]);
+        $this->assertStringContainsString('Isi Form Tracer Study Lanjutan', $captured->messages[0]);
     }
 
     private function setActor(array $roles): void

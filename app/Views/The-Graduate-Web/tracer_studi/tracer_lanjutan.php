@@ -69,14 +69,6 @@ $flashText    = is_array($flashMessage) ? ($flashMessage['text'] ?? '') : '';
                        maxlength="500"
                        required>
                 <div class="input-group-append">
-                    <a href="<?= $tautanInputValue !== '' ? esc($tautanInputValue, 'attr') : '#' ?>"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       id="btnUjiTautanTracer"
-                       class="btn btn-outline-info <?= $tautanInputValue === '' ? 'disabled' : '' ?>"
-                       title="Buka tautan form di tab baru untuk mengecek apakah form aktif &amp; benar">
-                        <i class="fas fa-external-link-alt mr-1"></i> Uji Tautan
-                    </a>
                     <button type="submit" class="btn btn-primary font-weight-bold">
                         <i class="fas fa-save mr-1"></i> Simpan Tautan
                     </button>
@@ -84,7 +76,6 @@ $flashText    = is_array($flashMessage) ? ($flashMessage['text'] ?? '') : '';
             </div>
             <small class="form-text text-muted mt-2">
                 Masukkan tautan formulir online yang valid (misalnya dari website YARSI, Google Form, atau platform survei lainnya).
-                Klik <strong>Uji Tautan</strong> untuk memastikan form dapat dibuka sebelum disimpan.
                 <?php if (! empty($tautanDiperbaruiPada) && strtotime((string) $tautanDiperbaruiPada)): ?>
                     <br>Terakhir diperbarui: <?= esc(date('d/m/Y H:i', strtotime((string) $tautanDiperbaruiPada))) ?>.
                 <?php endif; ?>
@@ -95,27 +86,4 @@ $flashText    = is_array($flashMessage) ? ($flashMessage['text'] ?? '') : '';
 
 <!-- End of Content -->
 
-<?= $this->endSection(); ?>
-
-<?= $this->section("scripts"); ?>
-<script>
-$(function () {
-    // Perbarui tombol "Uji Tautan" secara live saat URL diketik
-    function syncUjiTautanButton() {
-        var $input = $('#inputTautanTracer');
-        var $btn   = $('#btnUjiTautanTracer');
-        var raw    = $.trim($input.val() || '');
-
-        if (!raw) {
-            $btn.attr('href', '#').addClass('disabled');
-            return;
-        }
-        var url = /^https?:\/\//i.test(raw) ? raw : ('https://' + raw.replace(/^\/+/, ''));
-        $btn.attr('href', url).removeClass('disabled');
-    }
-
-    $('#inputTautanTracer').on('input change blur', syncUjiTautanButton);
-    syncUjiTautanButton();
-});
-</script>
 <?= $this->endSection(); ?>

@@ -274,36 +274,65 @@
 <script src="<?= base_url("assets/js/tenagakependidikan/penilaianSidang.js"); ?>"></script>
 
 <script>
-    $(document).ready(function() {
+$(document).ready(function () {
 
-        // Mengisi informasi mahasiswa ketika tombol cetak diklik
-        $('.btn-cetak-ba-sidang').on('click', function() {
+    let idSkripsiAktif = '';
 
-            const tombol = $(this);
+    // Menangkap klik tombol cetak, termasuk setelah DataTables redraw
+    $(document).on('click', '.btn-cetak-ba-sidang', function () {
+        const tombol = $(this);
 
-            const idSkripsi = tombol.data('idskripsi');
-            const nama = tombol.data('nama');
-            const npm = tombol.data('npm');
-            const prodi = tombol.data('prodi');
-            const judul = tombol.data('judul');
-            const nomor = tombol.data('nomor') || '';
+        idSkripsiAktif = tombol.attr('data-idskripsi') || '';
 
-            // Mengisi identitas mahasiswa
-            $('#id_skripsi_input').val(idSkripsi);
-            $('#modal_nama').text(nama);
-            $('#modal_npm_prodi').text(npm + ' • ' + prodi);
-            $('#modal_judul').text(judul);
+        $('#id_skripsi_input').val(idSkripsiAktif);
 
-            // Mengisi nomor berita acara
-            $('#nomor_ba_sidang_input').val(nomor);
+        $('#modal_nama').text(tombol.attr('data-nama') || '');
 
-            // Menampilkan nomor berita acara terakhir
-            $('#nomor_terakhir').text(
-                nomor ? 'Terakhir: ' + nomor : 'Belum ada nomor'
-            );
+        $('#modal_npm_prodi').text(
+            (tombol.attr('data-npm') || '') +
+            ' • ' +
+            (tombol.attr('data-prodi') || '')
+        );
 
+        $('#modal_judul').text(tombol.attr('data-judul') || '');
+
+        const nomor = tombol.attr('data-nomor') || '';
+
+        $('#nomor_ba_sidang_input').val(nomor);
+
+        $('#nomor_terakhir').text(
+            nomor !== '' ? 'Terakhir: ' + nomor : 'Belum ada nomor'
+        );
+
+        console.log('ID Skripsi terpilih:', idSkripsiAktif);
+    });
+
+    // Pastikan ID dan nomor BA dikirim saat form disubmit
+    $('#modalCetakBASidang form').on('submit', function (event) {
+
+        const idSkripsi = $('#id_skripsi_input').val();
+        const nomorBA = $('#nomor_ba_sidang_input').val().trim();
+
+        if (!idSkripsi) {
+            event.preventDefault();
+            alert('ID skripsi tidak ditemukan. Silakan tutup modal dan klik tombol cetak kembali.');
+            return false;
+        }
+
+        if (!nomorBA) {
+            event.preventDefault();
+            alert('Nomor berita acara wajib diisi.');
+            return false;
+        }
+
+        console.log('Data yang dikirim:', {
+            id_skripsi: idSkripsi,
+            nomor_berita_acara: nomorBA
         });
 
     });
+
+});
 </script>
+
 <?= $this->endSection(); ?>

@@ -53,6 +53,8 @@ class TenagaKependidikan extends BaseController
 
     protected $penilaianSidangNewModel;
 
+    protected $beritaAcaraRubrikModel;
+
     protected $penilaianSidangParamModel;
 
     protected $pengajuanHardcoverModel;
@@ -124,6 +126,8 @@ class TenagaKependidikan extends BaseController
         $this->detailVerifikasiFisikModel = new \App\Models\DetailVerifikasiBerkasFisikModel();
 
         $this->persyaratanBerkasFisikModel = new \App\Models\PersyaratanBerkasFisikModel();
+
+        $this->beritaAcaraRubrikModel = new \App\Models\BeritaAcaraRubrikModel();
     }
 
 
@@ -1831,42 +1835,118 @@ class TenagaKependidikan extends BaseController
         return view("tenagaKependidikan/hasil_sidang_skripsi_proyek", $data);
     }
 
+public function cetakBeritaAcara($id_skripsi)
+{
+    // 1. Ambil data skripsi.
+    $lastSkripsi = $this->skripsiModel->find($id_skripsi);
 
-    public function cetakBeritaAcara($id_skripsi)
-    {
+    if (!$lastSkripsi) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
 
+    // 2. Ambil data mahasiswa.
+    $mahasiswa = $this->mahasiswaModel->find($lastSkripsi['npm']);
 
+    if (!$mahasiswa) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
 
-        $lastSkripsi = $this->skripsiModel->find($id_skripsi);
-        if ($lastSkripsi == null) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
+    // 3. Ambil program studi.
+    $prodi = $this->prodiModel->find($mahasiswa['id_prodi']);
 
+    if (!$prodi) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
 
-        $mahasiswa = $this->mahasiswaModel->find($lastSkripsi['npm']);
+    // 4. Ambil data sidang terbaru.
+    $sidangSkripsi = $this->sidangSkripsiModel
+        ->where('id_skripsi', $id_skripsi)
+        ->orderBy('id', 'DESC')
+        ->first();
 
+    if (!$sidangSkripsi) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
+    }
 
-        $sidangSkripsi = $this->sidangSkripsiModel->getWhere(['id_skripsi' => $id_skripsi])->getResultArray();
-        if (count($sidangSkripsi) == 0) {
-            throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
-        }
+    // 5. Periksa apakah termasuk data akademik lama.
+    $kodeSemester = explode('-', $lastSkripsi['kode_semester']);
 
-        $prodi = $this->prodiModel->find($mahasiswa['id_prodi']);
-        $sidangSkripsi = $this->sidangSkripsiModel->getWhere(['id_skripsi' => $id_skripsi])->getResultArray()[0];
+    $tahunAkademik = (int) ($kodeSemester[0] ?? 0);
+    $semester = (int) ($kodeSemester[1] ?? 0);
 
-        $tahunAkademik = explode("-", $lastSkripsi['kode_semester'])[0];
-        $semester = explode("-", $lastSkripsi['kode_semester'])[1];
+    if (
+        $tahunAkademik <= BATAS_TAHUN_AKADEMIK_LAMA
+        && $semester <= BATAS_SEMESTER_LAMA
+    ) {
+        return $this->cetakBeritaAcaraOld(
+            $lastSkripsi,
+            $sidangSkripsi,
+            $mahasiswa,
+            $prodi
+        );
+    }
 
-        if ($tahunAkademik <= BATAS_TAHUN_AKADEMIK_LAMA && $semester <= BATAS_SEMESTER_LAMA) {
-            return $this->cetakBeritaAcaraOld($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi);
-        }
+    $inisialProdi = strtoupper(trim($prodi['inisial'] ?? ''));
 
-        if ($lastSkripsi['jenis'] == JENIS_SKRIPSI_PROYEK_MANDIRI || $lastSkripsi['jenis'] == JENIS_SKRIPSI_PROYEK_TIM) {
-            return $this->cetakBeritaAcaraProyek($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi);
-        } else {
-            return $this->cetakBeritaAcaraNonProyek($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi);
+    // 6. Ambil rubrik penilaian dinamis untuk Prodi TI.
+    $rubrikDinamis = null;
+
+    if ($inisialProdi === 'TI') {
+        $db = \Config\Database::connect();
+
+        $jumlahPenilaianDinamis = $db
+            ->table('penilaian_sidang_detail')
+            ->where('id_sidang_skripsi', $sidangSkripsi['id'])
+            ->countAllResults();
+
+        if ($jumlahPenilaianDinamis > 0) {
+            $rubrikDinamis = $this->beritaAcaraRubrikModel
+                ->getRubrikBeritaAcara($sidangSkripsi['id']);
         }
     }
+
+    // 7. Proyek Akhir tetap menggunakan alur yang sudah ada.
+    if (
+        in_array(
+            $lastSkripsi['jenis'],
+            [
+                JENIS_SKRIPSI_PROYEK_MANDIRI,
+                JENIS_SKRIPSI_PROYEK_TIM
+            ],
+            true
+        )
+    ) {
+        return $this->cetakBeritaAcaraProyek(
+            $lastSkripsi,
+            $sidangSkripsi,
+            $mahasiswa,
+            $prodi
+        );
+    }
+
+    // 8. Publikasi TI menggunakan endpoint khusus.
+    if (
+        $inisialProdi === 'TI'
+        && $rubrikDinamis !== null
+        && (int) ($rubrikDinamis['versi']['id_jenis_tugas_akhir'] ?? 0) === 3
+    ) {
+        return $this->response
+            ->setStatusCode(409)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Berita Acara Publikasi TI menggunakan endpoint khusus.'
+            ]);
+    }
+
+    // 9. Skripsi tetap menggunakan alur sebelumnya.
+    return $this->cetakBeritaAcaraNonProyek(
+        $lastSkripsi,
+        $sidangSkripsi,
+        $mahasiswa,
+        $prodi,
+        $rubrikDinamis
+    );
+}
 
     private function cetakBeritaAcaraOld($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi)
     {
@@ -1912,242 +1992,528 @@ class TenagaKependidikan extends BaseController
     }
 
 
-    private function cetakBeritaAcaraProyek($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi)
-    {
-        $db = \Config\Database::connect();
+    
+private function cetakBeritaAcaraProyek(
+    $lastSkripsi,
+    $sidangSkripsi,
+    $mahasiswa,
+    $prodi
+) {
+    $db = \Config\Database::connect();
 
-        // Data penilai
-        $pembimbingIlmu = $this->pembimbingModel
-            ->getPembimbingIlmu1ByIdSkripsi($lastSkripsi['id']);
+    $idSidangSkripsi = (int) $sidangSkripsi['id'];
 
-        $pembimbingIlmu2 = $this->pembimbingModel
-            ->getPembimbingIlmu2ByIdSkripsi($lastSkripsi['id']);
+    // =====================================================
+    // 1. DATA PENILAI
+    // =====================================================
 
-        $pembimbingAgama = $this->pembimbingModel
-            ->getPembimbingAgamaByIdSkripsi($lastSkripsi['id']);
+    $pembimbingIlmu = $this->pembimbingModel
+        ->getPembimbingIlmu1ByIdSkripsi($lastSkripsi['id']);
 
-        $penguji = $this->dosenModel->find($sidangSkripsi['dosen_penguji']);
-        $klien = $this->klienModel->find($sidangSkripsi['klien']);
+    $pembimbingAgama = $this->pembimbingModel
+        ->getPembimbingAgamaByIdSkripsi($lastSkripsi['id']);
 
-        $idSidangSkripsi = (int) $sidangSkripsi['id'];
+    $penguji = !empty($sidangSkripsi['dosen_penguji'])
+        ? $this->dosenModel->find($sidangSkripsi['dosen_penguji'])
+        : null;
 
+    $klien = !empty($sidangSkripsi['klien'])
+        ? $this->klienModel->find($sidangSkripsi['klien'])
+        : null;
 
-        // Ambil rubrik aktif berdasarkan prodi dan jenis proyek.
-        $jenisProyek = stripos($lastSkripsi['jenis'] ?? '', 'tim') !== false
-            ? 'Proyek Tim'
-            : 'Proyek Akhir';
+    // =====================================================
+    // 2. AMBIL VERSI RUBRIK YANG DIGUNAKAN SAAT PENILAIAN
+    // =====================================================
 
-        $jenisTugasAkhir = $db->table('jenis_tugas_akhir')
-            ->where('id_prodi', $prodi['id'])
-            ->where('nama_jenis_tugas_akhir', $jenisProyek)
-            ->where('status', 'aktif')
-            ->get()
-            ->getRowArray();
+    $versiPenilaian = $db->table('penilaian_sidang_detail')
+        ->select('id_versi')
+        ->where('id_sidang_skripsi', $idSidangSkripsi)
+        ->groupBy('id_versi')
+        ->get()
+        ->getResultArray();
 
-        if (!$jenisTugasAkhir) {
+    if (empty($versiPenilaian)) {
+        throw new \RuntimeException(
+            'Penilaian rubrik dinamis Proyek Akhir belum ditemukan.'
+        );
+    }
+
+    if (count($versiPenilaian) !== 1) {
+        throw new \RuntimeException(
+            'Penilaian Proyek Akhir memiliki versi rubrik yang tidak konsisten.'
+        );
+    }
+
+    $idVersi = (int) $versiPenilaian[0]['id_versi'];
+
+    // =====================================================
+    // 3. VALIDASI VERSI RUBRIK
+    // =====================================================
+
+    $rubrikVersi = $db->table('rubrik_versi rv')
+        ->select([
+            'rv.id_versi',
+            'rv.id_rubrik',
+            'rv.nomor_versi',
+            'rv.nama_versi',
+            'rp.nama_rubrik',
+            'rp.id_jenis_tugas_akhir',
+            'jta.nama_jenis_tugas_akhir',
+            'jta.id_prodi AS id_prodi_jenis_ta',
+        ])
+        ->join(
+            'rubrik_penilaian rp',
+            'rp.id_rubrik = rv.id_rubrik'
+        )
+        ->join(
+            'jenis_tugas_akhir jta',
+            'jta.id_jenis_tugas_akhir = rp.id_jenis_tugas_akhir'
+        )
+        ->where('rv.id_versi', $idVersi)
+        ->get()
+        ->getRowArray();
+
+    if (!$rubrikVersi) {
+        throw new \RuntimeException(
+            'Versi rubrik Proyek Akhir tidak ditemukan.'
+        );
+    }
+
+    if (
+        (int) $rubrikVersi['id_prodi_jenis_ta'] !== (int) $prodi['id']
+        || stripos(
+            $rubrikVersi['nama_jenis_tugas_akhir'],
+            'Proyek Akhir'
+        ) === false
+    ) {
+        throw new \RuntimeException(
+            'Rubrik tidak sesuai dengan Prodi TI Proyek Akhir.'
+        );
+    }
+
+    // =====================================================
+    // 4. AMBIL TINGKAT PENILAIAN
+    // =====================================================
+
+    $tingkat = $db->table('rubrik_tingkat')
+        ->where('id_versi', $idVersi)
+        ->orderBy('urutan', 'ASC')
+        ->get()
+        ->getResultArray();
+
+    // =====================================================
+    // 5. DAFTAR PENILAI
+    // =====================================================
+
+    $daftarPenilai = [
+        [
+            'id' => $penguji['id'] ?? null,
+            'peran' => 'Penguji',
+            'label' => 'PENILAIAN PENGUJI',
+            'nama' => $penguji['nama'] ?? '-',
+        ],
+        [
+            'id' => $pembimbingIlmu[0]['id_dosen'] ?? null,
+            'peran' => 'Pembimbing Ilmu 1',
+            'label' => 'PENILAIAN PEMBIMBING ILMU',
+            'nama' => $pembimbingIlmu[0]['nama_dosen'] ?? '-',
+        ],
+        [
+            'id' => $pembimbingAgama[0]['id_dosen'] ?? null,
+            'peran' => 'Pembimbing Agama',
+            'label' => 'PENILAIAN PEMBIMBING AGAMA',
+            'nama' => $pembimbingAgama[0]['nama_dosen'] ?? '-',
+        ],
+        [
+            'id' => $klien['id'] ?? null,
+            'peran' => 'Klien',
+            'label' => 'PENILAIAN KLIEN',
+            'nama' => $klien['nama'] ?? '-',
+        ],
+    ];
+
+    // =====================================================
+    // 6. AMBIL KELOMPOK, KRITERIA, INDIKATOR, DAN NILAI
+    // =====================================================
+
+    $penilaianDinamis = [];
+
+    foreach ($daftarPenilai as $penilai) {
+        if (empty($penilai['id'])) {
             throw new \RuntimeException(
-                'Jenis tugas akhir ' . $jenisProyek . ' belum ditemukan.'
+                'Data penilai ' . $penilai['label'] . ' belum tersedia.'
             );
         }
 
-        $rubrikAktif = $db->table('rubrik_penilaian rp')
-            ->select('rp.id_rubrik, rv.id_versi')
-            ->join('rubrik_versi rv', 'rv.id_rubrik = rp.id_rubrik')
-            ->where('rp.id_jenis_tugas_akhir', $jenisTugasAkhir['id_jenis_tugas_akhir'])
-            ->where('rv.status', 'aktif')
-            ->orderBy('rv.nomor_versi', 'DESC')
-            ->get()
-            ->getRowArray();
-
-        if (!$rubrikAktif) {
-            throw new \RuntimeException('Rubrik aktif untuk proyek ini belum ditemukan.');
-        }
-
-        $idVersi = (int) $rubrikAktif['id_versi'];
-
-        // Ambil seluruh tingkat penilaian.
-        $tingkat = $db->table('rubrik_tingkat')
-            ->where('id_versi', $idVersi)
-            ->orderBy('urutan', 'ASC')
+        $kelompok = $db->table('rubrik_kelompok rk')
+            ->select('rk.*')
+            ->join(
+                'rubrik_kelompok_peran rkp',
+                'rkp.id_kelompok = rk.id_kelompok'
+            )
+            ->where('rk.id_versi', $idVersi)
+            ->where('rkp.peran_penilai', $penilai['peran'])
+            ->orderBy('rk.urutan', 'ASC')
             ->get()
             ->getResultArray();
 
-        // Daftar penilai sesuai peran pada rubrik.
-        $daftarPenilai = [
-            [
-                'id' => $penguji['id'] ?? null,
-                'peran' => 'Penguji',
-                'label' => 'PENILAIAN PENGUJI',
-                'nama' => $penguji['nama'] ?? '-',
-            ],
-            [
-                'id' => $klien['id'] ?? null,
-                'peran' => 'Klien',
-                'label' => 'PENILAIAN KLIEN',
-                'nama' => $klien['nama'] ?? '-',
-            ],
-            [
-                'id' => $pembimbingIlmu[0]['id_dosen'] ?? null,
-                'peran' => 'Pembimbing Ilmu 1',
-                'label' => 'PENILAIAN PEMBIMBING ILMU 1',
-                'nama' => $pembimbingIlmu[0]['nama_dosen'] ?? '-',
-            ],
-            [
-                'id' => $pembimbingIlmu2[0]['id_dosen'] ?? null,
-                'peran' => 'Pembimbing Ilmu 2',
-                'label' => 'PENILAIAN PEMBIMBING ILMU 2',
-                'nama' => $pembimbingIlmu2[0]['nama_dosen'] ?? '-',
-            ],
-            [
-                'id' => $pembimbingAgama[0]['id_dosen'] ?? null,
-                'peran' => 'Pembimbing Agama',
-                'label' => 'PENILAIAN PEMBIMBING AGAMA',
-                'nama' => $pembimbingAgama[0]['nama_dosen'] ?? '-',
-            ],
-        ];
+        if (empty($kelompok)) {
+            throw new \RuntimeException(
+                'Kelompok rubrik untuk ' . $penilai['peran'] . ' belum ditemukan.'
+            );
+        }
 
-        $penilaianDinamis = [];
-
-        foreach ($daftarPenilai as $penilai) {
-            if (empty($penilai['id'])) {
-                continue;
-            }
-
-            // Ambil kelompok rubrik sesuai peran penilai.
-            $kelompok = $db->table('rubrik_kelompok rk')
-                ->select('rk.*')
-                ->join(
-                    'rubrik_kelompok_peran rkp',
-                    'rkp.id_kelompok = rk.id_kelompok'
-                )
-                ->where('rk.id_versi', $idVersi)
-                ->where('rkp.peran_penilai', $penilai['peran'])
-                ->orderBy('rk.urutan', 'ASC')
+        foreach ($kelompok as &$group) {
+            $group['kriteria'] = $db->table('rubrik_kriteria')
+                ->where('id_kelompok', $group['id_kelompok'])
+                ->orderBy('urutan', 'ASC')
                 ->get()
                 ->getResultArray();
 
-            foreach ($kelompok as &$group) {
-                // Ambil kriteria dalam kelompok.
-                $group['kriteria'] = $db->table('rubrik_kriteria')
-                    ->where('id_kelompok', $group['id_kelompok'])
-                    ->orderBy('urutan', 'ASC')
+            foreach ($group['kriteria'] as &$kriteria) {
+                $deskripsi = $db->table('rubrik_deskripsi_tingkat')
+                    ->where('id_kriteria', $kriteria['id_kriteria'])
                     ->get()
                     ->getResultArray();
 
-                foreach ($group['kriteria'] as &$kriteria) {
-                    // Ambil deskripsi setiap tingkat untuk kriteria.
-                    $deskripsi = $db->table('rubrik_deskripsi_tingkat')
-                        ->where('id_kriteria', $kriteria['id_kriteria'])
-                        ->get()
-                        ->getResultArray();
+                $kriteria['deskripsi_tingkat'] = [];
 
-                    $kriteria['deskripsi_tingkat'] = [];
-
-                    foreach ($deskripsi as $item) {
-                        $kriteria['deskripsi_tingkat'][$item['id_tingkat']] =
-                            $item['deskripsi'];
-                    }
-
-                    // Ambil nilai yang sudah diberikan penilai.
-                    $nilai = $db->table('penilaian_sidang_detail')
-                        ->where('id_sidang_skripsi', $idSidangSkripsi)
-                        ->where('id_penilai', $penilai['id'])
-                        ->where('peran_penilai', $penilai['peran'])
-                        ->where('id_versi', $idVersi)
-                        ->where('id_kriteria', $kriteria['id_kriteria'])
-                        ->get()
-                        ->getRowArray();
-
-                    $kriteria['nilai'] = $nilai['nilai'] ?? null;
+                foreach ($deskripsi as $item) {
+                    $kriteria['deskripsi_tingkat'][$item['id_tingkat']] =
+                        $item['deskripsi'];
                 }
 
-                unset($kriteria);
+                $nilai = $db->table('penilaian_sidang_detail')
+                    ->where('id_sidang_skripsi', $idSidangSkripsi)
+                    ->where('id_penilai', $penilai['id'])
+                    ->where('peran_penilai', $penilai['peran'])
+                    ->where('id_versi', $idVersi)
+                    ->where('id_kriteria', $kriteria['id_kriteria'])
+                    ->get()
+                    ->getRowArray();
+
+                $kriteria['nilai'] = $nilai['nilai'] ?? null;
+                $kriteria['id_tingkat_terpilih'] =
+                    $nilai['id_tingkat'] ?? null;
             }
 
-            unset($group);
-
-            $penilaianDinamis[] = [
-                'label' => $penilai['label'],
-                'namaPenilai' => $penilai['nama'],
-                'kelompok' => $kelompok,
-                'tingkat' => $tingkat,
-            ];
+            unset($kriteria);
         }
 
-        // Data untuk halaman berita acara.
-        $arrBeritaAcara = [];
+        unset($group);
 
-        array_push($arrBeritaAcara, [
-            'mahasiswa' => $mahasiswa,
-            'prodi' => $prodi,
-            'lastSkripsi' => $lastSkripsi,
-            'sidangSkripsi' => $sidangSkripsi,
-            'pembimbingIlmu' => $pembimbingIlmu,
-            'pembimbingAgama' => $pembimbingAgama,
-            'klien' => $klien,
-            'penguji' => $penguji,
-            'penilaianDinamis' => $penilaianDinamis,
-        ]);
-
-        $data = [
-            'title' => 'Hasil Sidang Skripsi',
-            'arrBeritaAcara' => $arrBeritaAcara,
+        $penilaianDinamis[] = [
+            'label' => $penilai['label'],
+            'namaPenilai' => $penilai['nama'],
+            'kelompok' => $kelompok,
+            'tingkat' => $tingkat,
         ];
-
-        return view('tenagaKependidikan/berita_acara_new', $data);
     }
 
-    private function cetakBeritaAcaraNonProyek($lastSkripsi, $sidangSkripsi, $mahasiswa, $prodi)
-    {
-        $pembimbingIlmu1 = $this->pembimbingModel->getPembimbingIlmu1ByIdSkripsi($lastSkripsi['id']);
-        $pembimbingIlmu2 = $this->pembimbingModel->getPembimbingIlmu2ByIdSkripsi($lastSkripsi['id']);
-        $pembimbingAgama = $this->pembimbingModel->getPembimbingAgamaByIdSkripsi($lastSkripsi['id']);
-        $penguji = $sidangSkripsi['dosen_penguji'] == null ? null : $this->dosenModel->find($sidangSkripsi['dosen_penguji']);
+    // =====================================================
+    // 7. HITUNG NILAI AKHIR MENGGUNAKAN PERHITUNGAN LAMA
+    // =====================================================
 
-        $nilaiPenguji = $this->penilaianSidangNewModel->getPenilaianSidang($sidangSkripsi['dosen_penguji'], 'Dosen Penguji', $sidangSkripsi['id']);
-        $nilaiPembimbing1 = $this->penilaianSidangNewModel->getPenilaianSidang($pembimbingIlmu1[0]['id_dosen'], 'Pembimbing Ilmu 1', $sidangSkripsi["id"]);
-        $nilaiPembimbing2 = $this->penilaianSidangNewModel->getPenilaianSidang($pembimbingIlmu2[0]['id_dosen'], 'Pembimbing Ilmu 2', $sidangSkripsi["id"]);
-        $nilaiPembimbingAgama = $this->penilaianSidangNewModel->getPenilaianSidang($pembimbingAgama[0]['id_dosen'], 'Pembimbing Agama', $sidangSkripsi["id"]);
-
-        $rubrikNilai = $this->penilaianSidangParamModel->getRubrikPdsi2023();
-
-        $rataRataNilai = $this->penilaianSidangNewModel->getAverageByIdSidang(
+    $nilaiAkhir = $this->penilaianSidangNewModel
+        ->getTotalProyekByIdSidang(
             $lastSkripsi['id'],
-            $sidangSkripsi['id'],
-            $sidangSkripsi['dosen_penguji'],
-            $pembimbingIlmu1[0]['id_dosen'],
-            $pembimbingIlmu2[0]['id_dosen'],
-            $pembimbingAgama[0]['id_dosen']
+            $idSidangSkripsi,
+            $lastSkripsi['jenis']
         );
 
-        $arrBeritaAcara = [];
+    // =====================================================
+    // 8. SIAPKAN DATA BERITA ACARA
+    // =====================================================
 
-        array_push($arrBeritaAcara, [
-            'title' => 'Hasil Sidang Skripsi',
-            'mahasiswa' => $mahasiswa,
-            'prodi' => $prodi,
-            'lastSkripsi' => $lastSkripsi,
-            'sidangSkripsi' => $sidangSkripsi,
-            'pembimbingIlmu1' => $pembimbingIlmu1[0],
-            'pembimbingIlmu2' => $pembimbingIlmu2[0]['id_dosen'] == null ? null : $pembimbingIlmu2[0],
-            'pembimbingAgama' => $pembimbingAgama[0],
-            'penguji' => $penguji,
-            'nilaiPembimbing1' => $nilaiPembimbing1,
-            'nilaiPembimbing2' => $nilaiPembimbing2,
-            'nilaiPembimbingAgama' => $nilaiPembimbingAgama,
-            'nilaiPenguji' => $nilaiPenguji,
-            'rubrikNilai' => $rubrikNilai,
-            'avgNilai' => $rataRataNilai,
-        ]);
+    $arrBeritaAcara = [];
 
-        $data = [
-            'title' => 'Hasil Sidang Skripsi',
-            'arrBeritaAcara' => $arrBeritaAcara,
-        ];
+    $arrBeritaAcara[] = [
+        'mahasiswa' => $mahasiswa,
+        'prodi' => $prodi,
+        'lastSkripsi' => $lastSkripsi,
+        'sidangSkripsi' => $sidangSkripsi,
+        'pembimbingIlmu' => $pembimbingIlmu,
+        'pembimbingAgama' => $pembimbingAgama,
+        'klien' => $klien,
+        'penguji' => $penguji,
+        'nilaiAkhir' => $nilaiAkhir,
+        'penilaianDinamis' => $penilaianDinamis,
+    ];
 
-        return view("tenagaKependidikan/berita_acara_new", $data);
+    $data = [
+        'title' => 'Berita Acara Ujian Proyek Akhir',
+        'arrBeritaAcara' => $arrBeritaAcara,
+    ];
+
+    return view('tenagaKependidikan/berita_acara_new', $data);
+}
+
+/**
+ * Menyiapkan data Berita Acara khusus Publikasi TI.
+ */
+/**
+ * API GET:
+ * Mengambil data Berita Acara khusus Publikasi TI.
+ */
+public function apiDataBeritaAcaraPublikasiTI($id_skripsi)
+{
+    // 1. Validasi akses Tendik.
+    if (!$this->authenticate(['tendik'])) {
+        return $this->response
+            ->setStatusCode(401)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Anda tidak memiliki akses sebagai Tendik.'
+            ]);
     }
 
+    // 2. Ambil data skripsi.
+    $lastSkripsi = $this->skripsiModel->find($id_skripsi);
+
+    if (!$lastSkripsi) {
+        return $this->response
+            ->setStatusCode(404)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Data tugas akhir tidak ditemukan.'
+            ]);
+    }
+
+    // 3. Ambil data mahasiswa.
+    $mahasiswa = $this->mahasiswaModel->find($lastSkripsi['npm']);
+
+    if (!$mahasiswa) {
+        return $this->response
+            ->setStatusCode(404)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Data mahasiswa tidak ditemukan.'
+            ]);
+    }
+
+    // 4. Pastikan mahasiswa berasal dari TI.
+    $prodi = $this->prodiModel->find($mahasiswa['id_prodi']);
+
+    if (
+        !$prodi ||
+        strtoupper(trim($prodi['inisial'] ?? '')) !== 'TI'
+    ) {
+        return $this->response
+            ->setStatusCode(422)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Berita Acara ini hanya untuk Prodi Teknik Informatika.'
+            ]);
+    }
+
+    // 5. Ambil data sidang terbaru.
+    $sidangSkripsi = $this->sidangSkripsiModel
+        ->where('id_skripsi', $id_skripsi)
+        ->orderBy('id', 'DESC')
+        ->first();
+
+    if (!$sidangSkripsi) {
+        return $this->response
+            ->setStatusCode(404)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Data sidang tidak ditemukan.'
+            ]);
+    }
+
+    // 6. Ambil rubrik khusus Publikasi TI.
+    try {
+        $rubrikDinamis = $this->beritaAcaraRubrikModel
+            ->getRubrikPublikasiTI($sidangSkripsi['id']);
+    } catch (\Throwable $e) {
+        log_message(
+            'error',
+            'Gagal mengambil rubrik Berita Acara Publikasi TI: '
+            . $e->getMessage()
+        );
+
+        return $this->response
+            ->setStatusCode(422)
+            ->setJSON([
+                'status' => 'error',
+                'message' => $e->getMessage()
+            ]);
+    }
+
+    if (!$rubrikDinamis) {
+        return $this->response
+            ->setStatusCode(422)
+            ->setJSON([
+                'status' => 'error',
+                'message' => 'Data penilaian rubrik belum tersedia.'
+            ]);
+    }
+
+    // 7. Ambil data pembimbing.
+    $pembimbingIlmu1 = $this->pembimbingModel
+        ->getPembimbingIlmu1ByIdSkripsi($lastSkripsi['id']);
+
+    $pembimbingIlmu2 = $this->pembimbingModel
+        ->getPembimbingIlmu2ByIdSkripsi($lastSkripsi['id']);
+
+    $pembimbingAgama = $this->pembimbingModel
+        ->getPembimbingAgamaByIdSkripsi($lastSkripsi['id']);
+
+    // 8. Ambil data penguji.
+    $penguji = !empty($sidangSkripsi['dosen_penguji'])
+        ? $this->dosenModel->find($sidangSkripsi['dosen_penguji'])
+        : null;
+
+    // 9. Siapkan data Berita Acara Publikasi TI.
+    $dataBeritaAcara = [
+        'mahasiswa' => $mahasiswa,
+        'prodi' => $prodi,
+        'lastSkripsi' => $lastSkripsi,
+        'sidangSkripsi' => $sidangSkripsi,
+
+        'pembimbingIlmu1' => $pembimbingIlmu1[0] ?? null,
+        'pembimbingIlmu2' => $pembimbingIlmu2[0] ?? null,
+        'pembimbingAgama' => $pembimbingAgama[0] ?? null,
+        'penguji' => $penguji,
+
+        'rubrikDinamis' => $rubrikDinamis,
+        'nilaiAkhir' => $rubrikDinamis['rekap'] ?? null,
+    ];
+
+    return $this->response
+        ->setStatusCode(200)
+        ->setJSON([
+            'status' => 'success',
+            'jenis_berita_acara' => 'PUBLIKASI_TI',
+            'data' => $dataBeritaAcara
+        ]);
+}
+
+private function cetakBeritaAcaraNonProyek(
+    $lastSkripsi,
+    $sidangSkripsi,
+    $mahasiswa,
+    $prodi,
+    $rubrikDinamis = null
+) {
+    // 1. Ambil data pembimbing.
+    $pembimbingIlmu1 = $this->pembimbingModel
+        ->getPembimbingIlmu1ByIdSkripsi($lastSkripsi['id']);
+
+    $pembimbingIlmu2 = $this->pembimbingModel
+        ->getPembimbingIlmu2ByIdSkripsi($lastSkripsi['id']);
+
+    $pembimbingAgama = $this->pembimbingModel
+        ->getPembimbingAgamaByIdSkripsi($lastSkripsi['id']);
+
+    $pembimbingIlmu1Data = $pembimbingIlmu1[0] ?? null;
+    $pembimbingIlmu2Data = $pembimbingIlmu2[0] ?? null;
+    $pembimbingAgamaData = $pembimbingAgama[0] ?? null;
+
+    // 2. Ambil data penguji.
+    $penguji = !empty($sidangSkripsi['dosen_penguji'])
+        ? $this->dosenModel->find($sidangSkripsi['dosen_penguji'])
+        : null;
+
+    // 3. Ambil nilai masing-masing penilai dari sistem lama.
+    $nilaiPenguji = !empty($sidangSkripsi['dosen_penguji'])
+        ? $this->penilaianSidangNewModel->getPenilaianSidang(
+            $sidangSkripsi['dosen_penguji'],
+            'Dosen Penguji',
+            $sidangSkripsi['id']
+        )
+        : [];
+
+    $nilaiPembimbing1 = !empty($pembimbingIlmu1Data['id_dosen'])
+        ? $this->penilaianSidangNewModel->getPenilaianSidang(
+            $pembimbingIlmu1Data['id_dosen'],
+            'Pembimbing Ilmu 1',
+            $sidangSkripsi['id']
+        )
+        : [];
+
+    $nilaiPembimbing2 = !empty($pembimbingIlmu2Data['id_dosen'])
+        ? $this->penilaianSidangNewModel->getPenilaianSidang(
+            $pembimbingIlmu2Data['id_dosen'],
+            'Pembimbing Ilmu 2',
+            $sidangSkripsi['id']
+        )
+        : [];
+
+    $nilaiPembimbingAgama = !empty($pembimbingAgamaData['id_dosen'])
+        ? $this->penilaianSidangNewModel->getPenilaianSidang(
+            $pembimbingAgamaData['id_dosen'],
+            'Pembimbing Agama',
+            $sidangSkripsi['id']
+        )
+        : [];
+
+    // 4. Hitung nilai akhir.
+    if ($rubrikDinamis !== null) {
+        // Menggunakan hasil perhitungan rubrik dinamis.
+        $rataRataNilai = $rubrikDinamis['rekap'];
+    } else {
+        // Mempertahankan perhitungan nilai dari sistem lama.
+        $rataRataNilai = $this->penilaianSidangNewModel
+            ->getAverageByIdSidang(
+                $lastSkripsi['id'],
+                $sidangSkripsi['id'],
+                $sidangSkripsi['dosen_penguji'],
+                $pembimbingIlmu1Data['id_dosen'] ?? null,
+                $pembimbingIlmu2Data['id_dosen'] ?? null,
+                $pembimbingAgamaData['id_dosen'] ?? null
+            );
+    }
+
+    // 5. Siapkan data Berita Acara.
+    $arrBeritaAcara = [];
+        // Rubrik penilaian lama untuk kebutuhan tampilan berita acara.
+$rubrikNilai = $this->penilaianSidangParamModel
+    ->getRubrikPdsi2023();
+    $arrBeritaAcara[] = [
+        'title' => 'Hasil Sidang Skripsi',
+
+        'mahasiswa' => $mahasiswa,
+        'prodi' => $prodi,
+        'lastSkripsi' => $lastSkripsi,
+        'sidangSkripsi' => $sidangSkripsi,
+        
+
+        'pembimbingIlmu1' => $pembimbingIlmu1Data,
+
+        'pembimbingIlmu2' => (
+            !empty($pembimbingIlmu2Data['id_dosen'])
+                ? $pembimbingIlmu2Data
+                : null
+        ),
+
+        'pembimbingAgama' => $pembimbingAgamaData,
+
+        'penguji' => $penguji,
+
+        'nilaiPembimbing1' => $nilaiPembimbing1,
+        'nilaiPembimbing2' => $nilaiPembimbing2,
+        'nilaiPembimbingAgama' => $nilaiPembimbingAgama,
+        'nilaiPenguji' => $nilaiPenguji,
+        'rubrikNilai' => $rubrikNilai,
+
+        // Data rubrik dan penilaian dinamis.
+        'rubrikDinamis' => $rubrikDinamis,
+
+        // Nilai akhir.
+        'avgNilai' => $rataRataNilai,
+    ];
+
+    $data = [
+        'title' => 'Hasil Sidang Skripsi',
+        'arrBeritaAcara' => $arrBeritaAcara,
+    ];
+
+    return view(
+        'tenagaKependidikan/berita_acara_new',
+        $data
+    );
+}
 
     public function cetakBeritaAcaraBulk()
     {
@@ -2769,30 +3135,106 @@ class TenagaKependidikan extends BaseController
         return view("tenagaKependidikan/sidang_skripsi", $data);
     }
 
-    // --- FITUR BARU: UPDATE & CETAK BA SIDANG ---
     public function updateAndCetakBASidang()
-    {
-
-
-        // 2. Cek Method POST
-        if ($this->request->getMethod() != 'post') {
-            return redirect()->back();
-        }
-
-        // 3. Ambil Data
-        $idSkripsi = $this->request->getPost('id_skripsi');
-        $nomorBA   = $this->request->getPost('nomor_berita_acara');
-
-        // 4. Update Nomor BA ke Database
-        // Kita update berdasarkan id_skripsi karena di view pemicunya adalah id_skripsi
-        $this->sidangSkripsiModel->where('id_skripsi', $idSkripsi)
-            ->set(['nomor_berita_acara' => $nomorBA])
-            ->update();
-
-        // 5. Panggil fungsi cetak lama (Reuse Code)
-        return $this->cetakBeritaAcara($idSkripsi);
+{
+    // Pastikan hanya menerima POST
+    if (strtolower($this->request->getMethod()) !== 'post') {
+        return redirect()->back();
     }
 
+    // Ambil data dari form
+    $idSkripsi = trim((string) $this->request->getPost('id_skripsi'));
+    $nomorBA = trim((string) $this->request->getPost('nomor_berita_acara'));
+
+    // Validasi ID skripsi
+    if ($idSkripsi === '') {
+        log_message(
+            'error',
+            'Cetak BA gagal: id_skripsi tidak diterima dari form.'
+        );
+
+        session()->setFlashdata('message', [
+            'icon'  => 'error',
+            'title' => 'ID Skripsi Tidak Ditemukan',
+            'text'  => 'ID skripsi tidak diterima. Silakan ulangi proses cetak.'
+        ]);
+
+        return redirect()->to(
+            base_url('TenagaKependidikan/penilaianSidang')
+        );
+    }
+
+    // Validasi nomor berita acara
+    if ($nomorBA === '') {
+        session()->setFlashdata('message', [
+            'icon'  => 'error',
+            'title' => 'Nomor Berita Acara Kosong',
+            'text'  => 'Nomor berita acara wajib diisi.'
+        ]);
+
+        return redirect()->to(
+            base_url('TenagaKependidikan/penilaianSidang')
+        );
+    }
+
+    // Pastikan skripsi tersedia
+    $dataSkripsi = $this->skripsiModel->find($idSkripsi);
+
+    if (!$dataSkripsi) {
+        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+            'Data skripsi tidak ditemukan.'
+        );
+    }
+
+    // Pastikan data sidang tersedia
+$sidangSkripsi = $this->sidangSkripsiModel
+    ->where('id_skripsi', $idSkripsi)
+    ->orderBy('id', 'DESC')
+    ->first();
+
+if (!$sidangSkripsi) {
+    throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+        'Data sidang skripsi tidak ditemukan.'
+    );
+}
+
+// Simpan nomor berita acara pada data sidang
+$berhasil = $this->sidangSkripsiModel
+    ->update($sidangSkripsi['id'], [
+        'nomor_berita_acara' => $nomorBA
+    ]);
+
+if (!$berhasil) {
+    log_message(
+        'error',
+        'Gagal menyimpan nomor BA untuk skripsi ID: ' . $idSkripsi
+    );
+
+    throw new \RuntimeException(
+        'Nomor berita acara gagal disimpan.'
+    );
+}
+
+// Ambil data mahasiswa untuk menentukan jenis tugas akhir
+$mahasiswa = $this->mahasiswaModel->find($dataSkripsi['npm']);
+
+$prodi = $mahasiswa
+    ? $this->prodiModel->find($mahasiswa['id_prodi'])
+    : null;
+
+// Publikasi TI menggunakan endpoint khusus
+if (
+    $mahasiswa
+    && $prodi
+    && strtoupper(trim($prodi['inisial'] ?? '')) === 'TI'
+    && (int) ($mahasiswa['id_jenis_tugas_akhir'] ?? 0) === 3
+) {
+    return $this->apiDataBeritaAcaraPublikasiTI($idSkripsi);
+}
+
+// Skripsi dan Proyek Akhir tetap menggunakan alur sebelumnya
+return $this->cetakBeritaAcara($idSkripsi);
+}
     public function seminarPrasidang()
     {
 
@@ -4024,4 +4466,21 @@ class TenagaKependidikan extends BaseController
         session()->setFlashdata("message", ["icon" => "success", "title" => "Berhasil", "text" => "Hard Cover berhasil diunggah dan otomatis disetujui!"]);
         return redirect()->to(base_url("TenagaKependidikan/unggahHardcover"));
     }
+
+    public function testRubrikBeritaAcara()
+{
+    try {
+        $data = $this->beritaAcaraRubrikModel
+            ->getRubrikBeritaAcara(353);
+
+        echo '<pre>';
+        print_r($data['rekap']);
+        print_r($data['kelompok']);
+        echo '</pre>';
+
+    } catch (\Throwable $e) {
+        echo $e->getMessage();
+    }
+}
+
 }

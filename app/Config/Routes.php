@@ -730,4 +730,5 @@ $routes->post('TenagaKependidikan/simpanHardcoverManual', 'TenagaKependidikan::s
 // Cetak Berita Acara (YANG TADI ERROR)
 $routes->post('TenagaKependidikan/cetakBeritaAcaraSempro', 'TenagaKependidikan::cetakBeritaAcaraSempro');
 $routes->post('TenagaKependidikan/cetakBeritaAcaraSidang', 'TenagaKependidikan::cetakBeritaAcaraSidang');
-$routes->post('TenagaKependidikan/updateAndCetakBASidang', 'TenagaKependidikan::updateAndCetakBASidang');
+$routes->get('api/tendik/berita-acara/publikasi-ti/(:num)','TenagaKependidikan::apiDataBeritaAcaraPublikasiTI/$1'
+);

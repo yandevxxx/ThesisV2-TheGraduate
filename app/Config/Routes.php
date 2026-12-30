@@ -709,6 +709,12 @@ $routes->group('TenagaKependidikan', ['filter' => 'role:tendik'], function ($rou
     $routes->post('cetakBeritaAcaraSempro', 'TenagaKependidikan::cetakBeritaAcaraSempro');
     $routes->post('cetakBeritaAcaraSidang', 'TenagaKependidikan::cetakBeritaAcaraSidang');
     $routes->post('updateAndCetakBASidang', 'TenagaKependidikan::updateAndCetakBASidang');
+
+    // Generate Surat Tugas Penguji
+    $routes->post(
+        'generateSuratTugasPenguji',
+        'TenagaKependidikan::generateSuratTugasPenguji'
+    );
 });
 
 $routes->post(
@@ -730,5 +736,4 @@ $routes->post('TenagaKependidikan/simpanHardcoverManual', 'TenagaKependidikan::s
 // Cetak Berita Acara (YANG TADI ERROR)
 $routes->post('TenagaKependidikan/cetakBeritaAcaraSempro', 'TenagaKependidikan::cetakBeritaAcaraSempro');
 $routes->post('TenagaKependidikan/cetakBeritaAcaraSidang', 'TenagaKependidikan::cetakBeritaAcaraSidang');
-$routes->get('api/tendik/berita-acara/publikasi-ti/(:num)','TenagaKependidikan::apiDataBeritaAcaraPublikasiTI/$1'
-);
+$routes->get('api/tendik/berita-acara/publikasi-ti/(:num)', 'TenagaKependidikan::apiDataBeritaAcaraPublikasiTI/$1');

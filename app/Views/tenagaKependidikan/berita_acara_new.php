@@ -421,6 +421,9 @@ $today = new DateTime("now", new DateTimeZone('Asia/Jakarta'));
 
                         <td>
 
+
+                        <?php if (strtoupper(trim($aba['prodi']['inisial'] ?? '')) === 'TI'): ?>
+
                             <table width="100%" class="table-center">
 
                                 <tr>
@@ -464,6 +467,31 @@ $today = new DateTime("now", new DateTimeZone('Asia/Jakarta'));
                                 </tr>
 
                             </table>
+
+                            <?php endif; ?>
+
+                            <?php if (
+                                (int) ($aba['prodi']['id'] ?? 0) === 2
+                                && (int) ($aba['mahasiswa']['id_jenis_tugas_akhir'] ?? 0) === 5
+                            ): ?>
+                                <table width="100%" class="table-center" style="margin-top:25px;">
+                                    <tr>
+                                        <td class="text-center" width="33%">Penguji Murni</td>
+                                        <td class="text-center" width="34%">Pembimbing Ilmu</td>
+                                        <td class="text-center" width="33%">Pembimbing Agama</td>
+                                    </tr>
+                                    <tr>
+                                        <td><br><br><br><br></td>
+                                        <td><br><br><br><br></td>
+                                        <td><br><br><br><br></td>
+                                    </tr>
+                                    <tr>
+                                        <td class="text-center"><strong>(<?= esc($aba['penguji']['nama'] ?? '-') ?>)</strong></td>
+                                        <td class="text-center"><strong>(<?= esc($aba['pembimbingIlmu']['nama'] ?? '-') ?>)</strong></td>
+                                        <td class="text-center"><strong>(<?= esc($aba['pembimbingAgama']['nama'] ?? '-') ?>)</strong></td>
+                                    </tr>
+                                </table>
+                            <?php endif; ?>
 
                         </td>
 
@@ -602,6 +630,109 @@ $today = new DateTime("now", new DateTimeZone('Asia/Jakarta'));
                 </div>
 
             <?php endforeach; ?>
+
+        
+<?php if (
+    (int) ($aba['prodi']['id'] ?? 0) === 2
+    && (int) ($aba['mahasiswa']['id_jenis_tugas_akhir'] ?? 0) === 5
+): ?>
+
+    <div class="new-page"></div>
+
+    <div style="font-family:'Times New Roman',serif; font-size:12px;">
+
+        <div class="text-center">
+            <img src="<?= base_url('assets/img/fti.jpg') ?>"
+                width="157" height="62" alt="Logo FTI">
+
+            <h4>REKAPITULASI NILAI AKHIR PROYEK AKHIR</h4>
+        </div>
+
+        <table width="100%" style="border:0; margin-bottom:20px;">
+            <tr>
+                <td width="20%"><strong>Nama Mahasiswa</strong></td>
+                <td width="3%">:</td>
+                <td><?= esc($aba['mahasiswa']['nama']) ?></td>
+            </tr>
+            <tr>
+                <td><strong>NPM</strong></td>
+                <td>:</td>
+                <td><?= esc($aba['mahasiswa']['npm']) ?></td>
+            </tr>
+            <tr>
+                <td><strong>Judul Proyek</strong></td>
+                <td>:</td>
+                <td><?= esc($aba['lastSkripsi']['judul']) ?></td>
+            </tr>
+        </table>
+
+        <p>
+            Berikut merupakan rekapitulasi nilai dari ketiga penilai
+            pada pelaksanaan Sidang Proyek Akhir Program Studi PdSI.
+        </p>
+
+        <table width="100%"
+            style="border-collapse:collapse; margin-top:20px;">
+
+            <thead>
+                <tr>
+                    <th style="border:1px solid;padding:10px;" width="8%">
+                        No.
+                    </th>
+                    <th style="border:1px solid;padding:10px;">
+                        Penilai
+                    </th>
+                    <th style="border:1px solid;padding:10px;" width="25%">
+                        Nilai Akhir
+                    </th>
+                </tr>
+            </thead>
+
+            <tbody>
+                <?php foreach (($aba['rekapPenilaian'] ?? []) as $index => $rekap): ?>
+                    <tr>
+                        <td style="border:1px solid;padding:10px;text-align:center;">
+                            <?= $index + 1 ?>
+                        </td>
+                        <td style="border:1px solid;padding:10px;">
+                            <strong><?= esc($rekap['peran']) ?></strong>
+                            <br>
+                            <?= esc($rekap['nama']) ?>
+                        </td>
+                        <td style="border:1px solid;padding:10px;text-align:center;">
+                            <?= is_numeric($rekap['nilai'] ?? null)
+                                ? number_format((float) $rekap['nilai'], 2, ',', '.')
+                                : 'Belum lengkap' ?>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+
+                <tr>
+                    <td colspan="2"
+                        style="border:1px solid;padding:12px;text-align:center;">
+                        <strong>NILAI AKHIR</strong>
+                    </td>
+                    <td style="border:1px solid;padding:12px;text-align:center;">
+                        <strong>
+                            <?= is_numeric($aba['nilaiAkhir'] ?? null)
+                                ? number_format((float) $aba['nilaiAkhir'], 2, ',', '.')
+                                : 'Belum lengkap' ?>
+                        </strong>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p style="margin-top:20px;">
+            Nilai akhir diperoleh dari rata-rata nilai Penguji Murni,
+            Pembimbing Ilmu, dan Pembimbing Agama.
+        </p>
+
+    </div>
+
+<?php endif; ?>
+
+
         <?php elseif ($aba['lastSkripsi']['jenis'] == JENIS_SKRIPSI_REGULER): ?>
             <div>
 

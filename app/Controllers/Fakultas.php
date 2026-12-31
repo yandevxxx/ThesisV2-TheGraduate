@@ -1157,7 +1157,7 @@ if ($currentSemester !== null) {
         $db = \Config\Database::connect();
 
         $nilaiRows = $db->table('penilaian_sidang_detail psd')
-            ->select('psd.*, rkr.id_kelompok, rkr.nama_kriteria, rkr.urutan AS urutan_kriteria, rk.nama_kelompok, rk.bobot, rk.urutan AS urutan_kelompok, d.nama AS nama_penilai')
+            ->select('psd.*, rkr.id_kelompok, rkr.nama_kriteria, rkr.bobot_kriteria, rkr.urutan AS urutan_kriteria, rk.nama_kelompok, rk.bobot, rk.urutan AS urutan_kelompok, d.nama AS nama_penilai')
             ->join('rubrik_kriteria rkr', 'rkr.id_kriteria = psd.id_kriteria', 'left')
             ->join('rubrik_kelompok rk', 'rk.id_kelompok = rkr.id_kelompok', 'left')
             ->join('dosen d', 'd.id = psd.id_penilai', 'left')
@@ -1305,26 +1305,53 @@ if ($currentSemester !== null) {
             'versi_ids' => $versiIds,
         ];
 
-        // Rincian TI ditampilkan satu baris per kelompok rubrik, bukan per kriteria.
-        // Setiap nilai kelompok merupakan rata-rata berbobot dari kriteria di dalamnya.
+        // Rincian TI hanya menampilkan kelompok yang benar-benar memiliki
+        // detail penilaian pada sidang ini. Jangan mengambil seluruh kelompok
+        // dari semua versi rubrik karena akan memunculkan baris kosong/ganda.
         $kelompokMap = [];
-        foreach ($rubrikRows as $rubrik) {
-            $idKelompok = (int) ($rubrik['id_kelompok'] ?? 0);
-            $idKriteria = (int) ($rubrik['id_kriteria'] ?? 0);
-            if ($idKelompok <= 0 || $idKriteria <= 0) {
+        foreach ($nilaiRows as $row) {
+            $idKelompok = (int) ($row['id_kelompok'] ?? 0);
+            $idKriteria = (int) ($row['id_kriteria'] ?? 0);
+
+            if (
+                $idKelompok <= 0
+                || $idKriteria <= 0
+                || !is_numeric($row['nilai'] ?? null)
+            ) {
                 continue;
             }
 
             if (!isset($kelompokMap[$idKelompok])) {
                 $kelompokMap[$idKelompok] = [
-                    'nama' => $rubrik['nama_kelompok'] ?? '-',
-                    'bobot' => (float) ($rubrik['bobot'] ?? 0),
+                    'nama' => $row['nama_kelompok'] ?? '-',
+                    'bobot' => (float) ($row['bobot'] ?? 0),
                     'kriteria' => [],
                 ];
             }
-            $kelompokMap[$idKelompok]['kriteria'][$idKriteria] = [
-                'bobot' => (float) ($rubrik['bobot_kriteria'] ?? 0),
-            ];
+
+            if (!isset($kelompokMap[$idKelompok]['kriteria'][$idKriteria])) {
+                $kelompokMap[$idKelompok]['kriteria'][$idKriteria] = [
+                    'bobot' => (float) ($row['bobot_kriteria'] ?? 0),
+                    'nilai_pembimbing' => [],
+                    'nilai_penguji' => [],
+                    'nilai_klien' => [],
+                    'nilai_agama' => [],
+                ];
+            }
+
+            $peranBaris = trim((string) ($row['peran_penilai'] ?? ''));
+            $kategoriBaris = $peranTampil[$peranBaris] ?? $peranBaris;
+            $nilaiBaris = (float) $row['nilai'];
+
+            if ($kategoriBaris === 'Pembimbing Ilmu') {
+                $kelompokMap[$idKelompok]['kriteria'][$idKriteria]['nilai_pembimbing'][] = $nilaiBaris;
+            } elseif ($kategoriBaris === 'Penguji Ilmu') {
+                $kelompokMap[$idKelompok]['kriteria'][$idKriteria]['nilai_penguji'][] = $nilaiBaris;
+            } elseif (in_array($kategoriBaris, ['Klien', 'Klien / Mitra'], true)) {
+                $kelompokMap[$idKelompok]['kriteria'][$idKriteria]['nilai_klien'][] = $nilaiBaris;
+            } elseif (in_array($kategoriBaris, ['Penguji Agama', 'Pembimbing Agama'], true)) {
+                $kelompokMap[$idKelompok]['kriteria'][$idKriteria]['nilai_agama'][] = $nilaiBaris;
+            }
         }
 
         foreach ($kelompokMap as $idKelompok => $kelompok) {
@@ -1338,40 +1365,23 @@ if ($currentSemester !== null) {
             ];
 
             $kolomPeran = [
-                'pembimbing' => ['Pembimbing Ilmu'],
-                'penguji' => ['Penguji Ilmu'],
-                'klien' => ['Klien / Mitra'],
-                'agama' => ['Penguji Agama', 'Pembimbing Agama'],
+                'pembimbing' => 'nilai_pembimbing',
+                'penguji' => 'nilai_penguji',
+                'klien' => 'nilai_klien',
+                'agama' => 'nilai_agama',
             ];
 
-            foreach ($kolomPeran as $kolom => $kategoriDicari) {
+            foreach ($kolomPeran as $kolom => $fieldNilai) {
                 $jumlahBerbobot = 0.0;
                 $totalBobotKriteria = 0.0;
                 $nilaiCadangan = [];
 
-                foreach ($kelompok['kriteria'] as $idKriteria => $infoKriteria) {
-                    $nilaiKriteria = [];
-                    foreach ($nilaiRows as $row) {
-                        if (
-                            (int) ($row['id_kelompok'] ?? 0) !== (int) $idKelompok
-                            || (int) ($row['id_kriteria'] ?? 0) !== (int) $idKriteria
-                            || !is_numeric($row['nilai'] ?? null)
-                        ) {
-                            continue;
-                        }
-
-                        $peran = $peranTampil[$row['peran_penilai'] ?? ''] ?? ($row['peran_penilai'] ?? '');
-                        if (in_array($peran, $kategoriDicari, true)) {
-                            $nilaiKriteria[] = (float) $row['nilai'];
-                        }
-                    }
-
+                foreach ($kelompok['kriteria'] as $infoKriteria) {
+                    $nilaiKriteria = $infoKriteria[$fieldNilai] ?? [];
                     if (empty($nilaiKriteria)) {
                         continue;
                     }
 
-                    // Jika ada lebih dari satu penilai dalam peran yang sama,
-                    // nilai kriteria dirata-ratakan sebelum pembobotan.
                     $rataKriteria = array_sum($nilaiKriteria) / count($nilaiKriteria);
                     $bobotKriteria = (float) ($infoKriteria['bobot'] ?? 0);
                     $nilaiCadangan[] = $rataKriteria;
@@ -1393,6 +1403,7 @@ if ($currentSemester !== null) {
                 [$aspek['pembimbing'], $aspek['penguji'], $aspek['klien'], $aspek['agama']],
                 static fn($nilai) => $nilai !== null
             );
+
             $aspek['rata'] = empty($nilaiTerisi)
                 ? null
                 : round(array_sum($nilaiTerisi) / count($nilaiTerisi), 2);
@@ -1400,23 +1411,39 @@ if ($currentSemester !== null) {
             $hasil['daftar_aspek'][] = $aspek;
         }
 
-        if ($nilaiAkhir !== null && count($versiIds) === 1) {
-            $konversiRows = $db->table('rubrik_konversi_nilai')
-                ->where('id_versi', $versiIds[0])
-                ->orderBy('urutan', 'ASC')
-                ->get()->getResultArray();
+        // Konversi tetap dilakukan meskipun detail sidang memakai lebih dari
+        // satu versi rubrik. Gunakan versi terbaru yang memiliki data konversi.
+        if ($nilaiAkhir !== null && !empty($versiIds)) {
+            rsort($versiIds, SORT_NUMERIC);
 
-            foreach ($konversiRows as $konversi) {
-                if (
-                    $nilaiAkhir >= (float) $konversi['skor_min']
-                    && $nilaiAkhir <= (float) $konversi['skor_max']
-                ) {
-                    $hasil['nilai_angka'] = isset($konversi['nilai_angka'])
-                        ? (float) $konversi['nilai_angka'] : null;
-                    $hasil['predikat'] = $konversi['nilai_huruf'] ?? null;
-                    $hasil['status'] = $konversi['status_kelulusan'] ?? null;
-                    break;
+            foreach ($versiIds as $idVersiKonversi) {
+                $konversiRows = $db->table('rubrik_konversi_nilai')
+                    ->where('id_versi', $idVersiKonversi)
+                    ->orderBy('urutan', 'ASC')
+                    ->get()
+                    ->getResultArray();
+
+                if (empty($konversiRows)) {
+                    continue;
                 }
+
+                foreach ($konversiRows as $konversi) {
+                    if (
+                        $nilaiAkhir >= (float) ($konversi['skor_min'] ?? 0)
+                        && $nilaiAkhir <= (float) ($konversi['skor_max'] ?? 0)
+                    ) {
+                        $hasil['nilai_angka'] = isset($konversi['nilai_angka'])
+                            ? (float) $konversi['nilai_angka']
+                            : null;
+                        $hasil['predikat'] = $konversi['nilai_huruf'] ?? null;
+                        $hasil['status'] = $konversi['status_kelulusan'] ?? null;
+                        break 2;
+                    }
+                }
+
+                // Versi terbaru punya tabel konversi, tetapi nilainya tidak
+                // masuk rentang. Jangan memakai konversi versi yang lebih lama.
+                break;
             }
         }
 

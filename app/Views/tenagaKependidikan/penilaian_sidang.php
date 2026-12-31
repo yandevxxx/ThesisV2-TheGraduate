@@ -86,9 +86,11 @@
 
                         <th>Total Nilai</th>
 
+                        <th>Status Nilai</th>
+
                         <th>Status</th>
 
-                        <th>Aksi</th>
+                        <th class="text-center">Aksi</th>
 
                     </tr>
 
@@ -124,9 +126,17 @@
 
                             <td><?= $mhs['total_nilai'] ?></td>
 
+                            <td>
+                                <?php if (($mhs['status_nilai'] ?? '') === 'Nilai Tersedia') : ?>
+                                    <span class="badge badge-success">Nilai Tersedia</span>
+                                <?php else : ?>
+                                    <span class="badge badge-warning">Menunggu Nilai</span>
+                                <?php endif; ?>
+                            </td>
+
                             <td><?= $mhs['status'] == null ? 'TERTUNDA' : $mhs['status'] ?></td>
 
-                            <td style="min-width: 7vw">
+                            <td class="text-center" style="min-width: 7vw">
 
                                 <a role="button" class="btn btn-primary" href="<?= base_url("TenagaKependidikan/hasilSidangSkripsi/" . $mhs['id_skripsi']) ?>" data-toggle="tooltip" title="Hasil Sidang Skripsi" data-placement="top"><i class="fas fa-clipboard-list"></i></a>
 
@@ -274,65 +284,65 @@
 <script src="<?= base_url("assets/js/tenagakependidikan/penilaianSidang.js"); ?>"></script>
 
 <script>
-$(document).ready(function () {
+    $(document).ready(function() {
 
-    let idSkripsiAktif = '';
+        let idSkripsiAktif = '';
 
-    // Menangkap klik tombol cetak, termasuk setelah DataTables redraw
-    $(document).on('click', '.btn-cetak-ba-sidang', function () {
-        const tombol = $(this);
+        // Menangkap klik tombol cetak, termasuk setelah DataTables redraw
+        $(document).on('click', '.btn-cetak-ba-sidang', function() {
+            const tombol = $(this);
 
-        idSkripsiAktif = tombol.attr('data-idskripsi') || '';
+            idSkripsiAktif = tombol.attr('data-idskripsi') || '';
 
-        $('#id_skripsi_input').val(idSkripsiAktif);
+            $('#id_skripsi_input').val(idSkripsiAktif);
 
-        $('#modal_nama').text(tombol.attr('data-nama') || '');
+            $('#modal_nama').text(tombol.attr('data-nama') || '');
 
-        $('#modal_npm_prodi').text(
-            (tombol.attr('data-npm') || '') +
-            ' • ' +
-            (tombol.attr('data-prodi') || '')
-        );
+            $('#modal_npm_prodi').text(
+                (tombol.attr('data-npm') || '') +
+                ' • ' +
+                (tombol.attr('data-prodi') || '')
+            );
 
-        $('#modal_judul').text(tombol.attr('data-judul') || '');
+            $('#modal_judul').text(tombol.attr('data-judul') || '');
 
-        const nomor = tombol.attr('data-nomor') || '';
+            const nomor = tombol.attr('data-nomor') || '';
 
-        $('#nomor_ba_sidang_input').val(nomor);
+            $('#nomor_ba_sidang_input').val(nomor);
 
-        $('#nomor_terakhir').text(
-            nomor !== '' ? 'Terakhir: ' + nomor : 'Belum ada nomor'
-        );
+            $('#nomor_terakhir').text(
+                nomor !== '' ? 'Terakhir: ' + nomor : 'Belum ada nomor'
+            );
 
-        console.log('ID Skripsi terpilih:', idSkripsiAktif);
-    });
+            console.log('ID Skripsi terpilih:', idSkripsiAktif);
+        });
 
-    // Pastikan ID dan nomor BA dikirim saat form disubmit
-    $('#modalCetakBASidang form').on('submit', function (event) {
+        // Pastikan ID dan nomor BA dikirim saat form disubmit
+        $('#modalCetakBASidang form').on('submit', function(event) {
 
-        const idSkripsi = $('#id_skripsi_input').val();
-        const nomorBA = $('#nomor_ba_sidang_input').val().trim();
+            const idSkripsi = $('#id_skripsi_input').val();
+            const nomorBA = $('#nomor_ba_sidang_input').val().trim();
 
-        if (!idSkripsi) {
-            event.preventDefault();
-            alert('ID skripsi tidak ditemukan. Silakan tutup modal dan klik tombol cetak kembali.');
-            return false;
-        }
+            if (!idSkripsi) {
+                event.preventDefault();
+                alert('ID skripsi tidak ditemukan. Silakan tutup modal dan klik tombol cetak kembali.');
+                return false;
+            }
 
-        if (!nomorBA) {
-            event.preventDefault();
-            alert('Nomor berita acara wajib diisi.');
-            return false;
-        }
+            if (!nomorBA) {
+                event.preventDefault();
+                alert('Nomor berita acara wajib diisi.');
+                return false;
+            }
 
-        console.log('Data yang dikirim:', {
-            id_skripsi: idSkripsi,
-            nomor_berita_acara: nomorBA
+            console.log('Data yang dikirim:', {
+                id_skripsi: idSkripsi,
+                nomor_berita_acara: nomorBA
+            });
+
         });
 
     });
-
-});
 </script>
 
 <?= $this->endSection(); ?>

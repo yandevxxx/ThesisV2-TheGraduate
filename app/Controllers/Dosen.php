@@ -1567,6 +1567,12 @@ private function getRubrikDinamisAktif($idJenisTA, $peranPenilai, $idSidang, $id
     };
 
     $peranNormal = $normalisasiPeran($peranPenilai);
+    log_message('error', 'DEBUG RUBRIK KLIEN: ' . json_encode([
+    'id_jenis_tugas_akhir' => $idJenisTA,
+    'id_versi' => $idVersi,
+    'peran_asli' => $peranPenilai,
+    'peran_normal' => $peranNormal,
+]));
 
     $aliasPeran = [
         'pembimbingilmu' => ['pembimbingilmu', 'pembimbingilmu1', 'pembimbingilmu2'],
@@ -1663,62 +1669,20 @@ private function getRubrikDinamisAktif($idJenisTA, $peranPenilai, $idSidang, $id
         }
     }
 
-    // Fallback pengaman: jika peran dari data penugasan tidak cocok dengan
-    // label peran di konfigurasi rubrik, jangan tampilkan halaman rubrik kosong.
-    // Tampilkan kelompok yang memang berada pada versi aktif dan memiliki kriteria.
-    // Ini menjaga dosen tetap dapat mengisi rubrik; penyimpanan tetap memakai
-    // identitas dan peran penilai yang ditentukan controller.
-    if (empty($kelompokDinamis)) {
-        $semuaKelompokFallback = $db->table('rubrik_kelompok')
-            ->where('id_versi', $idVersi)
-            ->orderBy('urutan', 'ASC')
-            ->get()
-            ->getResultArray();
+   // Jangan tampilkan kelompok milik peran lain jika tidak ada
+// kelompok yang sesuai dengan peran penilai.
+if (empty($kelompokDinamis)) {
+    log_message('error', 'Kelompok rubrik sesuai peran tidak ditemukan. ' . json_encode([
+        'id_jenis_tugas_akhir' => $idJenisTA,
+        'id_versi' => $idVersi,
+        'peran_penilai' => $peranPenilai,
+        'jumlah_kelompok' => 0,
+    ]));
 
-        foreach ($semuaKelompokFallback as $kelompok) {
-            $kriteria = $db->table('rubrik_kriteria')
-                ->where('id_kelompok', $kelompok['id_kelompok'])
-                ->orderBy('urutan', 'ASC')
-                ->get()
-                ->getResultArray();
-
-            if (empty($kriteria)) {
-                continue;
-            }
-
-            foreach ($kriteria as &$item) {
-                $deskripsi = $db->table('rubrik_deskripsi_tingkat')
-                    ->where('id_kriteria', $item['id_kriteria'])
-                    ->get()
-                    ->getResultArray();
-
-                $deskripsiMap = [];
-                foreach ($deskripsi as $d) {
-                    $deskripsiMap[$d['id_tingkat']] = $d['deskripsi'];
-                }
-
-                $item['tingkat'] = [];
-                foreach ($tingkatRubrik as $tingkat) {
-                    $idTingkat = $tingkat['id_tingkat'];
-                    $item['tingkat'][] = array_merge($tingkat, [
-                        'deskripsi' => $deskripsiMap[$idTingkat] ?? '',
-                    ]);
-                }
-                $item['deskripsi_tingkat'] = $deskripsiMap;
-            }
-            unset($item);
-
-            $kelompok['kriteria'] = $kriteria;
-            $kelompokDinamis[] = $kelompok;
-        }
-
-        log_message('warning', 'Rubrik fallback ditampilkan karena peran tidak cocok. ' . json_encode([
-            'id_jenis_tugas_akhir' => $idJenisTA,
-            'id_versi' => $idVersi,
-            'peran_penilai' => $peranPenilai,
-            'jumlah_kelompok' => count($kelompokDinamis),
-        ]));
-    }
+    throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+        'Kelompok rubrik untuk peran ' . $peranPenilai . ' belum dikonfigurasi.'
+    );
+}
 
     // Ambil nilai yang sudah pernah disimpan oleh penilai ini.
     $nilaiRows = $db->table('penilaian_sidang_detail')
@@ -1763,38 +1727,63 @@ public function penilaianSidangSkripsiN($idSidangSkripsi)
         throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
     }
 
-    // PENTING: id_jenis_tugas_akhir berada di tabel mahasiswa, BUKAN skripsi.
-    // Hubungkan skripsi ke mahasiswa melalui NPM.
-    $mahasiswa = $this->mahasiswaModel->find($skripsi['npm']);
-    if (!$mahasiswa) {
-        throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
-            'Data mahasiswa untuk skripsi ini tidak ditemukan.'
-        );
-    }
+    
+// Ambil data mahasiswa untuk mendapatkan prodi pemilik skripsi.
+$mahasiswa = $this->mahasiswaModel->find($skripsi['npm']);
 
-    $idJenisTA = (int) ($mahasiswa['id_jenis_tugas_akhir'] ?? 0);
+if (!$mahasiswa) {
+    throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+        'Data mahasiswa untuk skripsi ini tidak ditemukan.'
+    );
+}
 
-    // Fallback untuk data mahasiswa lama yang belum memiliki id_jenis_tugas_akhir.
-    // Pencarian dibatasi berdasarkan prodi mahasiswa agar tidak mengambil jenis TA prodi lain.
-    if ($idJenisTA <= 0 && !empty($mahasiswa['id_prodi'])) {
-        $namaJenis = trim((string) ($skripsi['jenis'] ?? ''));
-        $namaJenisNormal = strtolower($namaJenis);
-        if ($namaJenisNormal === 'skripsi reguler') {
-            $namaJenis = 'Skripsi';
-        } elseif ($namaJenisNormal === 'publikasi ilmiah') {
-            $namaJenis = 'Publikasi';
-        }
+// JENIS TUGAS AKHIR FINAL DIAMBIL DARI TABEL SKRIPSI.
+// mahasiswa.id_jenis_tugas_akhir hanya menyimpan pilihan pengajuan awal.
+$namaJenisFinal = trim((string) ($skripsi['jenis'] ?? ''));
 
-        $jenisTA = db_connect()->table('jenis_tugas_akhir')
-            ->select('id_jenis_tugas_akhir')
-            ->where('id_prodi', (int) $mahasiswa['id_prodi'])
-            ->where('LOWER(nama_jenis_tugas_akhir)', strtolower($namaJenis))
-            ->where('status', 'aktif')
-            ->get()
-            ->getRowArray();
+if ($namaJenisFinal === '') {
+    throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+        'Jenis tugas akhir final belum ditentukan.'
+    );
+}
 
-        $idJenisTA = (int) ($jenisTA['id_jenis_tugas_akhir'] ?? 0);
-    }
+// Normalisasi nama jenis tugas akhir agar sesuai dengan tabel jenis_tugas_akhir.
+$namaJenisNormal = strtolower($namaJenisFinal);
+
+$aliasJenisTA = [
+    'skripsi reguler'   => 'Skripsi',
+    'skripsi'           => 'Skripsi',
+    'proyek akhir'      => 'Proyek Akhir',
+    'publikasi ilmiah'  => 'Publikasi',
+    'publikasi'         => 'Publikasi',
+];
+
+$namaJenisCari = $aliasJenisTA[$namaJenisNormal] ?? $namaJenisFinal;
+
+// Cari ID jenis tugas akhir berdasarkan jenis FINAL dan prodi mahasiswa.
+$jenisTA = db_connect()->table('jenis_tugas_akhir')
+    ->select('id_jenis_tugas_akhir')
+    ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+    ->where('LOWER(nama_jenis_tugas_akhir)', strtolower($namaJenisCari))
+    ->where('status', 'aktif')
+    ->get()
+    ->getRowArray();
+
+$idJenisTA = (int) ($jenisTA['id_jenis_tugas_akhir'] ?? 0);
+
+if ($idJenisTA <= 0) {
+    log_message('error', 'Jenis tugas akhir final tidak ditemukan: ' . json_encode([
+        'npm' => $skripsi['npm'],
+        'jenis_final' => $namaJenisFinal,
+        'jenis_dicari' => $namaJenisCari,
+        'id_prodi' => $mahasiswa['id_prodi'] ?? null,
+    ]));
+
+    throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+        'Rubrik untuk jenis tugas akhir final ' . $namaJenisFinal . ' belum tersedia.'
+    );
+}
+
 
     // Tentukan prodi berdasarkan mahasiswa pemilik skripsi.
     // Jalur TI menggunakan rubrik dinamis langsung, tanpa menu pemilihan rubrik lama.
@@ -1889,12 +1878,32 @@ public function penilaianSidangSkripsiN($idSidangSkripsi)
             $skripsi['_inisial_prodi_mahasiswa'] ?? ''
         )));
 
+
+$idBidang = (int) ($skripsi['id_bidang'] ?? 0);
+
+$bidang = null;
+
+if ($idBidang > 0) {
+    $bidang = db_connect()->table('bidang')
+        ->select('id, nama, inisial')
+        ->where('id', $idBidang)
+        ->get()
+        ->getRowArray();
+}
+
+$detailPenilaian = $detailSidangSkripsi[0];
+
+$detailPenilaian['bidang'] = $bidang['nama'] ?? '-';
+$detailPenilaian['nama_bidang'] = $bidang['nama'] ?? '-';
+$detailPenilaian['inisial_bidang'] = $bidang['inisial'] ?? '-';
+
+
         $data = [
             'inisialProdi' => $inisialProdi,
             'jenisRubrik' => 'Skripsi',
             'title' => 'Penilaian Sidang Skripsi',
             'dataAkun' => $dataAkun,
-            'detailSidangSkripsi' => $detailSidangSkripsi[0],
+            'detailSidangSkripsi' => $detailPenilaian,
             'rubrik' => $rubrik,
             'statusPenampilanNilai' => $statusPenampilanNilai,
             'peranPenilai' => $peran,
@@ -2379,25 +2388,37 @@ public function penilaianSidangSkripsiN($idSidangSkripsi)
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound();
         }
 
-        $idJenisTA = (int) ($mahasiswa['id_jenis_tugas_akhir'] ?? 0);
-        if ($idJenisTA <= 0 && !empty($mahasiswa['id_prodi'])) {
-            $namaJenis = trim((string) ($skripsi['jenis'] ?? ''));
-            if (strtolower($namaJenis) === 'skripsi reguler') {
-                $namaJenis = 'Skripsi';
-            } elseif (strtolower($namaJenis) === 'publikasi ilmiah') {
-                $namaJenis = 'Publikasi';
-            }
+        // Ambil jenis tugas akhir FINAL dari tabel skripsi.
+$namaJenisFinal = trim((string) ($skripsi['jenis'] ?? ''));
 
-            $jenisTA = db_connect()->table('jenis_tugas_akhir')
-                ->select('id_jenis_tugas_akhir')
-                ->where('id_prodi', (int) $mahasiswa['id_prodi'])
-                ->where('LOWER(nama_jenis_tugas_akhir)', strtolower($namaJenis))
-                ->where('status', 'aktif')
-                ->get()
-                ->getRowArray();
+if ($namaJenisFinal === '') {
+    throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(
+        'Jenis tugas akhir final belum ditentukan.'
+    );
+}
 
-            $idJenisTA = (int) ($jenisTA['id_jenis_tugas_akhir'] ?? 0);
-        }
+// Normalisasi nama jenis tugas akhir.
+$aliasJenisTA = [
+    'skripsi reguler'  => 'Skripsi',
+    'skripsi'          => 'Skripsi',
+    'proyek akhir'     => 'Proyek Akhir',
+    'publikasi ilmiah' => 'Publikasi',
+    'publikasi'        => 'Publikasi',
+];
+
+$namaJenisCari = $aliasJenisTA[strtolower($namaJenisFinal)]
+    ?? $namaJenisFinal;
+
+// Cari ID berdasarkan jenis FINAL dan prodi mahasiswa.
+$jenisTA = db_connect()->table('jenis_tugas_akhir')
+    ->select('id_jenis_tugas_akhir')
+    ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+    ->where('LOWER(nama_jenis_tugas_akhir)', strtolower($namaJenisCari))
+    ->where('status', 'aktif')
+    ->get()
+    ->getRowArray();
+
+$idJenisTA = (int) ($jenisTA['id_jenis_tugas_akhir'] ?? 0);
 
         if ($idJenisTA <= 0) {
             throw \CodeIgniter\Exceptions\PageNotFoundException::forPageNotFound(

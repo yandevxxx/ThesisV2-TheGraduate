@@ -5754,15 +5754,29 @@ public function skripsi()
                  * aktif terbaru yang mungkin berbeda dari versi saat sidang dinilai.
                  */
                 if ($inisialProdi === 'TI') {
-                    $nilaiRows = $db->table('penilaian_sidang_detail psd')
-                        ->select('psd.*, rkr.id_kelompok AS id_kelompok, d.nama AS nama_penilai, rk.nama_kelompok, rk.bobot, rk.urutan AS urutan_kelompok, rkr.nama_kriteria, rkr.urutan AS urutan_kriteria')
-                        ->join('dosen d', 'd.id = psd.id_penilai', 'left')
-                        ->join('rubrik_kriteria rkr', 'rkr.id_kriteria = psd.id_kriteria', 'left')
-                        ->join('rubrik_kelompok rk', 'rk.id_kelompok = rkr.id_kelompok', 'left')
-                        ->where('psd.id_sidang_skripsi', $sidang['id'])
-                        ->orderBy('rk.urutan', 'ASC')
-                        ->orderBy('rkr.urutan', 'ASC')
-                        ->get()->getResultArray();
+                   $nilaiRows = $db->table('penilaian_sidang_detail psd')
+                            ->select("
+                                psd.*,
+                                rkr.id_kelompok AS id_kelompok,
+                                COALESCE(
+                                    NULLIF(d.nama, ''),
+                                    NULLIF(k.nama, '')
+                                ) AS nama_penilai,
+                                rk.nama_kelompok,
+                                rk.bobot,
+                                rk.urutan AS urutan_kelompok,
+                                rkr.nama_kriteria,
+                                rkr.urutan AS urutan_kriteria
+                            ")
+                            ->join('dosen d', 'd.id = psd.id_penilai', 'left')
+                            ->join('klien k', 'k.id = psd.id_penilai', 'left')
+                            ->join('rubrik_kriteria rkr', 'rkr.id_kriteria = psd.id_kriteria', 'left')
+                            ->join('rubrik_kelompok rk', 'rk.id_kelompok = rkr.id_kelompok', 'left')
+                            ->where('psd.id_sidang_skripsi', $sidang['id'])
+                            ->orderBy('rk.urutan', 'ASC')
+                            ->orderBy('rkr.urutan', 'ASC')
+                            ->get()
+                            ->getResultArray();
 
                     foreach ($nilaiRows as $rowPenilai) {
                         $keyWajib = $normalisasiPeranVisibilitas($rowPenilai['peran_penilai'] ?? '')
@@ -5772,40 +5786,145 @@ public function skripsi()
                         }
                     }
     
-                    $versiIds = array_values(array_unique(array_filter(array_column($nilaiRows, 'id_versi'))));
+                    
+                    $versiIds = array_values(array_unique(array_filter(
+                        array_map('intval', array_column($nilaiRows, 'id_versi'))
+                    )));
+
                     $rubrikRows = [];
+
                     if (!empty($versiIds)) {
                         $rubrikRows = $db->table('rubrik_kelompok rk')
-                            ->select('rk.id_kelompok, rk.nama_kelompok, rk.bobot, rk.urutan, rkr.id_kriteria, rkr.nama_kriteria, rkr.bobot_kriteria, rkr.urutan AS urutan_kriteria, rkp.peran_penilai')
-                            ->join('rubrik_kriteria rkr', 'rkr.id_kelompok = rk.id_kelompok', 'left')
-                            ->join('rubrik_kelompok_peran rkp', 'rkp.id_kelompok = rk.id_kelompok', 'left')
+                            ->select('
+                                rk.id_kelompok,
+                                rk.id_versi,
+                                rk.nama_kelompok,
+                                rk.bobot,
+                                rk.urutan,
+                                rkr.id_kriteria,
+                                rkr.nama_kriteria,
+                                rkr.bobot_kriteria,
+                                rkr.urutan AS urutan_kriteria,
+                                rkp.peran_penilai
+                            ')
+                            ->join(
+                                'rubrik_kriteria rkr',
+                                'rkr.id_kelompok = rk.id_kelompok',
+                                'left'
+                            )
+                            ->join(
+                                'rubrik_kelompok_peran rkp',
+                                'rkp.id_kelompok = rk.id_kelompok',
+                                'left'
+                            )
                             ->whereIn('rk.id_versi', $versiIds)
                             ->orderBy('rk.urutan', 'ASC')
                             ->orderBy('rkr.urutan', 'ASC')
-                            ->get()->getResultArray();
+                            ->get()
+                            ->getResultArray();
                     }
-    
+
+                    // Normalisasi nama peran.
                     $peranTampil = [
                         'Pembimbing Ilmu 1' => 'Pembimbing Ilmu',
                         'Pembimbing Ilmu 2' => 'Pembimbing Ilmu',
-                        'Pembimbing Ilmu' => 'Pembimbing Ilmu',
-                        'Penguji' => 'Penguji Ilmu',
-                        'Penguji Ilmu' => 'Penguji Ilmu',
-                        'Penguji Agama' => 'Penguji Agama',
-                        'Pembimbing Agama' => 'Pembimbing Agama',
-                        'Klien/Mitra' => 'Klien / Mitra',
-                        'Klien' => 'Klien / Mitra',
+                        'Pembimbing Ilmu'   => 'Pembimbing Ilmu',
+                        'Penguji'           => 'Penguji Ilmu',
+                        'Penguji Ilmu'      => 'Penguji Ilmu',
+                        'Penguji Agama'     => 'Penguji Agama',
+                        'Pembimbing Agama'  => 'Pembimbing Agama',
+                        'Klien/Mitra'       => 'Klien / Mitra',
+                        'Klien'             => 'Klien / Mitra',
                     ];
-    
+
+
+                    // Ambil versi rubrik AKTIF untuk jenis tugas akhir mahasiswa.
+                    // Nilai kriteria tetap berasal dari riwayat penilaian sidang.
+                    $jenisRubrik = $db->table('jenis_tugas_akhir')
+                        ->select('id_jenis_tugas_akhir')
+                        ->where('id_prodi', (int) $mahasiswa['id_prodi'])
+                        ->where('nama_jenis_tugas_akhir', $namaJenisTa)
+                        ->get()
+                        ->getRowArray();
+
+                    $idVersiAktif = null;
+                    $bobotPeranAktif = [];
+
+                    if ($jenisRubrik) {
+                        $rubrikPenilaian = $db->table('rubrik_penilaian')
+                            ->where(
+                                'id_jenis_tugas_akhir',
+                                $jenisRubrik['id_jenis_tugas_akhir']
+                            )
+                            ->get()
+                            ->getRowArray();
+
+                        if ($rubrikPenilaian) {
+                            $versiAktif = $db->table('rubrik_versi')
+                                ->where('id_rubrik', $rubrikPenilaian['id_rubrik'])
+                                ->where('status', 'aktif')
+                                ->orderBy('nomor_versi', 'DESC')
+                                ->get()
+                                ->getRowArray();
+
+                            if ($versiAktif) {
+                                $idVersiAktif = (int) $versiAktif['id_versi'];
+
+                                $kelompokAktif = $db->table('rubrik_kelompok rk')
+                                    ->select('rk.id_kelompok, rk.bobot, rkp.peran_penilai')
+                                    ->join(
+                                        'rubrik_kelompok_peran rkp',
+                                        'rkp.id_kelompok = rk.id_kelompok'
+                                    )
+                                    ->where('rk.id_versi', $idVersiAktif)
+                                    ->get()
+                                    ->getResultArray();
+
+                                // Satu kelompok rubrik dapat terhubung ke lebih dari satu
+                                // baris peran di rubrik_kelompok_peran. Jangan menjumlahkan
+                                // bobot kelompok yang sama berulang kali.
+                                $kelompokTerhitung = [];
+
+                                foreach ($kelompokAktif as $kelompok) {
+                                    $peran = trim((string) ($kelompok['peran_penilai'] ?? ''));
+                                    $kategori = $peranTampil[$peran] ?? $peran;
+                                    $idKelompokAktif = (int) ($kelompok['id_kelompok'] ?? 0);
+
+                                    if ($kategori === '' || $idKelompokAktif <= 0) {
+                                        continue;
+                                    }
+
+                                    $keyKelompokPeran = $kategori . '|' . $idKelompokAktif;
+                                    if (isset($kelompokTerhitung[$keyKelompokPeran])) {
+                                        continue;
+                                    }
+                                    $kelompokTerhitung[$keyKelompokPeran] = true;
+
+                                    $bobotPeranAktif[$kategori] =
+                                        ($bobotPeranAktif[$kategori] ?? 0)
+                                        + (float) ($kelompok['bobot'] ?? 0);
+                                }
+                            }
+                        }
+                    }
+
+                    // Kelompokkan penilai berdasarkan peran dan ID penilai.
                     $penilaiMap = [];
+
                     foreach ($nilaiRows as $row) {
                         $peranAsli = trim((string) ($row['peran_penilai'] ?? ''));
                         $kategori = $peranTampil[$peranAsli] ?? $peranAsli;
-                        $key = $kategori . '|' . (int) $row['id_penilai'];
-    
+                        $idPenilai = (int) ($row['id_penilai'] ?? 0);
+
+                        if ($kategori === '' || $idPenilai <= 0) {
+                            continue;
+                        }
+
+                        $key = $kategori . '|' . $idPenilai;
+
                         if (!isset($penilaiMap[$key])) {
                             $penilaiMap[$key] = [
-                                'id_penilai' => (int) $row['id_penilai'],
+                                'id_penilai' => $idPenilai,
                                 'kategori' => $kategori,
                                 'nama' => $row['nama_penilai'] ?? '',
                                 'nilai' => null,
@@ -5815,193 +5934,282 @@ public function skripsi()
                             ];
                         }
                     }
-    
-                    // Pembimbing Ilmu 1 dan 2 berbagi bobot peran Pembimbing Ilmu.
+
+                    // Hitung jumlah penilai dalam setiap kategori.
                     $jumlahPenilaiPerKategori = [];
+
                     foreach ($penilaiMap as $itemPenilai) {
-                        $kategoriHitung = $itemPenilai['kategori'];
-                        $jumlahPenilaiPerKategori[$kategoriHitung] =
-                            ($jumlahPenilaiPerKategori[$kategoriHitung] ?? 0) + 1;
+                        $kategori = $itemPenilai['kategori'];
+
+                        $jumlahPenilaiPerKategori[$kategori] =
+                            ($jumlahPenilaiPerKategori[$kategori] ?? 0) + 1;
                     }
-    
-                    // Hitung nilai tiap penilai berdasarkan bobot kelompok pada versi rubrik yang dipakai.
+
+                    // Susun bobot kelompok berdasarkan versi dan peran.
+                    // Bobot selalu dibaca dari tabel rubrik_kelompok milik Kaprodi.
+                    $bobotKelompokPerVersiPeran = [];
+
+                    foreach ($rubrikRows as $rubrik) {
+                        $idVersi = (int) ($rubrik['id_versi'] ?? 0);
+                        $idKelompok = (int) ($rubrik['id_kelompok'] ?? 0);
+                        $peranAsli = trim((string) ($rubrik['peran_penilai'] ?? ''));
+
+                        if ($idVersi <= 0 || $idKelompok <= 0 || $peranAsli === '') {
+                            continue;
+                        }
+
+                        $kategori = $peranTampil[$peranAsli] ?? $peranAsli;
+                        $keyBobot = $idVersi . '|' . $kategori . '|' . $idKelompok;
+
+                        $bobotKelompokPerVersiPeran[$keyBobot] =
+                            (float) ($rubrik['bobot'] ?? 0);
+                    }
+
+                    // Hitung nilai masing-masing penilai.
                     foreach ($penilaiMap as $key => &$penilai) {
                         [$kategori, $idPenilai] = explode('|', $key, 2);
-                        $peranAsliList = array_keys($peranTampil, $kategori, true);
+
                         $nilaiPerKelompok = [];
                         $bobotPerKelompok = [];
-    
-                        foreach ($rubrikRows as $rubrik) {
-                            if (!in_array($rubrik['peran_penilai'], $peranAsliList, true)) {
-                                continue;
-                            }
-                            $idKelompok = (int) $rubrik['id_kelompok'];
-                            $bobotPerKelompok[$idKelompok] = (float) ($rubrik['bobot'] ?? 0);
-                        }
-    
+
                         foreach ($nilaiRows as $row) {
-                            if ((int) $row['id_penilai'] !== (int) $idPenilai) {
+                            if ((int) ($row['id_penilai'] ?? 0) !== (int) $idPenilai) {
                                 continue;
                             }
-                            $peranRow = $peranTampil[$row['peran_penilai']] ?? $row['peran_penilai'];
+
+                            $peranRow = $peranTampil[$row['peran_penilai'] ?? '']
+                                ?? ($row['peran_penilai'] ?? '');
+
                             if ($peranRow !== $kategori) {
                                 continue;
                             }
-                            $idKelompok = (int) ($row['id_kelompok'] ?? 0);
-                            if (!isset($nilaiPerKelompok[$idKelompok])) {
-                                $nilaiPerKelompok[$idKelompok] = [];
+
+                            if (
+                                !isset($row['nilai']) ||
+                                $row['nilai'] === '' ||
+                                !is_numeric($row['nilai'])
+                            ) {
+                                continue;
                             }
-                            $nilaiPerKelompok[$idKelompok][] = (float) $row['nilai'];
+
+                            $idVersi = (int) ($row['id_versi'] ?? 0);
+                            $idKelompok = (int) ($row['id_kelompok'] ?? 0);
+
+                            if ($idVersi <= 0 || $idKelompok <= 0) {
+                                continue;
+                            }
+
+                            $keyKelompok = $idVersi . '|' . $idKelompok;
+
+                            if (!isset($nilaiPerKelompok[$keyKelompok])) {
+                                $nilaiPerKelompok[$keyKelompok] = [];
+                            }
+
+                            $nilaiPerKelompok[$keyKelompok][] = (float) $row['nilai'];
+
+                            $keyBobot = $idVersi . '|' . $kategori . '|' . $idKelompok;
+
+                            if (isset($bobotKelompokPerVersiPeran[$keyBobot])) {
+                                $bobotPerKelompok[$keyKelompok] =
+                                    $bobotKelompokPerVersiPeran[$keyBobot];
+                            }
                         }
-    
+
                         $jumlahBobot = 0;
                         $jumlahKontribusi = 0;
-                        foreach ($nilaiPerKelompok as $idKelompok => $nilaiKelompok) {
+
+                        foreach ($nilaiPerKelompok as $keyKelompok => $nilaiKelompok) {
                             if (empty($nilaiKelompok)) {
                                 continue;
                             }
-                            $bobot = $bobotPerKelompok[$idKelompok] ?? 0;
-                            $rataKelompok = array_sum($nilaiKelompok) / count($nilaiKelompok);
+
+                            $bobot = (float) ($bobotPerKelompok[$keyKelompok] ?? 0);
+
+                            if ($bobot <= 0) {
+                                continue;
+                            }
+
+                            $rataKelompok =
+                                array_sum($nilaiKelompok) / count($nilaiKelompok);
+
                             $jumlahBobot += $bobot;
                             $jumlahKontribusi += $rataKelompok * $bobot / 100;
                         }
-    
-                        // Bobot Pembimbing Ilmu dibagi rata bila ada dua pembimbing.
+
+                        // Dua Pembimbing Ilmu berbagi bobot peran yang sama.
                         if (
-                            $kategori === 'Pembimbing Ilmu'
-                            && ($jumlahPenilaiPerKategori[$kategori] ?? 0) > 1
+                            $kategori === 'Pembimbing Ilmu' &&
+                            ($jumlahPenilaiPerKategori[$kategori] ?? 0) > 1
                         ) {
-                            $jumlahBobot /= $jumlahPenilaiPerKategori[$kategori];
-                            $jumlahKontribusi /= $jumlahPenilaiPerKategori[$kategori];
+                            $jumlahPenilai =
+                                $jumlahPenilaiPerKategori[$kategori];
+
+                            $jumlahBobot /= $jumlahPenilai;
+                            $jumlahKontribusi /= $jumlahPenilai;
                         }
-    
-                        $penilai['bobot'] = $jumlahBobot;
-                        $penilai['nilai'] = $jumlahBobot > 0
+
+                        // Nilai penilai dihitung dari kriteria yang sudah tersimpan.
+                        $nilaiPenilai = $jumlahBobot > 0
                             ? round(($jumlahKontribusi / $jumlahBobot) * 100, 2)
                             : null;
-                        $penilai['kontribusi'] = $jumlahBobot > 0
-                            ? round($jumlahKontribusi, 2)
-                            : null;
+
+                        // Bobot akhir mengikuti bobot peran pada rubrik aktif.
+                        $bobotAktif = $bobotPeranAktif[$kategori] ?? null;
+
+                        // Dua Pembimbing Ilmu berbagi satu bobot peran.
+                        $jumlahPembimbing = (
+                            $kategori === 'Pembimbing Ilmu' &&
+                            ($jumlahPenilaiPerKategori[$kategori] ?? 0) > 1
+                        )
+                            ? $jumlahPenilaiPerKategori[$kategori]
+                            : 1;
+
+                        if ($nilaiPenilai !== null && $bobotAktif !== null) {
+                            $penilai['nilai'] = $nilaiPenilai;
+                            $penilai['bobot'] = $bobotAktif / $jumlahPembimbing;
+                            $penilai['kontribusi'] = round(
+                                ($nilaiPenilai * $bobotAktif / 100) / $jumlahPembimbing,
+                                2
+                            );
+                        } else {
+                            $penilai['nilai'] = null;
+                            $penilai['bobot'] = 0;
+                            $penilai['kontribusi'] = null;
+                        }
                     }
                     unset($penilai);
-    
+
                     $daftarPenilai = array_values($penilaiMap);
+
+                    // Total bobot yang benar-benar digunakan.
                     $totalBobot = array_sum(array_map(
-                        static fn($item) => (float) ($item['bobot'] ?? 0),
+                        static function ($item) {
+                            return (float) ($item['bobot'] ?? 0);
+                        },
                         $daftarPenilai
                     ));
-    
-                    // Susun rincian nilai per aspek/kriteria dari nilai yang tersimpan.
+
+                    // Susun rincian nilai per aspek/kriteria.
                     foreach ($rubrikRows as $rubrik) {
                         $aspek = [
-                            'nama' => $rubrik['nama_kriteria'] ?? $rubrik['nama_kelompok'] ?? '',
-                            'bobot' => $rubrik['bobot_kriteria'] ?? $rubrik['bobot'] ?? 0,
+                            'nama' => $rubrik['nama_kriteria']
+                                ?? $rubrik['nama_kelompok']
+                                ?? '',
+                            'bobot' => $rubrik['bobot_kriteria']
+                                ?? $rubrik['bobot']
+                                ?? 0,
                         ];
+
                         foreach ([
                             'pembimbing' => ['Pembimbing Ilmu'],
                             'penguji' => ['Penguji Ilmu'],
                             'agama' => ['Penguji Agama', 'Pembimbing Agama'],
                         ] as $kolom => $kategoriList) {
                             $angka = [];
+
                             foreach ($nilaiRows as $row) {
-                                $peranRow = $peranTampil[$row['peran_penilai']] ?? $row['peran_penilai'];
-                                if (in_array($peranRow, $kategoriList, true) && (int) $row['id_kriteria'] === (int) $rubrik['id_kriteria']) {
+                                $peranRow = $peranTampil[$row['peran_penilai'] ?? '']
+                                    ?? ($row['peran_penilai'] ?? '');
+
+                                if (
+                                    in_array($peranRow, $kategoriList, true) &&
+                                    (int) ($row['id_kriteria'] ?? 0) ===
+                                        (int) ($rubrik['id_kriteria'] ?? 0) &&
+                                    is_numeric($row['nilai'] ?? null)
+                                ) {
                                     $angka[] = (float) $row['nilai'];
                                 }
                             }
-                            $aspek[$kolom] = empty($angka) ? null : round(array_sum($angka) / count($angka), 2);
+
+                            $aspek[$kolom] = empty($angka)
+                                ? null
+                                : round(array_sum($angka) / count($angka), 2);
                         }
+
                         $angkaRata = array_filter([
-                            $aspek['pembimbing'], $aspek['penguji'], $aspek['agama']
-                        ], static fn($v) => $v !== null);
-                        $aspek['rata'] = empty($angkaRata) ? null : round(array_sum($angkaRata) / count($angkaRata), 2);
+                            $aspek['pembimbing'],
+                            $aspek['penguji'],
+                            $aspek['agama'],
+                        ], static function ($nilai) {
+                            return $nilai !== null;
+                        });
+
+                        $aspek['rata'] = empty($angkaRata)
+                            ? null
+                            : round(array_sum($angkaRata) / count($angkaRata), 2);
+
                         $daftarAspek[] = $aspek;
                     }
-    
-                    // Hitung nilai akhir dari kontribusi penilai yang sudah tersimpan.
-                    // Nilai 0 pada kolom total_nilai sidang tidak boleh menimpa hasil
-                    // perhitungan ketika rincian penilaian sebenarnya sudah tersedia.
+
+                    // Hitung nilai akhir berdasarkan kontribusi bobot dinamis.
                     $totalKontribusi = 0;
                     $bobotTerpakai = 0;
                     $semuaPenilaiAdaNilai = !empty($daftarPenilai);
-    
+
                     foreach ($daftarPenilai as $itemPenilai) {
-                        if ($itemPenilai['nilai'] === null || $itemPenilai['kontribusi'] === null) {
+                        if (
+                            $itemPenilai['nilai'] === null ||
+                            $itemPenilai['kontribusi'] === null
+                        ) {
                             $semuaPenilaiAdaNilai = false;
                             break;
                         }
+
                         $totalKontribusi += (float) $itemPenilai['kontribusi'];
                         $bobotTerpakai += (float) $itemPenilai['bobot'];
                     }
-    
+
                     if ($semuaPenilaiAdaNilai && $bobotTerpakai > 0) {
                         $hasilAkhir['nilai'] = round($totalKontribusi, 2);
                     } elseif (
-                        isset($sidang['total_nilai'])
-                        && $sidang['total_nilai'] !== null
-                        && (float) $sidang['total_nilai'] > 0
+                        isset($sidang['total_nilai']) &&
+                        $sidang['total_nilai'] !== null &&
+                        (float) $sidang['total_nilai'] > 0
                     ) {
                         $hasilAkhir['nilai'] = (float) $sidang['total_nilai'];
                     }
-    
-                    // Konversi nilai akhir TI menggunakan versi rubrik yang benar-benar
-                    // dipakai saat dosen menyimpan penilaian. Jangan memakai versi aktif terbaru.
+
+                    // Konversi nilai menggunakan versi rubrik aktif terbaru.
                     $hasilAkhir['nilai_angka'] = null;
                     $hasilAkhir['predikat'] = null;
                     $hasilAkhir['status'] = null;
-    
-                    $versiKonversi = array_values(array_unique(array_map(
-                        'intval',
-                        array_filter(array_column($nilaiRows, 'id_versi'), static function ($id) {
-                            return $id !== null && $id !== '';
-                        })
-                    )));
-    
+
                     if (
-                        $hasilAkhir['nilai'] !== null
-                        && count($versiKonversi) === 1
+                        $hasilAkhir['nilai'] !== null &&
+                        $idVersiAktif !== null
                     ) {
-                        $idVersiKonversi = $versiKonversi[0];
-    
                         $daftarKonversi = $db->table('rubrik_konversi_nilai')
-                            ->where('id_versi', $idVersiKonversi)
+                            ->where('id_versi', $idVersiAktif)
                             ->orderBy('urutan', 'ASC')
                             ->get()
                             ->getResultArray();
-    
+
                         $nilaiAkhirMentah = (float) $hasilAkhir['nilai'];
-    
+
                         foreach ($daftarKonversi as $konversi) {
                             $skorMin = (float) ($konversi['skor_min'] ?? 0);
                             $skorMax = (float) ($konversi['skor_max'] ?? 0);
-    
+
                             if (
-                                $nilaiAkhirMentah >= $skorMin
-                                && $nilaiAkhirMentah <= $skorMax
+                                $nilaiAkhirMentah >= $skorMin &&
+                                $nilaiAkhirMentah <= $skorMax
                             ) {
                                 $hasilAkhir['nilai_angka'] =
                                     isset($konversi['nilai_angka'])
-                                    ? (float) $konversi['nilai_angka']
-                                    : null;
-    
+                                        ? (float) $konversi['nilai_angka']
+                                        : null;
+
                                 $hasilAkhir['predikat'] =
                                     $konversi['nilai_huruf'] ?? null;
-    
+
                                 $hasilAkhir['status'] =
                                     $konversi['status_kelulusan'] ?? null;
-    
+
                                 break;
                             }
                         }
-                    } elseif (count($versiKonversi) > 1) {
-                        // Satu sidang seharusnya menggunakan satu versi rubrik.
-                        // Jika data lama berisi beberapa versi, jangan menebak konversinya.
-                        log_message(
-                            'error',
-                            'Konversi hasil sidang TI dilewati karena ditemukan lebih dari satu versi rubrik. ID sidang: '
-                            . $sidang['id']
-                        );
                     }
+
                 } else {
                     /*
                      * PDSI menyimpan nilai rubrik dinamis pada penilaian_sidang_detail.
@@ -6302,12 +6510,19 @@ public function skripsi()
                 'tanggal' => $detailTugasAkhir['tanggal'],
             ];
     
-            // Jika belum semua penilai memilih Show, sembunyikan seluruh rincian.
-            // Nilai akhir/predikat/status tetap dihitung dan ditampilkan seperti biasa.
+            // Jika belum semua penilai memilih Show, sembunyikan seluruh informasi nilai
+            // dari mahasiswa, termasuk nilai akhir, nilai angka, predikat, dan status.
+            // Perhitungan internal tetap dapat tersimpan di database; yang diatur di sini
+            // adalah data yang dikirim ke halaman mahasiswa.
             if (!$tampilkanDetailPenilaian) {
                 $daftarPenilai = [];
                 $daftarAspek = [];
                 $totalBobot = 0;
+
+                $hasilAkhir['nilai'] = null;
+                $hasilAkhir['nilai_angka'] = null;
+                $hasilAkhir['predikat'] = null;
+                $hasilAkhir['status'] = null;
             }
 
             return view($viewHasil, [

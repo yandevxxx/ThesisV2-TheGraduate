@@ -280,6 +280,13 @@ class SidangSkripsiModel extends Model
                 FROM penilaian_sidang_new psn
                 WHERE psn.id_sidang_skripsi = ss.id
                   AND psn.id_penilai = ?
+            ) = 0
+            AND
+            (
+                SELECT COUNT(psd.id_detail)
+                FROM penilaian_sidang_detail psd
+                WHERE psd.id_sidang_skripsi = ss.id
+                  AND psd.id_penilai = ?
             ) = 0,
             1
         ) AS status_nilai
@@ -327,6 +334,7 @@ class SidangSkripsiModel extends Model
         $result = $db->query($sql, [
             $idDosen,
             $idDosen,
+            $idDosen, // Tambahan untuk pemeriksaan penilaian dinamis.
             $idDosen,
             $idDosen,
             $idDosen,

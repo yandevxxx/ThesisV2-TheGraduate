@@ -189,7 +189,7 @@ $showSkYudisium = \App\Libraries\AccessControl::hasAnyRole($sidebarRoles, ['tend
     <li class="nav-item <?= $prediksiOpen ? 'active' : '' ?>">
         <a class="nav-link py-2 <?= $prediksiOpen ? '' : 'collapsed' ?>" href="#" data-toggle="collapse" data-target="#collapsePrediksiWisudawan" aria-expanded="<?= $prediksiOpen ? 'true' : 'false' ?>" aria-controls="collapsePrediksiWisudawan">
             <i class="fas fa-fw fa-award"></i>
-            <span>Prediksi Terbaik &amp; Cumlaude</span>
+            <span>Prediksi Wisudawan</span>
         </a>
         <div id="collapsePrediksiWisudawan" class="collapse <?= $prediksiOpen ? 'show' : '' ?>" data-parent="#accordionSidebar">
             <div class="bg-white py-2 collapse-inner rounded">

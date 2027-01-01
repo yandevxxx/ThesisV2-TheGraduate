@@ -64,10 +64,9 @@ final class CumLaudeTest extends CIUnitTestCase
             ['id' => 1, 'nama' => 'Teknik Informatika', 'inisial' => 'TI'],
             ['id' => 2, 'nama' => 'Perpustakaan dan Sains Informasi', 'inisial' => 'PdSI'],
         ]);
-        $db->table('semester_graduate')->insert([
-            'kode'   => '2026-2',
-            'nama'   => 'Genap 2026/2027',
-            'status' => 'AKTIF',
+        $db->table('semester_graduate')->insertBatch([
+            ['kode' => '2026-1', 'nama' => 'Ganjil 2026/2027', 'status' => 'NONAKTIF'],
+            ['kode' => '2026-2', 'nama' => 'Genap 2026/2027', 'status' => 'AKTIF'],
         ]);
 
         // Seed 6 kandidat:
@@ -170,6 +169,79 @@ final class CumLaudeTest extends CIUnitTestCase
         $this->assertIsString($htmlProdi);
         $this->assertStringContainsString('Andi Pratama', $htmlProdi);
         $this->assertStringNotContainsString('Citra Kirana', $htmlProdi);
+    }
+
+    public function testFilterCumLaudePerSemesterUntukStafDanProdi(): void
+    {
+        $db = \Config\Database::connect();
+        // Tambah 2 wisudawan cum laude pada semester 2026-1 (1 TI, 1 PdSI)
+        $extra = [
+            ['1402022011', 'Gita TI Ganjil', 1, 'Teknik Informatika', 2022, '2026-02-15', '3.75'],
+            ['1502022012', 'Hana PdSI Ganjil', 2, 'Perpustakaan dan Sains Informasi', 2022, '2026-02-15', '3.80'],
+        ];
+        foreach ($extra as [$npm, $nama, $idProdi, $namaProdi, $angkatan, $tglSk, $ipk]) {
+            $db->table('mahasiswa')->insert(['npm' => $npm, 'id_prodi' => $idProdi, 'angkatan' => $angkatan]);
+            $db->table('mahasiswa_terplot_sk_yudisium')->insert([
+                'npm'                 => $npm,
+                'nama'                => $nama,
+                'status'              => 'baru',
+                'id_prodi'            => $idProdi,
+                'kode_semester'       => '2026-1',
+                'tanggal_sk_yudisium' => $tglSk,
+            ]);
+            $db->table('pendaftaran_wisuda')->insert([
+                'npm'              => $npm,
+                'nama'             => $nama,
+                'prodi'            => $namaProdi,
+                'ipk'              => $ipk,
+                'kode_semester'    => '2026-1',
+                'status_wisudawan' => 'DISETUJUI',
+                'tanggal_wisuda'   => '2026-05-20',
+            ]);
+        }
+
+        // AC 1: Staf memfilter semester 2026-1, 2026-2, dan SEMUA
+        session()->set('user_session', ['id' => 2, 'nama' => 'Staf', 'roles' => ['tendik']]);
+
+        $htmlStafGanjil = $this->controller(['semester' => '2026-1'])->index();
+        $this->assertStringContainsString('Hana PdSI Ganjil', $htmlStafGanjil);
+        $this->assertStringContainsString('Gita TI Ganjil', $htmlStafGanjil);
+        $this->assertStringNotContainsString('Andi Pratama', $htmlStafGanjil);
+        $this->assertStringNotContainsString('Citra Kirana', $htmlStafGanjil);
+
+        $htmlStafGenap = $this->controller(['semester' => '2026-2'])->index();
+        $this->assertStringContainsString('Andi Pratama', $htmlStafGenap);
+        $this->assertStringContainsString('Citra Kirana', $htmlStafGenap);
+        $this->assertStringNotContainsString('Gita TI Ganjil', $htmlStafGenap);
+        $this->assertStringNotContainsString('Hana PdSI Ganjil', $htmlStafGenap);
+
+        $semua = CumLaude::daftar(null, 'SEMUA');
+        $this->assertSame(['Andi Pratama', 'Hana PdSI Ganjil', 'Gita TI Ganjil', 'Citra Kirana'], array_column($semua, 'nama'));
+
+        // AC 2: Prodi TI memfilter semester 2026-1, 2026-2, dan SEMUA (tetap hanya prodi TI)
+        session()->set('user_session', [
+            'id'       => 3,
+            'username' => 'ti.yarsi',
+            'nama'     => 'Kaprodi TI',
+            'prodi'    => 'TI',
+            'roles'    => ['prodi'],
+        ]);
+
+        $htmlProdiGanjil = $this->controller(['semester' => '2026-1'])->index();
+        $this->assertStringContainsString('Gita TI Ganjil', $htmlProdiGanjil);
+        $this->assertStringNotContainsString('Hana PdSI Ganjil', $htmlProdiGanjil);
+        $this->assertStringNotContainsString('Andi Pratama', $htmlProdiGanjil);
+
+        $htmlProdiGenap = $this->controller(['semester' => '2026-2'])->index();
+        $this->assertStringContainsString('Andi Pratama', $htmlProdiGenap);
+        $this->assertStringNotContainsString('Gita TI Ganjil', $htmlProdiGenap);
+        $this->assertStringNotContainsString('Citra Kirana', $htmlProdiGenap);
+
+        $htmlProdiSemua = $this->controller(['semester' => 'SEMUA'])->index();
+        $this->assertStringContainsString('Andi Pratama', $htmlProdiSemua);
+        $this->assertStringContainsString('Gita TI Ganjil', $htmlProdiSemua);
+        $this->assertStringNotContainsString('Hana PdSI Ganjil', $htmlProdiSemua);
+        $this->assertStringNotContainsString('Citra Kirana', $htmlProdiSemua);
     }
 
     private function controller(array $get): CumLaudeController

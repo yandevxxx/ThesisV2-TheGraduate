@@ -180,12 +180,23 @@ $showSkYudisium = \App\Libraries\AccessControl::hasAnyRole($sidebarRoles, ['tend
     </li>
     <?php endif; ?>
 
-    <?php if (\App\Libraries\AccessControl::menuVisible('prediksi_cumlaude', $sidebarRoles)) : ?>
-    <li class="nav-item <?= (uri_string() === 'graduate/prediksi_cumlaude') ? 'active' : '' ?>">
-        <a class="nav-link py-2" href="<?= base_url('graduate/prediksi_cumlaude') ?>">
+    <?php
+    $prediksiOpen = (uri_string() === 'graduate/wisudawan_terbaik' || uri_string() === 'graduate/prediksi_cumlaude');
+    $showPrediksi = \App\Libraries\AccessControl::menuVisible('wisudawan_terbaik', $sidebarRoles)
+        || \App\Libraries\AccessControl::menuVisible('prediksi_cumlaude', $sidebarRoles);
+    ?>
+    <?php if ($showPrediksi) : ?>
+    <li class="nav-item <?= $prediksiOpen ? 'active' : '' ?>">
+        <a class="nav-link py-2 <?= $prediksiOpen ? '' : 'collapsed' ?>" href="#" data-toggle="collapse" data-target="#collapsePrediksiWisudawan" aria-expanded="<?= $prediksiOpen ? 'true' : 'false' ?>" aria-controls="collapsePrediksiWisudawan">
             <i class="fas fa-fw fa-award"></i>
-            <span>Prediksi Wisudawan Cumlaude</span>
+            <span>Prediksi Terbaik &amp; Cumlaude</span>
         </a>
+        <div id="collapsePrediksiWisudawan" class="collapse <?= $prediksiOpen ? 'show' : '' ?>" data-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <a class="collapse-item <?= (uri_string() === 'graduate/wisudawan_terbaik') ? 'active' : '' ?>" href="<?= base_url('graduate/wisudawan_terbaik') ?>">Wisudawan Terbaik</a>
+                <a class="collapse-item <?= (uri_string() === 'graduate/prediksi_cumlaude') ? 'active' : '' ?>" href="<?= base_url('graduate/prediksi_cumlaude') ?>">Wisudawan Cumlaude</a>
+            </div>
+        </div>
     </li>
     <?php endif; ?>
 

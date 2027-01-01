@@ -113,11 +113,18 @@
         </a>
     </li>
 
-    <li class="nav-item <?= (uri_string() === 'graduate/prediksi_cumlaude') ? 'active' : '' ?>">
-        <a class="nav-link py-2" href="<?= base_url('graduate/prediksi_cumlaude') ?>">
+    <?php $prediksiOpen = (uri_string() === 'graduate/wisudawan_terbaik' || uri_string() === 'graduate/prediksi_cumlaude'); ?>
+    <li class="nav-item <?= $prediksiOpen ? 'active' : '' ?>">
+        <a class="nav-link py-2 <?= $prediksiOpen ? '' : 'collapsed' ?>" href="#" data-toggle="collapse" data-target="#collapsePrediksiWisudawan" aria-expanded="<?= $prediksiOpen ? 'true' : 'false' ?>" aria-controls="collapsePrediksiWisudawan">
             <i class="fas fa-fw fa-award"></i>
-            <span>Prediksi Wisudawan Cumlaude</span>
+            <span>Prediksi Terbaik &amp; Cumlaude</span>
         </a>
+        <div id="collapsePrediksiWisudawan" class="collapse <?= $prediksiOpen ? 'show' : '' ?>" data-parent="#accordionSidebar">
+            <div class="bg-white py-2 collapse-inner rounded">
+                <a class="collapse-item <?= (uri_string() === 'graduate/wisudawan_terbaik') ? 'active' : '' ?>" href="<?= base_url('graduate/wisudawan_terbaik') ?>">Wisudawan Terbaik</a>
+                <a class="collapse-item <?= (uri_string() === 'graduate/prediksi_cumlaude') ? 'active' : '' ?>" href="<?= base_url('graduate/prediksi_cumlaude') ?>">Wisudawan Cumlaude</a>
+            </div>
+        </div>
     </li>
 
     <hr class="sidebar-divider d-none d-md-block">

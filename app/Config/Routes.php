@@ -262,6 +262,7 @@ $routes->group('graduate', ['namespace' => 'App\Controllers\TheGraduateWeb'], fu
     $routes->post('pengambilanIjazahVerifikasi', 'PengambilanIjazahController::verifikasi');
     $routes->get('pengambilan_ijazah/berkas/(:segment)', 'PengambilanIjazahController::previewBerkas/$1');
     $routes->get('masa_studi', 'MasaStudiController::index');
+    $routes->get('wisudawan_terbaik', 'WisudawanTerbaikController::index');
     $routes->get('prediksi_cumlaude', 'CumLaudeController::index');
     $routes->get('status_ijazah', 'StatusIjazahController::index');
     $routes->post('status_ijazah', 'StatusIjazahController::simpan');
